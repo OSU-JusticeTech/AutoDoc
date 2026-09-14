@@ -1,6 +1,8 @@
 import { useState } from "react";
 
 function MockForm() {
+    const [downloadUrl, setDownloadUrl] = useState("");
+    
     const [formData, setFormData] = useState({
         name: "George Xiao",
         email: "nunya@business.com",
@@ -17,10 +19,23 @@ function MockForm() {
         }));
     }
 
-    function submit(event) {
+    async function submit(event) {
         event.preventDefault();
 
+        const response = await fetch("http://localhost:8000/api/mock-form", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify(formData),
+        })
         console.log("Form submitted: ", formData)
+        const jsonData = JSON.stringify(formData, null, 2);
+        console.log(jsonData);
+
+        const backendResponse = await response.json();
+        console.log("Backend Response: ", backendResponse);
+        setDownloadUrl(backendResponse.downloadUrl);
     }
 
     return (
@@ -57,7 +72,7 @@ function MockForm() {
                 <label>
                     Number:
                     <input
-                        type = "number"
+                        type = "text"
                         name = "number"
                         value = {formData.number}
                         onChange={change}   
@@ -74,6 +89,15 @@ function MockForm() {
                 </label>
                 <button type="submit">Submit</button>
             </form>
+            {downloadUrl && (
+                <div>
+                    <p>Document generated successfully!</p>
+
+                    <a href={downloadUrl} target="_blank">
+                        Download Document
+                    </a>
+                </div>
+            )}
         </div>
     );
 }
