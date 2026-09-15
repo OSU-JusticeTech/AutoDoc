@@ -38,5 +38,3 @@ class Document(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
     needed_document = relationship("NeededDocument")
-
-    
