@@ -1,0 +1,12 @@
+services:
+  docassemble:
+    image: jhpyle/docassemble
+    container_name: docassemble
+    ports:
+      - "8080:80"
+    volumes:
+      - docassemble-data:/usr/share/docassemble/backup
+    stop_grace_period: 10m
+
+volumes:
+  docassemble-data:
