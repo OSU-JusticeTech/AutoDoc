@@ -5,6 +5,7 @@ import viteLogo from './assets/vite.svg'
 import './App.css'
 
 import MockForm from "./pages/MockForm";
+import Test523b from "./pages/Test523b";
 
 function App() {
   const [count, setCount] = useState(0)

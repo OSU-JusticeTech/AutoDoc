@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.routers import health
 from app.routers import mock_form
+from app.routers import test_523b
 
 app = FastAPI(title="AutoDoc Backend")
 
@@ -17,3 +18,4 @@ app.add_middleware(
 
 app.include_router(health.router)
 app.include_router(mock_form.router)
+app.include_router(test_523b.router)

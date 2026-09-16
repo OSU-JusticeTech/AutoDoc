@@ -1,3 +1,7 @@
 __pycache__/
 *.pyc
 .venv/
+required_forms/
+.env
+**/.env
+test.py

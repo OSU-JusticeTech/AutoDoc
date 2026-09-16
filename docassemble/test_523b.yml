@@ -1,0 +1,76 @@
+---
+metadata:
+  title: Form532BFieldTest
+---
+
+attachment:
+  name: Ohio Form 532B Field Test
+  filename: form_532b_field_test
+  variable name: generated_document
+  valid formats:
+    - pdf
+  pdftk: True
+  editable: True
+  pdf template file: 532b-web.pdf
+
+  fields:
+    - "form1[0].coverLetter[0].BusinessServiceCoverLetter[0].txCPtBusinessName[0]": ${ field1 }
+    - "form1[0].coverLetter[0].BusinessServiceCoverLetter[0].txCPtBusinessName[1]": ${ field2 }
+    - "form1[0].coverLetter[0].BusinessServiceCoverLetter[0].txCPtBusinessName[2]": ${ field3 }
+    - "form1[0].coverLetter[0].BusinessServiceCoverLetter[0].txtCPAddress[0]": ${ field4 }
+    - "form1[0].coverLetter[0].BusinessServiceCoverLetter[0].txtCPcity[0]": ${ field5 }
+    - "form1[0].coverLetter[0].BusinessServiceCoverLetter[0].txtCPzip[0]": ${ field6 }
+    - "form1[0].coverLetter[0].BusinessServiceCoverLetter[0].State[0]": ${ field7 }
+    - "form1[0].coverLetter[0].BusinessServiceCoverLetter[0].txtCPPhoneNumber[0]": ${ field8 }
+
+    - "form1[0].coverLetter[0].BusinessServiceCoverLetter[0].btnCPServiceRequested[0]": ${ field9 }
+
+    - "form1[0].page1_532B[0].header_788[0].ElectronicDate[0]": ${ field10 }
+
+    - "form1[0].page1_532B[0]._532B_p1[0].CheckBox1[0]": ${ field11 }
+
+    - "form1[0].page1_532B[0]._532B_p1[0].corpName[0]": ${ field12 }
+    - "form1[0].page1_532B[0]._532B_p1[0].principalState[0]": ${ field13 }
+    - "form1[0].page1_532B[0]._532B_p1[0].principalCity[0]": ${ field14 }
+    - "form1[0].page1_532B[0]._532B_p1[0].principalCounty[0]": ${ field15 }
+    - "form1[0].page1_532B[0]._532B_p1[0].effectiveDate[0]": ${ field16 }
+    - "form1[0].page1_532B[0]._532B_p1[0].purpose[0]": ${ field17 }
+
+    - "form1[0].page2_532B[0]._532B_p2[0].corpName2[0]": ${ field18 }
+    - "form1[0].page2_532B[0]._532B_p2[0].statutoryAgent[0]": ${ field19 }
+    - "form1[0].page2_532B[0]._532B_p2[0].agentAddress[0]": ${ field20 }
+    - "form1[0].page2_532B[0]._532B_p2[0].agentCity[0]": ${ field21 }
+    - "form1[0].page2_532B[0]._532B_p2[0].agentState[0]": ${ field22 }
+    - "form1[0].page2_532B[0]._532B_p2[0].agentZip[0]": ${ field23 }
+    - "form1[0].page2_532B[0]._532B_p2[0].incorporator1[0]": ${ field24 }
+    - "form1[0].page2_532B[0]._532B_p2[0].incorporator2[0]": ${ field25 }
+    - "form1[0].page2_532B[0]._532B_p2[0].incorporator3[0]": ${ field26 }
+    - "form1[0].page2_532B[0]._532B_p2[0].statutoryAgent2[0]": ${ field27 }
+    - "form1[0].page2_532B[0]._532B_p2[0].corpName3[0]": ${ field28 }
+    - "form1[0].page2_532B[0]._532B_p2[0].agentSignature[0]": ${ field29 }
+
+    - "form1[0].page3_532B[0]._532B_p3[0].incorporator1_a[0]": ${ field30 }
+    - "form1[0].page3_532B[0]._532B_p3[0].by1[0]": ${ field31 }
+    - "form1[0].page3_532B[0]._532B_p3[0].printName1[0]": ${ field32 }
+
+    - "form1[0].page3_532B[0]._532B_p3[0].incorporator2_a[0]": ${ field33 }
+    - "form1[0].page3_532B[0]._532B_p3[0].by2[0]": ${ field34 }
+    - "form1[0].page3_532B[0]._532B_p3[0].printName2[0]": ${ field35 }
+
+    - "form1[0].page3_532B[0]._532B_p3[0].incorporator3_a[0]": ${ field36 }
+    - "form1[0].page3_532B[0]._532B_p3[0].by3[0]": ${ field37 }
+    - "form1[0].page3_532B[0]._532B_p3[0].printName3[0]": ${ field38 }
+
+---
+
+mandatory: True
+code: |
+  json_response({
+    "final": True,
+    "downloadUrl": generated_document.pdf.url_for(
+      temporary=True,
+      seconds=300,
+      attachment=True
+    )
+  })
+---
