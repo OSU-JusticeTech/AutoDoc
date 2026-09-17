@@ -1,27 +1,18 @@
-import { useState } from 'react'
-import api from './api'
+import { Route, Routes } from 'react-router-dom'
+import DocumentList from './DocumentList'
+import DocumentPage from './DocumentPage'
 
 function App() {
-  const [endpoint, setEndpoint] = useState('/api/health')
-  const [status, setStatus] = useState('Not checked')
-
-  async function checkBackend() {
-    setStatus('checking')
-
-    try {
-      const response = await api.get(endpoint)
-      setStatus(JSON.stringify(response.data))
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'request failed')
-    }
-  }
   return (
-    <div className="p-4 text-white">
-      <input value={endpoint} onChange={(event) => setEndpoint(event.target.value)} />
-      <button type="button" onClick={checkBackend}>
-        Check backend
-      </button>
-      <p>{status}</p>
+    <div className="flex min-h-screen flex-col bg-gray-50 text-gray-800">
+      <header className="flex items-center justify-between border-b border-gray-300 bg-white px-4 py-3">
+        <h1 className="text-lg font-semibold text-gray-900">AutoDoc</h1>
+        <p className="text-sm text-red-700">Login</p>
+      </header>
+      <Routes>
+        <Route path="/" element={<DocumentList />} />
+        <Route path="/documents/:id" element={<DocumentPage />} />
+      </Routes>
     </div>
   )
 }
