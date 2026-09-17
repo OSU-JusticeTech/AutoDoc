@@ -14,4 +14,15 @@ npm run dev
 **TODO**
 
 ## Database
-**TODO**
+
+SQLite database using SQLAlchemy models and Alembic migrations.
+
+### Setup
+```bash
+cd database
+pip install -r requirements.txt
+alembic upgrade head
+python seed.py  # optional: inserts test data
+```
+### Schema
+
