@@ -18,3 +18,6 @@ Each commit should only describe the changes in the files which means do not com
 Commits to main should happen through a [pull request](https://github.com/jumping-spoon-29/AutoDoc/pulls) on GitHub. All documentation must be complete before changes are merged to main. Merge requests will be reviewed by the group leader and optionally by other teammates who did not work on the pull.
 
 The branch used for the pull request will be deleted after the merge is accepted.
+
+## Python
+Parameters and return types of functions **must be explicitly typed**.

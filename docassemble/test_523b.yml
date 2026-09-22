@@ -1,6 +1,6 @@
 ---
 metadata:
-  title: Form532BFieldTest
+  title: Form 532B Field Test
 ---
 
 attachment:
@@ -10,7 +10,6 @@ attachment:
   valid formats:
     - pdf
   pdftk: True
-  editable: True
   pdf template file: 532b-web.pdf
 
   fields:
@@ -25,12 +24,12 @@ attachment:
 
     - "form1[0].coverLetter[0].BusinessServiceCoverLetter[0].btnCPServiceRequested[0]": ${ field9 }
 
-    - "form1[0].page1_532B[0].header_788[0].ElectronicDate[0]": ${ field10 }
+    - "form1[0].page1_532B[0].header_788[0].ElectronicDate[0]": ${ "" }
 
-    - "form1[0].page1_532B[0]._532B_p1[0].CheckBox1[0]": ${ field11 }
+    - "form1[0].page1_532B[0]._532B_p1[0].CheckBox1[0]": ${ False }
 
     - "form1[0].page1_532B[0]._532B_p1[0].corpName[0]": ${ field12 }
-    - "form1[0].page1_532B[0]._532B_p1[0].principalState[0]": ${ field13 }
+    - "form1[0].page1_532B[0]._532B_p1[0].principalState[0]": ${ "Ohio" }
     - "form1[0].page1_532B[0]._532B_p1[0].principalCity[0]": ${ field14 }
     - "form1[0].page1_532B[0]._532B_p1[0].principalCounty[0]": ${ field15 }
     - "form1[0].page1_532B[0]._532B_p1[0].effectiveDate[0]": ${ field16 }
@@ -40,7 +39,7 @@ attachment:
     - "form1[0].page2_532B[0]._532B_p2[0].statutoryAgent[0]": ${ field19 }
     - "form1[0].page2_532B[0]._532B_p2[0].agentAddress[0]": ${ field20 }
     - "form1[0].page2_532B[0]._532B_p2[0].agentCity[0]": ${ field21 }
-    - "form1[0].page2_532B[0]._532B_p2[0].agentState[0]": ${ field22 }
+    - "form1[0].page2_532B[0]._532B_p2[0].agentState[0]": ${ "OH" }
     - "form1[0].page2_532B[0]._532B_p2[0].agentZip[0]": ${ field23 }
     - "form1[0].page2_532B[0]._532B_p2[0].incorporator1[0]": ${ field24 }
     - "form1[0].page2_532B[0]._532B_p2[0].incorporator2[0]": ${ field25 }
@@ -61,6 +60,76 @@ attachment:
     - "form1[0].page3_532B[0]._532B_p3[0].by3[0]": ${ field37 }
     - "form1[0].page3_532B[0]._532B_p3[0].printName3[0]": ${ field38 }
 
+---
+question: Ohio Form 532B information
+fields:
+  - note: Return Documents To
+  - "Name (Individual or Business Name)": field1
+  - "Email Address": field2
+  - "To the Attention of": field3
+    required: False
+  - Address: field4
+    required: False
+  - City: field5
+    required: False
+  - State: field7
+    required: False
+  - "Zip Code": field6
+    required: False
+  - "Phone Number": field8
+    required: False
+
+  - note: Service Type
+  - "Service Type": field9
+    choices:
+      - Regular service (no expedite fee; 3-7 business days): "1"
+      - Expedite service 1 ($100; 2 business days after receipt): "2"
+      - Expedite service 2 ($200; 1 business day after receipt): "3"
+      - Expedite service 3 ($300; 4 hours if received by 1:00 p.m.; in-person delivery required): "4"
+      - Preclearance filing ($50; 1-2 business days after receipt): "5"
+
+  - note: Initial Articles of Incorporation
+  - "Name of Corporation": field12
+  - "Location of Principal Office in Ohio (City)": field14
+  - "Location of Principal Office in Ohio (County)": field15
+  - "Effective Date (MM/DD/YYYY)": field16
+    required: False
+  - "Purpose for which corporation is formed": field17
+
+  - note: Original Appointment of Statutory Agent
+  - "Name of Corporation": field18
+  - "Name of Statutory Agent": field19
+  - "Agent Address - Post office boxes and CMRAs are NOT allowed. See instructions for details": field20
+  - City: field21
+  - "Zip Code": field23
+  - "Incorporator 1 Signature": field24
+  - "Incorporator 2 Signature": field25
+    required: False
+  - "Incorporator 3 Signature": field26
+    required: False
+
+  - note: Acceptance of Appointment
+  - "Name of Statutory Agent": field27
+  - "Name of Corporation": field28
+  - "Individual Agent's Signature / Signature on Behalf of Business Serving as Agent": field29
+
+  - note: Signatures
+  - "Incorporator 1 Signature": field30
+  - "By (if applicable)": field31
+    required: False
+  - "Incorporator 1 Print Name": field32
+  - "Incorporator 2 Signature": field33
+    required: False
+  - "By (if applicable)": field34
+    required: False
+  - "Incorporator 2 Print Name": field35
+    required: False
+  - "Incorporator 3 Signature": field36
+    required: False
+  - "By (if applicable)": field37
+    required: False
+  - "Incorporator 3 Print Name": field38
+    required: False
 ---
 
 mandatory: True

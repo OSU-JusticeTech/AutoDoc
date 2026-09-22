@@ -1,14 +1,7 @@
 import { Link } from 'react-router-dom'
 
-const documents = [
-  { id: '1', name: 'Document 1', description: 'Example description for document one.' },
-  { id: '2', name: 'Document 2', description: 'Example description for document two.' },
-  { id: '3', name: 'Document 3', description: 'Example description for document three.' },
-  { id: '4', name: 'Document 4', description: 'Example description for document four.' },
-  { id: '5', name: 'Document 5', description: 'Example description for document five.' },
-]
 
-function DocumentList() {
+function DocumentList({ documents }) {
   return (
     <div className="flex flex-1 items-center justify-center p-4">
       <div className="w-full max-w-xl">

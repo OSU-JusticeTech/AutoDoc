@@ -1,25 +1,14 @@
-import os
-from pathlib import Path
 from typing import Any
 
 import requests
-from dotenv import load_dotenv
 from fastapi import APIRouter, Body
 
-
-ENV_PATH = Path(__file__).resolve().parents[2] / ".env"
-load_dotenv(ENV_PATH)
+from app.config import DOCASSEMBLE_API_KEY, DOCASSEMBLE_URL, FORM_INTERVIEWS
 
 router = APIRouter(prefix="/api")
 
-DOCASSEMBLE_URL = os.getenv("DOCASSEMBLE_URL")
-DOCASSEMBLE_API_KEY = os.getenv("DOCASSEMBLE_API_KEY")
-DOCASSEMBLE_INTERVIEW = os.getenv("DOCASSEMBLE_523B_INTERVIEW")
 
-if not DOCASSEMBLE_URL or not DOCASSEMBLE_API_KEY or not DOCASSEMBLE_INTERVIEW:
-    raise ValueError(
-        "Missing required environment variables for Docassemble configuration."
-    )
+DOCASSEMBLE_INTERVIEW = FORM_INTERVIEWS["523b"]
 
 
 @router.post("/test-523b")
