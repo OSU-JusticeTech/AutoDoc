@@ -348,7 +348,7 @@ function FinalQuestion({ question }) {
       <p className="mt-2 text-gray-700">Your form response was accepted.</p>
       {question.downloadUrl && (
         <a
-          className="mt-6 inline-flex border border-red-700 bg-red-700 px-4 py-2 font-medium text-white hover:bg-red-800"
+          className="mt-6 inline-flex rounded-md border border-red-700 bg-red-700 px-4 py-2 font-medium text-white hover:bg-red-800"
           href={question.downloadUrl}
           rel="noreferrer"
           target="_blank"
