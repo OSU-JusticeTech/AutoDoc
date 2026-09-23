@@ -95,6 +95,7 @@ fields:
   - "Effective Date (MM/DD/YYYY)": field16
     required: False
   - "Purpose for which corporation is formed": field17
+    input type: area
 
   - note: Original Appointment of Statutory Agent
   - "Name of Corporation": field18

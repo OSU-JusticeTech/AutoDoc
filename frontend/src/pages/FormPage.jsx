@@ -60,8 +60,10 @@ function isCheckbox(field) {
 }
 
 function isMultiline(field) {
-  const kind = getFieldKind(field);
   if (field.multiline) return true;
+  if (field.inputtype === "area") return true;
+
+  const kind = getFieldKind(field);
   if (kind.indexOf("textarea") !== -1) return true;
   return kind.indexOf("multiline") !== -1;
 }
