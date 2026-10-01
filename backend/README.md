@@ -27,3 +27,50 @@ curl http://localhost:8000/api/needed-documents
 curl http://localhost:8000/api/needed-documents/1
 # {"id":1,"template_name":"articles_of_incorporation.yaml","status":"pending","created_at":"..."}
 ```
+
+## Accounts, projects, and project documents
+
+Needs the latest schema: run `alembic upgrade head` from `database/`.
+
+There is no sign-in yet. Every endpoint below except `POST /api/users` takes
+an `X-User-Id` header holding the caller's user id. This is a placeholder and
+**not security** (anyone can send any id); real sign-in replaces
+`get_current_user` in `app/auth.py`.
+
+| Method | Path | What it does |
+|---|---|---|
+| POST | `/api/users` | Create an account from `{name, email}`. 409 if the email is taken. |
+| GET | `/api/users/me` | The caller's account. |
+| PATCH | `/api/users/me` | Update the caller's `name` and/or `email`. |
+| POST | `/api/projects` | Create a project from `{name}` (one per service recipient). The caller becomes its owner. |
+| GET | `/api/projects` | Projects the caller is a member of. |
+| GET | `/api/projects/{id}` | One project with its members. |
+| POST | `/api/projects/{id}/members` | Owner adds a student by `{email}`. The student must already have an account. |
+| POST | `/api/projects/{id}/documents` | Save a document from `{form_id, title, answers}`. |
+| GET | `/api/projects/{id}/documents` | The project's documents. |
+| GET | `/api/projects/{id}/documents/{doc_id}` | One document. |
+| PATCH | `/api/projects/{id}/documents/{doc_id}` | Update `title`, `answers`, and/or `status`. |
+
+Access rules:
+
+- A project and its documents return 404 to anyone who is not a member, so
+  non-members can't tell the project exists.
+- Admins (`users.is_admin`) can see every project. The flag is set in the
+  database or `seed.py`, never through the API.
+- A document's `status` is `in_progress` or `exported`. Once it is `exported`
+  it can no longer be changed (409).
+
+```bash
+curl -X POST localhost:8000/api/users -H 'Content-Type: application/json' \
+  -d '{"name":"Alice","email":"alice@osu.edu"}'
+# {"id":3,"name":"Alice","email":"alice@osu.edu","is_admin":false,"created_at":"..."}
+
+curl -X POST localhost:8000/api/projects -H 'X-User-Id: 3' -H 'Content-Type: application/json' \
+  -d '{"name":"Recipient A"}'
+```
+
+## Test
+
+```bash
+python -m pytest
+```

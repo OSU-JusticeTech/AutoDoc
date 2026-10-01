@@ -3,3 +3,5 @@ uvicorn[standard]==0.32.*
 requests
 python-dotenv
 SQLAlchemy==2.0.53
+pytest
+httpx

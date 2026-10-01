@@ -7,6 +7,8 @@ db = SessionLocal()
 
 user = User(name="Test User", email="test@example.com")
 db.add(user)
+# Admins can only be made here or directly in the database, not through the API.
+db.add(User(name="Test Admin", email="admin@example.com", is_admin=True))
 db.commit()
 db.refresh(user)
 
