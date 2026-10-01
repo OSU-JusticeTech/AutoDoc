@@ -1,35 +1,64 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import api from './api'
 
-function DocumentList() {
-  const [documents, setDocuments] = useState(null)
-  const [error, setError] = useState(null)
+const LONG_DESCRIPTION = 80
 
-  useEffect(() => {
-    api
-      .get('/api/needed-documents')
-      .then((res) => setDocuments(res.data))
-      .catch(() => setError('Could not load documents.'))
-  }, [])
+function Description({ description, expanded, onToggle }) {
+  if (description.length <= LONG_DESCRIPTION) {
+    return (
+      <p className="mt-1 text-sm leading-6 text-gray-600">{description}</p>
+    )
+  }
+
+  const paragraphClass = expanded
+    ? "mt-1 block text-sm leading-6 text-gray-600"
+    : "mt-1 block truncate text-sm leading-6 text-gray-600"
 
   return (
-    <div className="flex flex-1 items-center justify-center p-4">
-      <div className="w-full max-w-xl">
-        <h2 className="mb-4 text-xl font-semibold text-gray-900">Select a document to complete</h2>
-        {error && <p className="text-red-700">{error}</p>}
-        {!error && !documents && <p className="text-gray-500">Loading…</p>}
-        {documents?.length === 0 && <p className="text-gray-500">No documents yet.</p>}
+    <button
+      className="block w-full cursor-pointer text-left"
+      onClick={onToggle}
+      type="button"
+    >
+      <span className={paragraphClass}>{description}</span>
+      <span className="mt-2 block text-sm font-medium text-red-700">
+        {expanded ? "Show less" : "Show more"}
+      </span>
+    </button>
+  )
+}
+
+function DocumentList({ documents }) {
+  const [descIndex, setDescIndex] = useState(null)
+
+  function expandDesc(index) {
+    if (descIndex === index) {
+      setDescIndex(null)
+    } else {
+      setDescIndex(index)
+    }
+  }
+
+  return (
+    <div className="flex-1 p-4">
+      <div className="mx-auto w-full max-w-xl pt-8">
+        <h2 className="mb-4 text-xl font-semibold tracking-tight text-gray-950">Select a document to complete</h2>
         <ul className="space-y-4">
-          {documents?.map((document) => (
-            <li key={document.id}>
-              <Link
-                to={`/documents/${document.id}`}
-                className="block rounded border border-gray-300 bg-white p-4 hover:border-red-700"
-              >
-                <h2 className="text-lg font-semibold text-gray-900">{document.template_name}</h2>
-                <p className="text-sm text-gray-500">Status: {document.status}</p>
-              </Link>
+          {documents.map((document, index) => (
+            <li
+              key={document.id + "-" + index}
+              className="rounded border border-gray-300 bg-white p-4 hover:border-red-700"
+            >
+              <h2 className="text-lg font-semibold tracking-tight text-gray-950">
+                <Link className="hover:text-red-700" to={`/documents/${document.id}`}>
+                  {document.name}
+                </Link>
+              </h2>
+              <Description
+                description={document.description}
+                expanded={descIndex === index}
+                onToggle={() => expandDesc(index)}
+              />
             </li>
           ))}
         </ul>

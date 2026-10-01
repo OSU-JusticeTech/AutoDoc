@@ -4,3 +4,7 @@ __pycache__/
 *.pyc
 migrations/__pycache__/
 .venv/
+required_forms/
+.env
+**/.env
+test.py
