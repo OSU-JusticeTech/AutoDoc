@@ -2,3 +2,4 @@ fastapi==0.115.*
 uvicorn[standard]==0.32.*
 requests
 python-dotenv
+SQLAlchemy==2.0.53
