@@ -19,6 +19,6 @@ FORM_INTERVIEWS = {
     "mock": "docassemble.playground1:mock.yml",
     "523b": os.environ.get(
         "DOCASSEMBLE_523B_INTERVIEW",
-        "docassemble.playground1:test_523b.yml",
+        "docassemble.playground1:523b.yml",
     ),
 }

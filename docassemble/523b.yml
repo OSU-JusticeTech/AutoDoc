@@ -1,11 +1,11 @@
 ---
 metadata:
-  title: Form 532B Field Test
+  title: Articles of Incorporation (Form 532B)
 ---
 
 attachment:
-  name: Ohio Form 532B Field Test
-  filename: form_532b_field_test
+  name: Articles of Incorporation (Form 532B)
+  filename: articles_of_incorporation_532b
   variable name: generated_document
   valid formats:
     - pdf
@@ -61,7 +61,7 @@ attachment:
     - "form1[0].page3_532B[0]._532B_p3[0].printName3[0]": ${ field38 }
 
 ---
-question: Ohio Form 532B information
+question: Articles of Incorporation (Form 532B)
 fields:
   - note: Return Documents To
   - "Name (Individual or Business Name)": field1

@@ -347,7 +347,7 @@ function FinalQuestion({ question }) {
   return (
     <div className="rounded-md p-6 text-center">
       <h2 className="text-xl font-semibold text-gray-950">Form complete</h2>
-      <p className="mt-2 text-gray-700">Your form response was accepted.</p>
+      <p className="mt-2 text-gray-700">Your form response was accepted and has been generated.</p>
       {question.downloadUrl && (
         <a
           className="mt-6 inline-flex rounded-md border border-red-700 bg-red-700 px-4 py-2 font-medium text-white hover:bg-red-800"
@@ -364,10 +364,8 @@ function FinalQuestion({ question }) {
 
 function FormPage({ formId }) {
   const [state, setState] = useState(initialState);
-
   useEffect(() => {
     let cancelled = false;
-
     setState({ ...initialState });
 
     async function loadQuestion() {
@@ -494,7 +492,7 @@ function FormPage({ formId }) {
                 type="submit"
                 disabled={state.submitting || !state.session}
               >
-                {state.submitting ? "Continuing…" : "Continue"}
+                Continue
               </button>
             </form>
           ) : (
