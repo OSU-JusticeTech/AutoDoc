@@ -203,42 +203,172 @@ function isMissingRequired(field, valueToShow, showValidation) {
   if (field.required === false) return false;
 
   if (isCheckbox(field)) {
-    return !Boolean(valueToShow);
+    return !valueToShow;
   }
 
   return valueToShow === "";
 }
 
-function getLabelClass(isMissing) {
-  if (isMissing) {
-    return "block text-sm font-medium text-red-800";
-  }
-
-  return "block text-sm font-medium text-gray-800";
+function getFieldId(variable, index, type) {
+  const safeVariable = String(variable).replace(/[^a-zA-Z0-9_-]/g, "-");
+  return "autodoc-" + type + "-" + safeVariable + "-" + index;
 }
 
-function getInputClass(isMissing) {
-  let className = "mt-2 w-full rounded-sm border px-3 py-2 text-gray-900 outline-none focus:border-red-700";
-
-  if (isMissing) {
-    className += " border-red-700 bg-red-50";
-  } else {
-    className += " border-gray-300 bg-white";
-  }
-
-  return className;
+function RequiredMarker({ className }) {
+  return <span className={className}> (required)</span>;
 }
 
-function RequiredText({ show }) {
-  if (!show) return null;
-  return <span className="mt-1 block text-xs font-medium text-red-700">Required</span>;
+function FieldError({ id, className }) {
+  return (
+    <span className={className} id={id}>
+      <span className="visually-hidden" data-chrome-nvda-support>
+        error
+      </span>
+      Required
+    </span>
+  );
 }
 
 function RawQuestion({ question }) {
+  return <pre className="autodoc-raw-question">{JSON.stringify(question, null, 2)}</pre>;
+}
+
+function SelectionField({ variable, label, choices, valueToShow, isRequired, isMissing, onChange, index }) {
+  const id = getFieldId(variable, index, "selection");
+  const errorId = id + "-error";
+  const describedBy = isMissing ? errorId : undefined;
+  const inputClass = isMissing
+    ? "bux-selection-dropdown__input bux-selection-dropdown__input--error"
+    : "bux-selection-dropdown__input";
+
   return (
-    <pre className="mt-4 max-h-96 overflow-auto rounded-md border border-gray-300 bg-gray-50 p-4 text-left text-sm text-gray-800">
-      {JSON.stringify(question, null, 2)}
-    </pre>
+    <div className="bux-selection-dropdown bux-form-element">
+      <label className="bux-descriptor bux-selection-dropdown__label" htmlFor={id}>
+        {label}
+        {isRequired && <RequiredMarker className="bux-required bux-selection-dropdown__required" />}
+      </label>
+      {isMissing && <FieldError className="bux-error bux-selection-dropdown__error-message" id={errorId} />}
+      <div className={inputClass}>
+        <select
+          id={id}
+          name={variable}
+          value={valueToShow}
+          onChange={(event) => onChange(variable, event.target.value)}
+          required={isRequired}
+          aria-describedby={describedBy}
+          aria-invalid={isMissing}
+        >
+          <option value="">Select an option</option>
+          {choices.map((choice) => (
+            <option key={variable + "-" + choice.value} value={choice.value}>
+              {choice.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  );
+}
+
+function CheckboxField({ variable, label, valueToShow, isRequired, isMissing, onChange, index }) {
+  const id = getFieldId(variable, index, "checkbox");
+  const optionId = id + "-option";
+  const errorId = id + "-error";
+  const fieldsetClass = isMissing
+    ? "bux-checkbox__fieldset bux-checkbox__fieldset--error"
+    : "bux-checkbox__fieldset";
+  const optionClass = isMissing
+    ? "bux-checkbox__option bux-checkbox__option--error"
+    : "bux-checkbox__option";
+
+  return (
+    <div className="bux-checkbox bux-form-element">
+      <fieldset
+        id={id}
+        className={fieldsetClass}
+        name={variable}
+        aria-describedby={isMissing ? errorId : undefined}
+        aria-invalid={isMissing}
+      >
+        <legend className="bux-legend bux-checkbox__legend">
+          {label}
+          {isRequired && <RequiredMarker className="bux-required bux-checkbox__required" />}
+        </legend>
+        {isMissing && <FieldError className="bux-error bux-checkbox__error-message" id={errorId} />}
+        <div className="bux-checkbox__input-spacer">
+          <div className={optionClass}>
+            <input
+              id={optionId}
+              type="checkbox"
+              name={variable}
+              checked={Boolean(valueToShow)}
+              onChange={(event) => onChange(variable, event.target.checked)}
+              required={isRequired}
+            />
+            <div className="bux-checkbox__option__content">
+              <label htmlFor={optionId}>Yes</label>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+    </div>
+  );
+}
+
+function TextAreaField({ variable, label, valueToShow, isRequired, isMissing, onChange, index }) {
+  const id = getFieldId(variable, index, "textarea");
+  const errorId = id + "-error";
+  const inputClass = isMissing
+    ? "bux-form-element__control bux-text-area__text-area bux-text-area__text-area--error"
+    : "bux-form-element__control bux-text-area__text-area";
+
+  return (
+    <div className="bux-text-area bux-form-element">
+      <label className="bux-descriptor bux-text-area__label" htmlFor={id}>
+        {label}
+        {isRequired && <RequiredMarker className="bux-required bux-text-area__required" />}
+      </label>
+      {isMissing && <FieldError className="bux-error bux-text-area__error-message" id={errorId} />}
+      <textarea
+        id={id}
+        className={inputClass}
+        name={variable}
+        value={valueToShow}
+        onChange={(event) => onChange(variable, event.target.value)}
+        required={isRequired}
+        aria-describedby={isMissing ? errorId : undefined}
+        aria-invalid={isMissing}
+      />
+    </div>
+  );
+}
+
+function TextField({ variable, label, valueToShow, isRequired, isMissing, onChange, index }) {
+  const id = getFieldId(variable, index, "text");
+  const errorId = id + "-error";
+  const inputClass = isMissing
+    ? "bux-form-element__control bux-text-field__input bux-text-field__input--error"
+    : "bux-form-element__control bux-text-field__input";
+
+  return (
+    <div className="bux-text-field bux-form-element">
+      <label className="bux-descriptor bux-text-field__label" htmlFor={id}>
+        {label}
+        {isRequired && <RequiredMarker className="bux-required bux-text-field__required" />}
+      </label>
+      {isMissing && <FieldError className="bux-error bux-text-field__error-message" id={errorId} />}
+      <input
+        id={id}
+        className={inputClass}
+        type="text"
+        name={variable}
+        value={valueToShow}
+        onChange={(event) => onChange(variable, event.target.value)}
+        required={isRequired}
+        aria-describedby={isMissing ? errorId : undefined}
+        aria-invalid={isMissing}
+      />
+    </div>
   );
 }
 
@@ -249,115 +379,53 @@ function FieldInput({ field, index, value, onChange, showValidation }) {
   const valueToShow = getValueToShow(field, value);
   const isRequired = field.required !== false;
   const isMissing = isMissingRequired(field, valueToShow, showValidation);
-  const labelClass = getLabelClass(isMissing);
-  const inputClass = getInputClass(isMissing);
+  const props = { variable, label, valueToShow, isRequired, isMissing, onChange, index };
 
   if (choices.length > 0) {
-    return (
-      <label className={labelClass}>
-        {label}
-        <select
-          className={inputClass}
-          name={variable}
-          value={valueToShow}
-          onChange={(event) => onChange(variable, event.target.value)}
-          required={isRequired}
-        >
-          <option value="">Select an option</option>
-          {choices.map((choice) => (
-            <option key={variable + "-" + choice.value} value={choice.value}>
-              {choice.label}
-            </option>
-          ))}
-        </select>
-        <RequiredText show={isMissing} />
-      </label>
-    );
+    return <SelectionField {...props} choices={choices} />;
   }
 
   if (isCheckbox(field)) {
-    let checkboxClass = "h-4 w-4 rounded-sm text-red-700 focus:ring-red-700";
-    if (isMissing) {
-      checkboxClass += " border-red-700";
-    } else {
-      checkboxClass += " border-gray-300";
-    }
-
-    return (
-      <div>
-        <label className={isMissing ? "flex items-center gap-3 text-sm font-medium text-red-800" : "flex items-center gap-3 text-sm font-medium text-gray-800"}>
-          <input
-            className={checkboxClass}
-            type="checkbox"
-            name={variable}
-            checked={Boolean(valueToShow)}
-            onChange={(event) => onChange(variable, event.target.checked)}
-            required={isRequired}
-          />
-          {label}
-        </label>
-        <RequiredText show={isMissing} />
-      </div>
-    );
+    return <CheckboxField {...props} />;
   }
 
   if (isMultiline(field)) {
-    return (
-      <label className={labelClass}>
-        {label}
-        <textarea
-          className={inputClass + " min-h-28"}
-          name={variable}
-          value={valueToShow}
-          onChange={(event) => onChange(variable, event.target.value)}
-          required={isRequired}
-        />
-        <RequiredText show={isMissing} />
-      </label>
-    );
+    return <TextAreaField {...props} />;
   }
 
-  return (
-    <label className={labelClass}>
-      {label}
-      <input
-        className={inputClass}
-        type="text"
-        name={variable}
-        value={valueToShow}
-        onChange={(event) => onChange(variable, event.target.value)}
-        required={isRequired}
-      />
-      <RequiredText show={isMissing} />
-    </label>
-  );
+  return <TextField {...props} />;
 }
 
 function SectionHeading({ title }) {
   if (!title) return null;
 
+  return <h2 className="bux-h2 autodoc-section-heading">{title}</h2>;
+}
+
+function StatusAlert({ message }) {
   return (
-    <h2 className="border-b border-gray-300 pb-2 pt-6 text-lg font-semibold text-gray-950 first:pt-0">
-      {title}
-    </h2>
+    <div className="bux-alert bux-alert--error" role="alert">
+      <div className="bux-alert__icon" aria-hidden="true"></div>
+      <div className="bux-alert__message">
+        <div className="bux-alert__message-title">Some fields need attention</div>
+        <div className="bux-alert__message-text">{message}</div>
+      </div>
+    </div>
   );
 }
 
 function FinalQuestion({ question }) {
   return (
-    <div className="rounded-md p-6 text-center">
-      <h2 className="text-xl font-semibold text-gray-950">Form complete</h2>
-      <p className="mt-2 text-gray-700">Your form response was accepted and has been generated.</p>
-      {question.downloadUrl && (
-        <a
-          className="mt-6 inline-flex rounded-md border border-red-700 bg-red-700 px-4 py-2 font-medium text-white hover:bg-red-800"
-          href={question.downloadUrl}
-          rel="noreferrer"
-          target="_blank"
-        >
-          Download document
-        </a>
-      )}
+    <div className="autodoc-form-panel autodoc-final-card" role="group" aria-roledescription="Card" aria-label="Form complete">
+      <div className="autodoc-panel-content">
+        <h1 className="bux-h1">Form complete</h1>
+        <div>Your form response was accepted and has been generated.</div>
+        {question.downloadUrl && (
+          <a className="bux-button autodoc-card-toggle" href={question.downloadUrl} rel="noreferrer" target="_blank">
+            Download document
+          </a>
+        )}
+      </div>
     </div>
   );
 }
@@ -366,7 +434,6 @@ function FormPage({ formId }) {
   const [state, setState] = useState(initialState);
   useEffect(() => {
     let cancelled = false;
-    setState({ ...initialState });
 
     async function loadQuestion() {
       try {
@@ -446,58 +513,59 @@ function FormPage({ formId }) {
 
   if (!state.question && !state.error) {
     return (
-      <div className="rounded-md p-6 text-left text-gray-700">
-        Loading form…
+      <div className="autodoc-form-panel autodoc-loading-card" role="status">
+        <div>Loading form…</div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
-      {state.error && (
-        <div className="rounded-sm border border-red-700 bg-white p-4 text-left text-sm text-red-700">
-          {state.error}
-        </div>
-      )}
+    <div className="autodoc-stack">
+      {state.error && <StatusAlert message={state.error} />}
 
       {isFinal && <FinalQuestion question={state.question} />}
 
       {!isFinal && state.question && (
-        <div className="rounded-md p-6 text-left">
-          <h1 className="text-2xl font-semibold text-gray-950">{getQuestionText(state.question)}</h1>
+        <div className="autodoc-form-panel autodoc-form-card" role="group" aria-roledescription="Card" aria-label={getQuestionText(state.question)}>
+          <div className="autodoc-panel-content">
+            <h1 className="bux-h1">{getQuestionText(state.question)}</h1>
 
-          {fields.length > 0 ? (
-            <form className="mt-6 space-y-5" onSubmit={submitAnswer}>
-              {fields.map((field, index) => {
-                const note = getNoteText(field);
-                if (note) {
-                  return <SectionHeading key={"note-" + index} title={note} />;
-                }
+            {fields.length > 0 ? (
+              <form className="autodoc-form" onSubmit={submitAnswer}>
+                {fields.map((field, index) => {
+                  const note = getNoteText(field);
+                  if (note) {
+                    return <SectionHeading key={"note-" + index} title={note} />;
+                  }
 
-                const variable = getVariable(field, index);
-                return (
-                  <FieldInput
-                    key={variable + "-" + index}
-                    field={field}
-                    index={index}
-                    value={state.values[variable]}
-                    onChange={updateValue}
-                    showValidation={showValidation}
-                  />
-                );
-              })}
+                  const variable = getVariable(field, index);
+                  return (
+                    <FieldInput
+                      key={variable + "-" + index}
+                      field={field}
+                      index={index}
+                      value={state.values[variable]}
+                      onChange={updateValue}
+                      showValidation={showValidation}
+                    />
+                  );
+                })}
 
-              <button
-                className="rounded-md border border-red-700 bg-red-700 px-4 py-2 font-medium text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:border-gray-300 disabled:bg-gray-300"
-                type="submit"
-                disabled={state.submitting || !state.session}
-              >
-                Continue
-              </button>
-            </form>
-          ) : (
-            <RawQuestion question={state.question} />
-          )}
+                <div className="autodoc-form-actions">
+                  <button
+                    className="bux-button"
+                    type="submit"
+                    disabled={state.submitting || !state.session}
+                    aria-disabled={state.submitting || !state.session}
+                  >
+                    Continue
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <RawQuestion question={state.question} />
+            )}
+          </div>
         </div>
       )}
     </div>
