@@ -9,7 +9,14 @@ from sqlalchemy.orm import Session
 from app.auth import get_project
 from app.db import get_db
 from app.routers.users import Name
-from models import Document, Project, ProjectAssignedForm
+from models import (
+    Document,
+    Project,
+    ProjectAssignedForm,
+    ProjectProfileAnswer,
+    UserProfileQuestion,
+    UserProfileQuestionField,
+)
 
 # get_project on every route means only project members (and admins) get in.
 router = APIRouter(prefix="/api/projects/{project_id}/documents", tags=["documents"])
@@ -38,6 +45,14 @@ class DocumentOut(BaseModel):
     status: str
     created_at: datetime | None
     updated_at: datetime | None
+
+
+class ProfileAnswerOut(BaseModel):
+    question_id: str
+    question: str
+    field_name: str
+    # None until the project has answered this user profile question.
+    answer: str | None
 
 
 def get_document(
@@ -97,6 +112,35 @@ def list_documents(
 @router.get("/{doc_id}", response_model=DocumentOut)
 def read_document(doc: Document = Depends(get_document)) -> Document:
     return doc
+
+
+@router.get("/{doc_id}/profile-answers", response_model=list[ProfileAnswerOut])
+def list_profile_answers(
+    doc: Document = Depends(get_document),
+    db: Session = Depends(get_db),
+) -> list[ProfileAnswerOut]:
+    query = db.query(UserProfileQuestionField, UserProfileQuestion, ProjectProfileAnswer)
+    query = query.join(
+        UserProfileQuestion, UserProfileQuestionField.question_id == UserProfileQuestion.id
+    )
+    query = query.outerjoin(
+        ProjectProfileAnswer,
+        (ProjectProfileAnswer.question_id == UserProfileQuestion.id)
+        & (ProjectProfileAnswer.project_id == doc.project_id),
+    )
+    query = query.filter(UserProfileQuestionField.form_id == doc.form_id)
+    query = query.order_by(UserProfileQuestionField.id)
+
+    results = []
+    for field, question, answer in query.all():
+        result = ProfileAnswerOut(
+            question_id=question.id,
+            question=question.question,
+            field_name=field.field_name,
+            answer=answer.answer if answer is not None else None,
+        )
+        results.append(result)
+    return results
 
 
 @router.patch("/{doc_id}", response_model=DocumentOut)

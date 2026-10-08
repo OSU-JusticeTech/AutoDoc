@@ -150,3 +150,37 @@ class Document(Base):
 
     needed_document = relationship("NeededDocument")
     project = relationship("Project", back_populates="documents")
+
+
+class UserProfileQuestion(Base):
+    """A reusable question about the service recipient, keyed by a stable ID."""
+    __tablename__ = "user_profile_questions"
+
+    id = Column(String, primary_key=True)
+    question = Column(String, nullable=False)
+
+
+class UserProfileQuestionField(Base):
+    """Which Docassemble variable on a form a user profile question fills in."""
+    __tablename__ = "user_profile_question_fields"
+    __table_args__ = (
+        UniqueConstraint("form_id", "field_name", name="uq_user_profile_question_fields_form_field"),
+    )
+
+    id = Column(Integer, primary_key=True)
+    question_id = Column(String, ForeignKey("user_profile_questions.id"), nullable=False)
+    form_id = Column(String, ForeignKey("forms.id"), nullable=False)
+    # The Docassemble variable name, as written in the interview YAML.
+    field_name = Column(String, nullable=False)
+
+    question = relationship("UserProfileQuestion")
+
+
+class ProjectProfileAnswer(Base):
+    """One project's answer to a user profile question."""
+    __tablename__ = "project_profile_answers"
+
+    project_id = Column(Integer, ForeignKey("projects.id"), primary_key=True)
+    question_id = Column(String, ForeignKey("user_profile_questions.id"), primary_key=True)
+    answer = Column(String, nullable=False)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)

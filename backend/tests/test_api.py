@@ -8,7 +8,15 @@ from sqlalchemy.pool import StaticPool
 
 from app.db import get_db
 from app.main import app
-from models import Base, User
+from models import (
+    Base,
+    Form,
+    ProjectAssignedForm,
+    ProjectProfileAnswer,
+    User,
+    UserProfileQuestion,
+    UserProfileQuestionField,
+)
 
 
 @pytest.fixture
@@ -124,3 +132,48 @@ def test_project_documents(client: TestClient) -> None:
     locked = client.patch(f"{url}/{doc['id']}", headers=alice, json={"title": "Late edit"})
     assert locked.status_code == 409
     assert client.get(f"{url}/{doc['id']}", headers=alice).json()["title"] == "Draft"
+
+
+
+def test_profile_answers_for_document(client: TestClient, sessions: sessionmaker) -> None:
+    alice = make_user(client, "alice")
+    bob = make_user(client, "bob")
+    project_a = client.post("/api/projects", headers=alice, json={"name": "A"}).json()["id"]
+    project_b = client.post("/api/projects", headers=alice, json={"name": "B"}).json()["id"]
+
+    with sessions() as db:
+        for form_id in ("mock-v1", "other-v1"):
+            db.add(Form(id=form_id, code=form_id, version="v1", name=form_id, interview_path=form_id))
+        db.add(ProjectAssignedForm(project_id=project_a, form_id="mock-v1"))
+        db.add(UserProfileQuestion(id="org_name", question="What is the organization's name?"))
+        db.add(UserProfileQuestion(id="contact_email", question="What is the contact email?"))
+        db.add(UserProfileQuestion(id="unmapped", question="Not on the mock form"))
+        db.add(UserProfileQuestionField(question_id="org_name", form_id="mock-v1", field_name="organizationName"))
+        db.add(UserProfileQuestionField(question_id="contact_email", form_id="mock-v1", field_name="email"))
+        db.add(UserProfileQuestionField(question_id="unmapped", form_id="other-v1", field_name="other"))
+        db.add(ProjectProfileAnswer(project_id=project_a, question_id="org_name", answer="Helping Hands"))
+        # another project's answer must not leak into project A
+        db.add(ProjectProfileAnswer(project_id=project_b, question_id="contact_email", answer="b@osu.edu"))
+        db.commit()
+
+    url = f"/api/projects/{project_a}/documents"
+    doc = client.post(url, headers=alice, json={"form_id": "mock-v1", "title": "Draft"}).json()
+
+    answers = client.get(f"{url}/{doc['id']}/profile-answers", headers=alice)
+    assert answers.status_code == 200
+    assert answers.json() == [
+        {
+            "question_id": "org_name",
+            "question": "What is the organization's name?",
+            "field_name": "organizationName",
+            "answer": "Helping Hands",
+        },
+        {
+            "question_id": "contact_email",
+            "question": "What is the contact email?",
+            "field_name": "email",
+            "answer": None,
+        },
+    ]
+
+    assert client.get(f"{url}/{doc['id']}/profile-answers", headers=bob).status_code == 404

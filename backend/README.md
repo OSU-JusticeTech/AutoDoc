@@ -50,6 +50,7 @@ an `X-User-Id` header holding the caller's user id. This is a placeholder and
 | GET | `/api/projects/{id}/documents` | The project's documents. |
 | GET | `/api/projects/{id}/documents/{doc_id}` | One document. |
 | PATCH | `/api/projects/{id}/documents/{doc_id}` | Update `title`, `answers`, and/or `status`. |
+| GET | `/api/projects/{id}/documents/{doc_id}/profile-answers` | The user profile questions mapped to the document's form, each with its Docassemble `field_name` and the project's `answer` (`null` if unanswered). |
 
 Access rules:
 
