@@ -10,7 +10,7 @@ attachment:
   valid formats:
     - pdf
   pdftk: True
-  pdf template file: 532b-web.pdf
+  pdf template file: 532b-v1.pdf
 
   fields:
     - "form1[0].coverLetter[0].BusinessServiceCoverLetter[0].txCPtBusinessName[0]": ${ field1 }

@@ -1,11 +1,38 @@
-from sqlalchemy import Column, Integer, String, ForeignKey, DateTime
-from sqlalchemy.orm import declarative_base, relationship
-from datetime import datetime
+from datetime import UTC, datetime
 
-from sqlalchemy import Enum
-status = Column(Enum("pending", "in_progress", "completed", name="doc_status"), default="pending")
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Column,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    Integer,
+    JSON,
+    String,
+    Table,
+    UniqueConstraint,
+    false,
+)
+from sqlalchemy.orm import declarative_base, relationship
 
 Base = declarative_base()
+
+
+def utcnow() -> datetime:
+    """Current UTC time, naive, which is how the DateTime columns store it."""
+    current_time = datetime.now(UTC)
+    return current_time.replace(tzinfo=None)
+
+
+# Which students can see which project. The owner is a member too.
+project_members = Table(
+    "project_members",
+    Base.metadata,
+    Column("project_id", ForeignKey("projects.id"), primary_key=True),
+    Column("user_id", ForeignKey("users.id"), primary_key=True),
+)
 
 class User(Base):
     __tablename__ = "users"
@@ -13,9 +40,67 @@ class User(Base):
     id = Column(Integer, primary_key=True)
     name = Column(String, nullable=False)
     email = Column(String, unique=True, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    # Admins can see every project. Set in the database, never through the API.
+    is_admin = Column(Boolean, nullable=False, default=False, server_default=false())
+    created_at = Column(DateTime, default=utcnow)
 
     needed_documents = relationship("NeededDocument", back_populates="user")
+
+class Project(Base):
+    """One service recipient's work, visible only to its members."""
+    __tablename__ = "projects"
+    id = Column(Integer, primary_key=True)
+    name = Column(String, nullable=False)
+    owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    created_at = Column(DateTime, default=utcnow)
+
+    members = relationship("User", secondary=project_members, order_by="User.id")
+    documents = relationship("Document", back_populates="project")
+    assigned_forms = relationship("ProjectAssignedForm", back_populates="project")
+
+
+class Form(Base):
+    """An immutable, versioned Docassemble interview definition."""
+    __tablename__ = "forms"
+
+    id = Column(String, primary_key=True)
+    code = Column(String, nullable=False)
+    version = Column(String, nullable=False)
+    name = Column(String, nullable=False)
+    interview_path = Column(String, nullable=False)
+    is_default = Column(Boolean, nullable=False, default=False, server_default=false())
+
+    __table_args__ = (
+        UniqueConstraint("code", "version", name="uq_forms_code_version"),
+        UniqueConstraint("interview_path", name="uq_forms_interview_path"),
+        Index(
+            "uq_forms_default_code",
+            "code",
+            unique=True,
+            sqlite_where=is_default.is_(True),
+            postgresql_where=is_default.is_(True),
+        ),
+    )
+
+
+class ProjectAssignedForm(Base):
+    """A form version selected for one project at project creation time."""
+    __tablename__ = "project_assigned_forms"
+    __table_args__ = (
+        UniqueConstraint(
+            "project_id",
+            "form_id",
+            name="uq_project_assigned_forms_project_form",
+        ),
+    )
+
+    id = Column(Integer, primary_key=True)
+    project_id = Column(Integer, ForeignKey("projects.id"), nullable=False)
+    form_id = Column(String, ForeignKey("forms.id"), nullable=False)
+    created_at = Column(DateTime, default=utcnow)
+
+    project = relationship("Project", back_populates="assigned_forms")
+    form = relationship("Form")
 
 class NeededDocument(Base):
     """Describes a document still needs to produce (linked to a YAML template)."""
@@ -24,7 +109,7 @@ class NeededDocument(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     template_name = Column(String, nullable=False)
     status = Column(String, default="pending")
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utcnow)
 
     user = relationship("User", back_populates="needed_documents")
 
@@ -32,9 +117,36 @@ class Document(Base):
     """Describes a generated/stored, fields come from YAML, not this table."""
     __tablename__ = "documents"
     id = Column(Integer, primary_key=True)
-    needed_document_id = Column(Integer, ForeignKey("needed_documents.id"), nullable=False)
-    file_name = Column(String, nullable=False)
-    file_path = Column(String, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    needed_document_id = Column(Integer, ForeignKey("needed_documents.id"))
+    # Set once a file has actually been generated.
+    file_name = Column(String)
+    file_path = Column(String)
+    project_id = Column(Integer, ForeignKey("projects.id"))
+    form_id = Column(String)
+    title = Column(String)
+    # The Docassemble variables answered so far.
+    answers = Column(JSON)
+    status = Column(String, nullable=False, default="in_progress", server_default="in_progress")
+    created_at = Column(DateTime, default=utcnow)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)
+    __table_args__ = (
+        CheckConstraint(
+            "(project_id IS NULL AND form_id IS NULL) OR "
+            "(project_id IS NOT NULL AND form_id IS NOT NULL)",
+            name="ck_documents_project_and_form_together",
+        ),
+        ForeignKeyConstraint(
+            ["project_id", "form_id"],
+            ["project_assigned_forms.project_id", "project_assigned_forms.form_id"],
+            name="fk_documents_project_assigned_form",
+        ),
+        UniqueConstraint(
+            "project_id",
+            "form_id",
+            name="uq_documents_project_form",
+        ),
+    )
+
 
     needed_document = relationship("NeededDocument")
+    project = relationship("Project", back_populates="documents")

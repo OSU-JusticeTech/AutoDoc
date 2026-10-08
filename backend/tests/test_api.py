@@ -1,0 +1,126 @@
+from collections.abc import Iterator
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app.db import get_db
+from app.main import app
+from models import Base, User
+
+
+@pytest.fixture
+def sessions() -> sessionmaker:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    return sessionmaker(bind=engine, autoflush=False)
+
+
+@pytest.fixture
+def client(sessions: sessionmaker) -> Iterator[TestClient]:
+    def override_get_db() -> Iterator[Session]:
+        with sessions() as db:
+            yield db
+
+    app.dependency_overrides[get_db] = override_get_db
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+def make_user(client: TestClient, name: str) -> dict[str, str]:
+    """Creates an account and returns the header that acts as that user."""
+    response = client.post("/api/users", json={"name": name, "email": f"{name}@osu.edu"})
+    assert response.status_code == 201
+    return {"X-User-Id": str(response.json()["id"])}
+
+
+def test_user_accounts(client: TestClient) -> None:
+    alice = make_user(client, "alice")
+
+    duplicate = client.post("/api/users", json={"name": "Other", "email": "ALICE@osu.edu"})
+    assert duplicate.status_code == 409
+    assert client.post("/api/users", json={"name": "Bad", "email": "nope"}).status_code == 422
+
+    assert client.get("/api/users/me").status_code == 401
+    assert client.get("/api/users/me", headers={"X-User-Id": "999"}).status_code == 401
+    assert client.get("/api/users/me", headers=alice).json()["email"] == "alice@osu.edu"
+
+    updated = client.patch("/api/users/me", headers=alice, json={"name": "Alice B"})
+    assert updated.json()["name"] == "Alice B"
+    assert updated.json()["email"] == "alice@osu.edu"
+    # is_admin is not settable through the API
+    promoted = client.patch("/api/users/me", headers=alice, json={"is_admin": True})
+    assert promoted.json()["is_admin"] is False
+
+
+def test_project_visibility_and_invites(client: TestClient, sessions: sessionmaker) -> None:
+    alice = make_user(client, "alice")
+    bob = make_user(client, "bob")
+    carol = make_user(client, "carol")
+
+    project = client.post("/api/projects", headers=alice, json={"name": "Recipient A"}).json()
+    url = f"/api/projects/{project['id']}"
+    assert [m["email"] for m in project["members"]] == ["alice@osu.edu"]
+
+    # non-members can't see the project or learn it exists
+    assert client.get("/api/projects", headers=bob).json() == []
+    assert client.get(url, headers=bob).status_code == 404
+    assert client.get(f"{url}/documents", headers=bob).status_code == 404
+
+    # only the owner invites, and only existing accounts
+    invite = {"email": "bob@osu.edu"}
+    assert client.post(f"{url}/members", headers=bob, json=invite).status_code == 404
+    assert client.post(f"{url}/members", headers=alice, json={"email": "x@osu.edu"}).status_code == 404
+    assert client.post(f"{url}/members", headers=alice, json=invite).status_code == 200
+    assert client.post(f"{url}/members", headers=alice, json=invite).status_code == 200  # idempotent
+
+    assert len(client.get(url, headers=bob).json()["members"]) == 2
+    assert len(client.get("/api/projects", headers=bob).json()) == 1
+    carol_invite = {"email": "carol@osu.edu"}
+    assert client.post(f"{url}/members", headers=bob, json=carol_invite).status_code == 403
+    assert client.get(url, headers=carol).status_code == 404
+
+    # admins see every project
+    with sessions() as db:
+        db.get(User, int(carol["X-User-Id"])).is_admin = True
+        db.commit()
+    assert client.get(url, headers=carol).status_code == 200
+    assert len(client.get("/api/projects", headers=carol).json()) == 1
+
+
+def test_project_documents(client: TestClient) -> None:
+    alice = make_user(client, "alice")
+    bob = make_user(client, "bob")
+    project_a = client.post("/api/projects", headers=alice, json={"name": "A"}).json()["id"]
+    project_b = client.post("/api/projects", headers=bob, json={"name": "B"}).json()["id"]
+    url = f"/api/projects/{project_a}/documents"
+
+    created = client.post(
+        url, headers=alice, json={"form_id": "523b", "title": "Draft", "answers": {"name": "X"}}
+    )
+    assert created.status_code == 201
+    doc = created.json()
+    assert doc["status"] == "in_progress"
+    assert [d["id"] for d in client.get(url, headers=alice).json()] == [doc["id"]]
+
+    # another project's member can't reach it, even through their own project's URL
+    assert client.get(f"{url}/{doc['id']}", headers=bob).status_code == 404
+    assert client.get(f"/api/projects/{project_b}/documents/{doc['id']}", headers=bob).status_code == 404
+    assert client.get(f"/api/projects/{project_b}/documents", headers=bob).json() == []
+
+    patched = client.patch(f"{url}/{doc['id']}", headers=alice, json={"answers": {"name": "Y"}})
+    assert patched.json()["answers"] == {"name": "Y"}
+    assert patched.json()["title"] == "Draft"
+
+    exported = client.patch(f"{url}/{doc['id']}", headers=alice, json={"status": "exported"})
+    assert exported.json()["status"] == "exported"
+    # once exported it's out of the tool: no more edits
+    locked = client.patch(f"{url}/{doc['id']}", headers=alice, json={"title": "Late edit"})
+    assert locked.status_code == 409
+    assert client.get(f"{url}/{doc['id']}", headers=alice).json()["title"] == "Draft"

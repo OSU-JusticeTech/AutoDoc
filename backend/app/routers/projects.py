@@ -1,0 +1,83 @@
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy.orm import Session
+
+from app.auth import get_current_user, get_project
+from app.db import get_db
+from app.routers.users import Email, Name, UserOut
+from models import Form, Project, ProjectAssignedForm, User
+
+router = APIRouter(prefix="/api/projects", tags=["projects"])
+
+
+class ProjectCreate(BaseModel):
+    name: Name
+
+
+class MemberInvite(BaseModel):
+    email: Email
+
+
+class ProjectOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    owner_id: int
+    created_at: datetime | None
+    members: list[UserOut]
+
+
+@router.post("", response_model=ProjectOut, status_code=201)
+def create_project(
+    body: ProjectCreate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Project:
+    project = Project(name=body.name, owner_id=user.id, members=[user])
+    db.add(project)
+    db.flush()
+    default_forms = db.query(Form).filter(Form.is_default.is_(True)).all()
+    for form in default_forms:
+        assigned_form = ProjectAssignedForm(project_id=project.id, form_id=form.id)
+        db.add(assigned_form)
+    db.commit()
+    return project
+
+
+@router.get("", response_model=list[ProjectOut])
+def list_projects(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[Project]:
+    query = db.query(Project)
+    if not user.is_admin:
+        query = query.filter(Project.members.any(User.id == user.id))
+    return query.order_by(Project.id).all()
+
+
+@router.get("/{project_id}", response_model=ProjectOut)
+def read_project(project: Project = Depends(get_project)) -> Project:
+    return project
+
+
+# ponytail: an invite adds the student straight away. Add a pending/accept step
+# (and an email) here if students should be able to decline.
+@router.post("/{project_id}/members", response_model=ProjectOut)
+def invite_member(
+    body: MemberInvite,
+    project: Project = Depends(get_project),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Project:
+    if not (user.is_admin or user.id == project.owner_id):
+        raise HTTPException(status_code=403, detail="Only the project owner can invite students")
+    invited = db.query(User).filter(User.email == body.email).first()
+    if invited is None:
+        raise HTTPException(status_code=404, detail="No account with that email")
+    if invited not in project.members:
+        project.members.append(invited)
+        db.commit()
+    return project
