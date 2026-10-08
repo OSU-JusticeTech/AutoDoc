@@ -5,26 +5,20 @@ const LONG_DESCRIPTION = 80
 
 function Description({ description, expanded, onToggle }) {
   if (description.length <= LONG_DESCRIPTION) {
-    return (
-      <p className="mt-1 text-sm leading-6 text-gray-600">{description}</p>
-    )
+    return <div className="bux-card__body">{description}</div>
   }
 
-  const paragraphClass = expanded
-    ? "mt-1 block text-sm leading-6 text-gray-600"
-    : "mt-1 block truncate text-sm leading-6 text-gray-600"
+  const descriptionClass = expanded
+    ? 'bux-card__body'
+    : 'bux-card__body autodoc-card-description--collapsed'
 
   return (
-    <button
-      className="block w-full cursor-pointer text-left"
-      onClick={onToggle}
-      type="button"
-    >
-      <span className={paragraphClass}>{description}</span>
-      <span className="mt-2 block text-sm font-medium text-red-700">
-        {expanded ? "Show less" : "Show more"}
-      </span>
-    </button>
+    <>
+      <div className={descriptionClass}>{description}</div>
+      <button className="bux-button bux-button--alt-small autodoc-card-toggle" onClick={onToggle} type="button">
+        {expanded ? 'Show less' : 'Show more'}
+      </button>
+    </>
   )
 }
 
@@ -40,30 +34,37 @@ function DocumentList({ documents }) {
   }
 
   return (
-    <div className="flex-1 p-4">
-      <div className="mx-auto w-full max-w-xl pt-8">
-        <h2 className="mb-4 text-xl font-semibold tracking-tight text-gray-950">Select a document to complete</h2>
-        <ul className="space-y-4">
-          {documents.map((document, index) => (
-            <li
-              key={document.id + "-" + index}
-              className="rounded border border-gray-300 bg-white p-4 hover:border-red-700"
+    <main id="main-content" className="autodoc-main bux-container">
+      <h1 className="bux-h1">Select a document to complete</h1>
+      <ul className="autodoc-document-list bux-grid bux-grid--row-gap-sp-24">
+        {documents.map((document, index) => (
+          <li className="bux-grid__cell bux-grid__cell--12" key={document.id + '-' + index}>
+            <article
+              className="bux-card bux-card--linked-headline autodoc-document-card"
+              role="group"
+              aria-roledescription="Card"
+              aria-label={document.name}
             >
-              <h2 className="text-lg font-semibold tracking-tight text-gray-950">
-                <Link className="hover:text-red-700" to={`/documents/${document.id}`}>
-                  {document.name}
-                </Link>
-              </h2>
-              <Description
-                description={document.description}
-                expanded={descIndex === index}
-                onToggle={() => expandDesc(index)}
-              />
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
+              <div className="bux-card__content">
+                <h2 className="bux-heading bux-card__heading">
+                  <Link
+                    className="bux-text-link bux-text-link__headline bux-card__heading--link"
+                    to={`/documents/${document.id}`}
+                  >
+                    <span className="bux-text-link__text bux-text-link__headline__text">{document.name}</span>
+                  </Link>
+                </h2>
+                <Description
+                  description={document.description}
+                  expanded={descIndex === index}
+                  onToggle={() => expandDesc(index)}
+                />
+              </div>
+            </article>
+          </li>
+        ))}
+      </ul>
+    </main>
   )
 }
 

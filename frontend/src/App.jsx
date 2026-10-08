@@ -13,7 +13,7 @@ const documents = [
 
 function App() {
   return (
-    <div className="flex min-h-screen flex-col bg-gray-50 text-gray-800">
+    <div className="autodoc-app">
       <Header />
       <Routes>
         <Route path="/" element={<DocumentList documents={documents} />} />
@@ -33,20 +33,88 @@ function Header() {
   }, [document])
 
   return (
-    <header className="flex items-center justify-between border-b border-gray-300 bg-white px-4 py-3">
-      <h1 className="text-lg font-semibold text-gray-900"><Link to="/">AutoDoc</Link></h1>
-      <p className="text-sm text-red-700">Brutus Buckeye</p>
+    <header>
+      <a className="autodoc-skip-link" href="#main-content">
+        Skip to main content
+      </a>
+
+      <nav id="osu-navbar" className="bux-osu-navbar bux-osu-nav" aria-label="Ohio State links">
+        <div className="bux-osu-nav__overlay"></div>
+        <div className="bux-osu-nav__wrapper">
+          <div className="bux-container">
+            <a className="bux-osu-nav__osu-logo-link" href="https://osu.edu" rel="noopener noreferrer">
+              <span className="bux-osu-nav__logos">
+                <figure className="bux-image logo-light">
+                  <img
+                    src="https://bux.osu.edu/images/osu-logos/navbar/osu-navbar.svg"
+                    alt="The Ohio State University Homepage"
+                    height="50"
+                  />
+                </figure>
+                <figure className="bux-image logo-dark">
+                  <img
+                    src="https://bux.osu.edu/images/osu-logos/navbar/osu-navbar-white.svg"
+                    alt=""
+                    height="50"
+                  />
+                </figure>
+              </span>
+            </a>
+            <div id="osu-navlinks-block">
+              <button type="button" id="osu-nav-trigger" aria-controls="osu-navlinks" aria-expanded="false">
+                <span className="visually-hidden">Show Links</span>
+              </button>
+              <ul id="osu-navlinks" aria-labelledby="osu-nav-trigger" className="bux-osu-nav__links">
+                <li className="bux-osu-nav__link">
+                  <a className="bux-base__link" href="https://maps.osu.edu" rel="noopener noreferrer">
+                    <span className="bux-base__link__text">Map</span>
+                  </a>
+                </li>
+                <li className="bux-osu-nav__link">
+                  <a className="bux-base__link" href="https://buckeyelink.osu.edu" rel="noopener noreferrer">
+                    <span className="bux-base__link__text">Buckeye Link</span>
+                  </a>
+                </li>
+                <li className="bux-osu-nav__link">
+                  <a className="bux-base__link" href="https://email.osu.edu" rel="noopener noreferrer">
+                    <span className="bux-base__link__text">Webmail</span>
+                  </a>
+                </li>
+                <li className="bux-osu-nav__link">
+                  <a className="bux-base__link" href="https://www.osu.edu/search" rel="noopener noreferrer">
+                    <span className="bux-base__link__text">Search Ohio State</span>
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      <div id="masthead" className="bux-header">
+        <div className="bux-container bux-grid">
+          <div className="bux-header__col bux-header__col--left bux-grid__cell bux-grid__cell--12 bux-grid__cell--8@md bux-grid__cell--9@xl">
+            <div className="bux-header__site-name-container">
+              <div className="bux-header__site-name">
+                <Link className="bux-header__site-name__link" to="/">
+                  <span className="bux-header__site-name__link__text">AutoDoc</span>
+                </Link>
+                <div className="bux-header__site-name-slogan">Nonprofit document assistant</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </header>
   )
 }
-
 
 function DocumentRoute() {
   const { id } = useParams()
 
   return (
-    <main className="mx-auto w-full max-w-xl flex-1 p-4">
-      <FormPage formId={id} />
+    <main id="main-content" className="autodoc-main autodoc-main--form bux-container">
+      <FormPage key={id} formId={id} />
     </main>
   )
 }
