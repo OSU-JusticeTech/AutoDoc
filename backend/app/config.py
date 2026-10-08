@@ -13,12 +13,6 @@ if ENV_PATH.exists() and load_dotenv is not None:
 DOCASSEMBLE_URL = os.environ.get("DOCASSEMBLE_URL", "http://localhost:8080")
 DOCASSEMBLE_API_KEY = os.environ.get("DOCASSEMBLE_API_KEY", "")
 
-# this is a mock example, this should be replaced with a db query
-# the db should store this information, but for now we will just hardcode
-FORM_INTERVIEWS = {
-    "mock": "docassemble.playground1:mock.yml",
-    "523b": os.environ.get(
-        "DOCASSEMBLE_523B_INTERVIEW",
-        "docassemble.playground1:523b.yml",
-    ),
-}
+# Opt-in only: every headerless request shares one local development identity.
+development_mode_setting = os.environ.get("AUTODOC_DEV_MODE", "").lower()
+AUTODOC_DEV_MODE = development_mode_setting in ("1", "true")

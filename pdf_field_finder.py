@@ -1,6 +1,6 @@
 from pypdf import PdfReader
 
-reader = PdfReader("required_forms/532b-web.pdf")
+reader = PdfReader("required_forms/532b-v1.pdf")
 
 fields = reader.get_fields()
 

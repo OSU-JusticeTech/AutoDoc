@@ -12,6 +12,7 @@ Start-Process powershell -ArgumentList "-NoExit", "-Command", "
 # Backend
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "
     Set-Location '$root\backend';
+    `$env:AUTODOC_DEV_MODE = 'true';
     pip install -r requirements.txt;
     python -m uvicorn app.main:app --reload
 "
