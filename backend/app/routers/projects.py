@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.auth import get_current_user, get_project
 from app.db import get_db
 from app.routers.users import Email, Name, UserOut
-from models import Project, User
+from models import Form, Project, ProjectAssignedForm, User
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 
@@ -38,6 +38,11 @@ def create_project(
 ) -> Project:
     project = Project(name=body.name, owner_id=user.id, members=[user])
     db.add(project)
+    db.flush()
+    default_forms = db.query(Form).filter(Form.is_default.is_(True)).all()
+    for form in default_forms:
+        assigned_form = ProjectAssignedForm(project_id=project.id, form_id=form.id)
+        db.add(assigned_form)
     db.commit()
     return project
 

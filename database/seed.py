@@ -1,7 +1,5 @@
-from database import engine, SessionLocal
-from models import Base, User, NeededDocument, Document
-
-Base.metadata.create_all(engine)  # safety net if migrations haven't run yet
+from database import SessionLocal
+from models import User, NeededDocument, Document
 
 db = SessionLocal()
 

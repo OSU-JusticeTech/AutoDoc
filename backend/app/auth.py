@@ -1,19 +1,39 @@
 from fastapi import Depends, Header, HTTPException
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.config import AUTODOC_DEV_MODE
 from app.db import get_db
 from models import Project, User
 
 
-# ponytail: placeholder identity, NOT security. The caller just claims an id in
-# the X-User-Id header and anyone can claim any id. Replace the body of this
-# function with real sign-in (session/token) before real client data goes in;
-# every router goes through here, so nothing else has to change.
+# Neither X-User-Id nor the opt-in shared development identity is authentication.
+DEVELOPMENT_USER_EMAIL = "development@autodoc.invalid"
+
+
+def get_development_user(db: Session) -> User:
+    user = db.query(User).filter(User.email == DEVELOPMENT_USER_EMAIL).first()
+    if user is None:
+        user = User(name="Development workspace", email=DEVELOPMENT_USER_EMAIL)
+        db.add(user)
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            user = db.query(User).filter(User.email == DEVELOPMENT_USER_EMAIL).one()
+    return user
+
+
 def get_current_user(
     x_user_id: int | None = Header(default=None),
     db: Session = Depends(get_db),
 ) -> User:
-    user = db.get(User, x_user_id) if x_user_id is not None else None
+    if x_user_id is None:
+        if AUTODOC_DEV_MODE:
+            return get_development_user(db)
+        raise HTTPException(status_code=401, detail="Not signed in")
+
+    user = db.get(User, x_user_id)
     if user is None:
         raise HTTPException(status_code=401, detail="Not signed in")
     return user
@@ -26,6 +46,8 @@ def get_project(
 ) -> Project:
     project = db.get(Project, project_id)
     # 404 rather than 403 so non-members can't tell the project exists.
-    if project is None or not (user.is_admin or user in project.members):
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+    if not user.is_admin and user not in project.members:
         raise HTTPException(status_code=404, detail="Project not found")
     return project

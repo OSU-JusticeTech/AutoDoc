@@ -2,13 +2,14 @@ from datetime import datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth import get_project
 from app.db import get_db
 from app.routers.users import Name
-from models import Document, Project
+from models import Document, Project, ProjectAssignedForm
 
 # get_project on every route means only project members (and admins) get in.
 router = APIRouter(prefix="/api/projects/{project_id}/documents", tags=["documents"])
@@ -17,12 +18,12 @@ router = APIRouter(prefix="/api/projects/{project_id}/documents", tags=["documen
 class DocumentCreate(BaseModel):
     form_id: Name
     title: Name
-    answers: dict[str, Any] = {}
+    answers: dict[str, Any] = Field(default_factory=dict)
 
 
 class DocumentUpdate(BaseModel):
     title: Name | None = None
-    answers: dict[str, Any] | None = None
+    answers: dict[str, Any] = Field(default_factory=dict)
     status: Literal["in_progress", "exported"] | None = None
 
 
@@ -56,18 +57,41 @@ def create_document(
     project: Project = Depends(get_project),
     db: Session = Depends(get_db),
 ) -> Document:
-    doc = Document(project_id=project.id, **body.model_dump())
+    assignment = (
+        db.query(ProjectAssignedForm)
+        .filter(
+            ProjectAssignedForm.project_id == project.id,
+            ProjectAssignedForm.form_id == body.form_id,
+        )
+        .first()
+    )
+    if assignment is None:
+        raise HTTPException(status_code=404, detail="Form is not assigned to this project")
+    doc = Document(
+        project_id=project.id,
+        form_id=body.form_id,
+        title=body.title,
+        answers=body.answers,
+    )
     db.add(doc)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="A draft already exists for this form") from exc
     return doc
 
 
 @router.get("", response_model=list[DocumentOut])
 def list_documents(
+    form_id: str | None = None,
     project: Project = Depends(get_project),
     db: Session = Depends(get_db),
 ) -> list[Document]:
-    return db.query(Document).filter(Document.project_id == project.id).order_by(Document.id).all()
+    query = db.query(Document).filter(Document.project_id == project.id)
+    if form_id is not None:
+        query = query.filter(Document.form_id == form_id)
+    return query.order_by(Document.id).all()
 
 
 @router.get("/{doc_id}", response_model=DocumentOut)
@@ -84,7 +108,16 @@ def update_document(
     # Once a document leaves the tool it's out, so an exported one is frozen.
     if doc.status == "exported":
         raise HTTPException(status_code=409, detail="Document has already been exported")
-    for field, value in body.model_dump(exclude_none=True).items():
-        setattr(doc, field, value)
+    
+    if body.title is not None:
+        doc.title = body.title
+    
+    # only replace answers when the request actually includes that field
+    if "answers" in body.model_fields_set:
+        doc.answers = body.answers
+    
+    if body.status is not None:
+        doc.status = body.status
+    
     db.commit()
     return doc
