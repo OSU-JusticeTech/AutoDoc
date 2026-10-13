@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -47,12 +47,76 @@ class DocumentOut(BaseModel):
     updated_at: datetime | None
 
 
+# Matches models.PROFILE_QUESTION_TYPES and FormPage.jsx's FieldInput kinds.
+ProfileQuestionType = Literal["text", "textarea", "date", "checkbox", "select"]
+
+
 class ProfileAnswerOut(BaseModel):
     question_id: str
     question: str
+    question_type: ProfileQuestionType
+    # Only set when question_type is "select".
+    choices: list[str] | None
     field_name: str
     # None until the project has answered this user profile question.
     answer: str | None
+
+
+class ProfileAnswersUpdate(BaseModel):
+    # question_id -> raw value from the form (a bool for checkbox, "YYYY-MM-DD" for
+    # date, the picked option for select, otherwise free text).
+    answers: dict[str, Any]
+
+
+def normalize_profile_answer(question_type: str, value: Any) -> str:
+    """Every answer is stored as text, in one consistent format per question type."""
+    if question_type == "checkbox":
+        return "true" if value else "false"
+
+    if question_type == "date":
+        if isinstance(value, str):
+            try:
+                return date.fromisoformat(value).isoformat()
+            except ValueError:
+                pass
+        raise HTTPException(status_code=422, detail="Date must be in YYYY-MM-DD format")
+
+    if value is None or (isinstance(value, str) and value.strip() == ""):
+        raise HTTPException(status_code=422, detail="Answer cannot be empty")
+
+    # ponytail: select values aren't checked against the question's choices,
+    # add validation here if a client could send one we don't offer.
+    return str(value).strip()
+
+
+def get_profile_answer_rows(
+    doc: Document, db: Session
+) -> list[tuple[UserProfileQuestionField, UserProfileQuestion, ProjectProfileAnswer | None]]:
+    query = db.query(UserProfileQuestionField, UserProfileQuestion, ProjectProfileAnswer)
+    query = query.join(
+        UserProfileQuestion, UserProfileQuestionField.question_id == UserProfileQuestion.id
+    )
+    query = query.outerjoin(
+        ProjectProfileAnswer,
+        (ProjectProfileAnswer.question_id == UserProfileQuestion.id)
+        & (ProjectProfileAnswer.project_id == doc.project_id),
+    )
+    query = query.filter(UserProfileQuestionField.form_id == doc.form_id)
+    query = query.order_by(UserProfileQuestionField.id)
+    return query.all()
+
+
+def to_profile_answer_out(
+    field: UserProfileQuestionField, question: UserProfileQuestion, answer: ProjectProfileAnswer | None
+) -> ProfileAnswerOut:
+    return ProfileAnswerOut(
+        question_id=question.id,
+        question=question.question,
+        question_type=question.question_type,
+        choices=question.choices,
+        field_name=field.field_name,
+        answer=answer.answer if answer is not None else None,
+    )
 
 
 def get_document(
@@ -119,28 +183,31 @@ def list_profile_answers(
     doc: Document = Depends(get_document),
     db: Session = Depends(get_db),
 ) -> list[ProfileAnswerOut]:
-    query = db.query(UserProfileQuestionField, UserProfileQuestion, ProjectProfileAnswer)
-    query = query.join(
-        UserProfileQuestion, UserProfileQuestionField.question_id == UserProfileQuestion.id
-    )
-    query = query.outerjoin(
-        ProjectProfileAnswer,
-        (ProjectProfileAnswer.question_id == UserProfileQuestion.id)
-        & (ProjectProfileAnswer.project_id == doc.project_id),
-    )
-    query = query.filter(UserProfileQuestionField.form_id == doc.form_id)
-    query = query.order_by(UserProfileQuestionField.id)
+    rows = get_profile_answer_rows(doc, db)
+    return [to_profile_answer_out(field, question, answer) for field, question, answer in rows]
 
-    results = []
-    for field, question, answer in query.all():
-        result = ProfileAnswerOut(
-            question_id=question.id,
-            question=question.question,
-            field_name=field.field_name,
-            answer=answer.answer if answer is not None else None,
-        )
-        results.append(result)
-    return results
+
+@router.put("/{doc_id}/profile-answers", response_model=list[ProfileAnswerOut])
+def update_profile_answers(
+    body: ProfileAnswersUpdate,
+    doc: Document = Depends(get_document),
+    db: Session = Depends(get_db),
+) -> list[ProfileAnswerOut]:
+    rows = get_profile_answer_rows(doc, db)
+
+    for field, question, answer in rows:
+        if question.id not in body.answers:
+            continue
+        normalized = normalize_profile_answer(question.question_type, body.answers[question.id])
+        if answer is None:
+            answer = ProjectProfileAnswer(project_id=doc.project_id, question_id=question.id)
+            db.add(answer)
+        answer.answer = normalized
+
+    db.commit()
+
+    rows = get_profile_answer_rows(doc, db)
+    return [to_profile_answer_out(field, question, answer) for field, question, answer in rows]
 
 
 @router.patch("/{doc_id}", response_model=DocumentOut)

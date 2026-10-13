@@ -145,11 +145,40 @@ def test_profile_answers_for_document(client: TestClient, sessions: sessionmaker
         for form_id in ("mock-v1", "other-v1"):
             db.add(Form(id=form_id, code=form_id, version="v1", name=form_id, interview_path=form_id))
         db.add(ProjectAssignedForm(project_id=project_a, form_id="mock-v1"))
-        db.add(UserProfileQuestion(id="org_name", question="What is the organization's name?"))
-        db.add(UserProfileQuestion(id="contact_email", question="What is the contact email?"))
+        db.add(UserProfileQuestion(id="org_name", question="What is the organization's name?", question_type="text"))
+        db.add(
+            UserProfileQuestion(
+                id="contact_email", question="What is the contact email?", question_type="text"
+            )
+        )
+        db.add(
+            UserProfileQuestion(
+                id="formation_date",
+                question="When was the organization formed?",
+                question_type="date",
+            )
+        )
+        db.add(
+            UserProfileQuestion(
+                id="has_ein",
+                question="Does the organization already have an EIN?",
+                question_type="checkbox",
+            )
+        )
+        db.add(
+            UserProfileQuestion(
+                id="entity_type",
+                question="What type of entity is the organization?",
+                question_type="select",
+                choices=["Corporation", "Unincorporated association", "Trust"],
+            )
+        )
         db.add(UserProfileQuestion(id="unmapped", question="Not on the mock form"))
         db.add(UserProfileQuestionField(question_id="org_name", form_id="mock-v1", field_name="organizationName"))
         db.add(UserProfileQuestionField(question_id="contact_email", form_id="mock-v1", field_name="email"))
+        db.add(UserProfileQuestionField(question_id="formation_date", form_id="mock-v1", field_name="formationDate"))
+        db.add(UserProfileQuestionField(question_id="has_ein", form_id="mock-v1", field_name="hasEin"))
+        db.add(UserProfileQuestionField(question_id="entity_type", form_id="mock-v1", field_name="entityType"))
         db.add(UserProfileQuestionField(question_id="unmapped", form_id="other-v1", field_name="other"))
         db.add(ProjectProfileAnswer(project_id=project_a, question_id="org_name", answer="Helping Hands"))
         # another project's answer must not leak into project A
@@ -165,15 +194,85 @@ def test_profile_answers_for_document(client: TestClient, sessions: sessionmaker
         {
             "question_id": "org_name",
             "question": "What is the organization's name?",
+            "question_type": "text",
+            "choices": None,
             "field_name": "organizationName",
             "answer": "Helping Hands",
         },
         {
             "question_id": "contact_email",
             "question": "What is the contact email?",
+            "question_type": "text",
+            "choices": None,
             "field_name": "email",
+            "answer": None,
+        },
+        {
+            "question_id": "formation_date",
+            "question": "When was the organization formed?",
+            "question_type": "date",
+            "choices": None,
+            "field_name": "formationDate",
+            "answer": None,
+        },
+        {
+            "question_id": "has_ein",
+            "question": "Does the organization already have an EIN?",
+            "question_type": "checkbox",
+            "choices": None,
+            "field_name": "hasEin",
+            "answer": None,
+        },
+        {
+            "question_id": "entity_type",
+            "question": "What type of entity is the organization?",
+            "question_type": "select",
+            "choices": ["Corporation", "Unincorporated association", "Trust"],
+            "field_name": "entityType",
             "answer": None,
         },
     ]
 
     assert client.get(f"{url}/{doc['id']}/profile-answers", headers=bob).status_code == 404
+
+
+def test_update_profile_answers_normalizes_by_type(client: TestClient, sessions: sessionmaker) -> None:
+    alice = make_user(client, "alice")
+    project_id = client.post("/api/projects", headers=alice, json={"name": "A"}).json()["id"]
+
+    with sessions() as db:
+        db.add(Form(id="mock-v1", code="mock-v1", version="v1", name="mock-v1", interview_path="mock-v1"))
+        db.add(ProjectAssignedForm(project_id=project_id, form_id="mock-v1"))
+        db.add(UserProfileQuestion(id="org_name", question="Name?", question_type="text"))
+        db.add(UserProfileQuestion(id="formation_date", question="Formed when?", question_type="date"))
+        db.add(UserProfileQuestion(id="has_ein", question="Has EIN?", question_type="checkbox"))
+        db.add(UserProfileQuestionField(question_id="org_name", form_id="mock-v1", field_name="organizationName"))
+        db.add(UserProfileQuestionField(question_id="formation_date", form_id="mock-v1", field_name="formationDate"))
+        db.add(UserProfileQuestionField(question_id="has_ein", form_id="mock-v1", field_name="hasEin"))
+        db.commit()
+
+    url = f"/api/projects/{project_id}/documents"
+    doc = client.post(url, headers=alice, json={"form_id": "mock-v1", "title": "Draft"}).json()
+    answers_url = f"{url}/{doc['id']}/profile-answers"
+
+    updated = client.put(
+        answers_url,
+        headers=alice,
+        json={"answers": {"org_name": "  Helping Hands  ", "formation_date": "2024-01-05", "has_ein": True}},
+    )
+    assert updated.status_code == 200
+    by_question = {row["question_id"]: row["answer"] for row in updated.json()}
+    assert by_question == {
+        "org_name": "Helping Hands",
+        "formation_date": "2024-01-05",
+        "has_ein": "true",
+    }
+
+    # re-fetching shows the same normalized values
+    assert client.get(answers_url, headers=alice).json() == updated.json()
+
+    # a malformed date is rejected and leaves the prior answer untouched
+    bad_date = client.put(answers_url, headers=alice, json={"answers": {"formation_date": "01/05/2024"}})
+    assert bad_date.status_code == 422
+    unchanged = client.get(answers_url, headers=alice).json()
+    assert next(row["answer"] for row in unchanged if row["question_id"] == "formation_date") == "2024-01-05"

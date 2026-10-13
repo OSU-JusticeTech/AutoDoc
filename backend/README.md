@@ -50,7 +50,8 @@ an `X-User-Id` header holding the caller's user id. This is a placeholder and
 | GET | `/api/projects/{id}/documents` | The project's documents. |
 | GET | `/api/projects/{id}/documents/{doc_id}` | One document. |
 | PATCH | `/api/projects/{id}/documents/{doc_id}` | Update `title`, `answers`, and/or `status`. |
-| GET | `/api/projects/{id}/documents/{doc_id}/profile-answers` | The user profile questions mapped to the document's form, each with its Docassemble `field_name` and the project's `answer` (`null` if unanswered). |
+| GET | `/api/projects/{id}/documents/{doc_id}/profile-answers` | The user profile questions mapped to the document's form, each with its `question_type` (`text`, `textarea`, `date`, `checkbox`, or `select`), `choices` (only for `select`), Docassemble `field_name`, and the project's `answer` (`null` if unanswered). |
+| PUT | `/api/projects/{id}/documents/{doc_id}/profile-answers` | Save answers from `{answers: {question_id: value}}`. Each value is normalized to text based on the question's `question_type` (e.g. a checkbox becomes `"true"`/`"false"`, a date becomes `YYYY-MM-DD`) before it's stored. 422 if a value doesn't fit its type. Returns the same shape as the GET. |
 
 Access rules:
 

@@ -152,12 +152,27 @@ class Document(Base):
     project = relationship("Project", back_populates="documents")
 
 
+# Kept in sync with the ProfileQuestionType literal in
+# app/routers/project_documents.py and with FormPage.jsx's FieldInput kinds.
+PROFILE_QUESTION_TYPES = ("text", "textarea", "date", "checkbox", "select")
+
+
 class UserProfileQuestion(Base):
     """A reusable question about the service recipient, keyed by a stable ID."""
     __tablename__ = "user_profile_questions"
+    __table_args__ = (
+        CheckConstraint(
+            "question_type IN ('text', 'textarea', 'date', 'checkbox', 'select')",
+            name="ck_user_profile_questions_question_type",
+        ),
+    )
 
     id = Column(String, primary_key=True)
     question = Column(String, nullable=False)
+    # How the question is presented and how its answer is normalized before storage.
+    question_type = Column(String, nullable=False, default="text", server_default="text")
+    # Only used when question_type is "select": a JSON list of option strings.
+    choices = Column(JSON, nullable=True)
 
 
 class UserProfileQuestionField(Base):
