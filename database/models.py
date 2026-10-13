@@ -67,6 +67,7 @@ class Form(Base):
     code = Column(String, nullable=False)
     version = Column(String, nullable=False)
     name = Column(String, nullable=False)
+    description = Column(String, nullable=False, default="", server_default="")
     interview_path = Column(String, nullable=False)
     is_default = Column(Boolean, nullable=False, default=False, server_default=false())
 

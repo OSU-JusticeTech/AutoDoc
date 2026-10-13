@@ -30,12 +30,18 @@ body {
 }
 
 .autodoc-main {
+  /* Keep light content readable when the BUX header uses dark mode. */
+  --body-copy: var(--color-gray-90, #212325);
+  --color-content-primary: var(--color-gray-90, #212325);
+  --color-content-secondary: var(--color-gray-70, #53565a);
+  --link: var(--color-scarlet-60, #ba0c2f);
+  --focus: var(--color-scarlet-60, #ba0c2f);
+  --color-content-link: var(--color-scarlet-60, #ba0c2f);
+  --color-content-primary-hover: var(--color-scarlet-70, #960a26);
+  --color-background-primary: #fff;
+  color: var(--color-gray-90, #212325);
   padding-bottom: var(--spacing-sp-48, 3rem);
   padding-top: var(--spacing-sp-32, 2rem);
-}
-
-.autodoc-main--form {
-  max-width: var(--layout-container-max-width, 100%);
 }
 
 .autodoc-main > .bux-h1 {
@@ -48,31 +54,111 @@ body {
 }
 
 
-.autodoc-document-list {
+.autodoc-project-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22rem;
+  align-items: start;
+  gap: var(--spacing-sp-24, 1.5rem);
+}
+
+.autodoc-project-list,
+.autodoc-form-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sp-24, 1.5rem);
   list-style: none;
-  margin: var(--spacing-sp-24, 1.5rem) 0 0;
-  max-width: 52rem;
+  margin: var(--spacing-sp-24, 1.5rem) 0;
   padding: 0;
 }
 
-.autodoc-document-card {
-  height: 100%;
+.autodoc-project-card {
+  background: #fff;
+  border: 1px solid var(--color-gray-20, #dfe3e6);
+  border-top: 4px solid var(--color-scarlet-60, #ba0c2f);
+  color: var(--color-gray-90, #212325);
+  padding: var(--spacing-sp-24, 1.5rem);
 }
 
-.autodoc-card-description--collapsed {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
+.autodoc-project-card .bux-card__heading {
+  color: var(--color-gray-90, #212325);
 }
+
+.autodoc-form-description {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.autodoc-form-description .bux-card__body,
+.autodoc-form-card-footer .autodoc-form-status,
+.autodoc-form-card-footer .bux-text-link {
+  margin: 0;
+}
+
+.autodoc-form-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-gray-20, #dfe3e6);
+}
+
+@media (max-width: 480px) {
+  .autodoc-form-card-footer {
+    flex-direction: column;
+    align-items: start;
+  }
+}
+
+.autodoc-create-project .bux-form-element__control {
+  box-sizing: border-box;
+  background: #fff;
+  color: var(--color-gray-90, #212325);
+  width: 100%;
+}
+
+.autodoc-page-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--spacing-sp-16, 1rem);
+  margin-bottom: var(--spacing-sp-24, 1.5rem);
+}
+
+.autodoc-version-label,
+.autodoc-form-status {
+  color: var(--color-gray-70, #53565a);
+  font-size: 0.95rem;
+}
+
+@media (max-width: 800px) {
+  .autodoc-project-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 
 .autodoc-card-toggle {
-  margin-top: var(--spacing-sp-16, 1rem);
+  background: #fff;
+  border: 1px solid var(--color-scarlet-60, #ba0c2f);
+  cursor: pointer;
+  font: inherit;
+  padding: 0.5rem 1rem;
+  color: var(--color-scarlet-60, #ba0c2f);
+}
+
+.autodoc-card-toggle:hover {
+  background: var(--color-scarlet-60, #ba0c2f);
+  color: #fff;
 }
 
 .autodoc-form,
 .autodoc-stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--spacing-sp-24, 1.5rem);
 }
 
@@ -82,12 +168,14 @@ body {
   border-top: 4px solid var(--color-scarlet-60, #ba0c2f);
   color: var(--color-gray-90, #212325);
   padding: var(--spacing-sp-32, 2rem);
-  max-width: 68rem;
-  margin-inline: auto;
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
 }
 
 .autodoc-panel-content {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--spacing-sp-24, 1.5rem);
 }
 

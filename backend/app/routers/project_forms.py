@@ -17,6 +17,7 @@ class FormOut(BaseModel):
     code: str
     version: str
     name: str
+    description: str
     interview_path: str
     is_default: bool
 
@@ -57,6 +58,7 @@ def list_project_forms(
             code=form.code,
             version=form.version,
             name=form.name,
+            description=form.description,
             interview_path=form.interview_path,
             is_default=form.is_default,
         )
@@ -97,6 +99,7 @@ def read_project_form(
         code=form.code,
         version=form.version,
         name=form.name,
+        description=form.description,
         interview_path=form.interview_path,
         is_default=form.is_default,
     )
