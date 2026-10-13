@@ -290,3 +290,64 @@ def test_update_profile_answers_normalizes_by_type(client: TestClient, sessions:
     assert bad_date.status_code == 422
     unchanged = client.get(answers_url, headers=alice).json()
     assert next(row["answer"] for row in unchanged if row["question_id"] == "formation_date") == "2024-01-05"
+
+
+def test_list_profile_questions_skips_disabled(client: TestClient, sessions: sessionmaker) -> None:
+    alice = make_user(client, "alice")
+    with sessions() as db:
+        db.add(UserProfileQuestion(id="org_name", question="Name?", question_type="text"))
+        db.add(
+            UserProfileQuestion(
+                id="entity_type", question="Entity?", question_type="select", choices=["Trust"]
+            )
+        )
+        db.add(UserProfileQuestion(id="retired", question="Old?", is_enabled=False))
+        db.commit()
+
+    assert client.get("/api/profile-questions").status_code == 401
+    response = client.get("/api/profile-questions", headers=alice)
+    assert response.status_code == 200
+    assert response.json() == [
+        {"id": "entity_type", "question": "Entity?", "question_type": "select", "choices": ["Trust"]},
+        {"id": "org_name", "question": "Name?", "question_type": "text", "choices": None},
+    ]
+
+
+def test_project_profile_answers(client: TestClient, sessions: sessionmaker) -> None:
+    alice = make_user(client, "alice")
+    bob = make_user(client, "bob")
+    project_a = client.post("/api/projects", headers=alice, json={"name": "A"}).json()["id"]
+    project_b = client.post("/api/projects", headers=bob, json={"name": "B"}).json()["id"]
+    with sessions() as db:
+        db.add(UserProfileQuestion(id="org_name", question="Name?", question_type="text"))
+        db.add(UserProfileQuestion(id="formed", question="Formed?", question_type="date"))
+        db.commit()
+    url = f"/api/projects/{project_a}/profile-answers"
+
+    assert client.get(url, headers=alice).json() == []
+
+    saved = client.put(url, headers=alice, json={"answers": {"org_name": " Hands ", "formed": "2024-02-03"}})
+    assert saved.status_code == 200
+    assert {row["question_id"]: row["answer"] for row in saved.json()} == {
+        "org_name": "Hands",
+        "formed": "2024-02-03",
+    }
+
+    # update in place; a bad value or unknown question saves nothing
+    client.put(url, headers=alice, json={"answers": {"org_name": "Hands Inc"}})
+    assert client.put(url, headers=alice, json={"answers": {"org_name": "X", "formed": "nope"}}).status_code == 422
+    assert client.put(url, headers=alice, json={"answers": {"missing": "X"}}).status_code == 404
+    current = {row["question_id"]: row["answer"] for row in client.get(url, headers=alice).json()}
+    assert current == {"org_name": "Hands Inc", "formed": "2024-02-03"}
+
+    # disabled questions keep their saved answers in the list
+    with sessions() as db:
+        db.get(UserProfileQuestion, "org_name").is_enabled = False
+        db.commit()
+    rows = client.get(url, headers=alice).json()
+    assert [(r["question_id"], r["is_enabled"]) for r in rows] == [("formed", True), ("org_name", False)]
+
+    # other projects' members can't read or write, and answers don't leak across projects
+    assert client.get(url, headers=bob).status_code == 404
+    assert client.put(url, headers=bob, json={"answers": {"org_name": "X"}}).status_code == 404
+    assert client.get(f"/api/projects/{project_b}/profile-answers", headers=bob).json() == []

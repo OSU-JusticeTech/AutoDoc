@@ -42,6 +42,9 @@ an `X-User-Id` header holding the caller's user id. This is a placeholder and
 | POST | `/api/users` | Create an account from `{name, email}`. 409 if the email is taken. |
 | GET | `/api/users/me` | The caller's account. |
 | PATCH | `/api/users/me` | Update the caller's `name` and/or `email`. |
+| GET | `/api/projects/{id}/profile-answers` | Every profile answer the project has saved, with its question, `question_type`, `choices` and `is_enabled`. Includes answers to disabled questions. |
+| PUT | `/api/projects/{id}/profile-answers` | Create or update answers from `{answers: {question_id: value}}`, normalized by `question_type` (422 if a value doesn't fit; 404 for an unknown question id; nothing is saved if any value fails). Returns the same shape as the GET. |
+| GET | `/api/profile-questions` | The enabled user profile questions (`id`, `question`, `question_type`, `choices`). Disabled ones are omitted. |
 | POST | `/api/projects` | Create a project from `{name}` (one per service recipient). The caller becomes its owner. |
 | GET | `/api/projects` | Projects the caller is a member of. |
 | GET | `/api/projects/{id}` | One project with its members. |
