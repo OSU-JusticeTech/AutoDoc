@@ -55,6 +55,7 @@ class ProfileAnswerOut(BaseModel):
     question: str
     question_type: ProfileQuestionType
     choices: list[str] | None
+    is_enabled: bool
     field_name: str
     answer: str | None
 
@@ -109,6 +110,7 @@ def to_profile_answer_out(
         question=question.question,
         question_type=question.question_type,
         choices=question.choices,
+        is_enabled=question.is_enabled,
         field_name=field.field_name,
         answer=answer.answer if answer is not None else None,
     )

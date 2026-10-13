@@ -196,6 +196,7 @@ def test_profile_answers_for_document(client: TestClient, sessions: sessionmaker
             "question": "What is the organization's name?",
             "question_type": "text",
             "choices": None,
+            "is_enabled": True,
             "field_name": "organizationName",
             "answer": "Helping Hands",
         },
@@ -204,6 +205,7 @@ def test_profile_answers_for_document(client: TestClient, sessions: sessionmaker
             "question": "What is the contact email?",
             "question_type": "text",
             "choices": None,
+            "is_enabled": True,
             "field_name": "email",
             "answer": None,
         },
@@ -212,6 +214,7 @@ def test_profile_answers_for_document(client: TestClient, sessions: sessionmaker
             "question": "When was the organization formed?",
             "question_type": "date",
             "choices": None,
+            "is_enabled": True,
             "field_name": "formationDate",
             "answer": None,
         },
@@ -220,6 +223,7 @@ def test_profile_answers_for_document(client: TestClient, sessions: sessionmaker
             "question": "Does the organization already have an EIN?",
             "question_type": "checkbox",
             "choices": None,
+            "is_enabled": True,
             "field_name": "hasEin",
             "answer": None,
         },
@@ -228,6 +232,7 @@ def test_profile_answers_for_document(client: TestClient, sessions: sessionmaker
             "question": "What type of entity is the organization?",
             "question_type": "select",
             "choices": ["Corporation", "Unincorporated association", "Trust"],
+            "is_enabled": True,
             "field_name": "entityType",
             "answer": None,
         },
@@ -270,6 +275,15 @@ def test_update_profile_answers_normalizes_by_type(client: TestClient, sessions:
 
     # re-fetching shows the same normalized values
     assert client.get(answers_url, headers=alice).json() == updated.json()
+
+    # disabling a question hides nothing: its saved answer is still returned
+    with sessions() as db:
+        db.get(UserProfileQuestion, "org_name").is_enabled = False
+        db.commit()
+    after_disable = client.get(answers_url, headers=alice).json()
+    org_row = next(row for row in after_disable if row["question_id"] == "org_name")
+    assert org_row["is_enabled"] is False
+    assert org_row["answer"] == "Helping Hands"
 
     # a malformed date is rejected and leaves the prior answer untouched
     bad_date = client.put(answers_url, headers=alice, json={"answers": {"formation_date": "01/05/2024"}})

@@ -14,6 +14,7 @@ from sqlalchemy import (
     Table,
     UniqueConstraint,
     false,
+    true,
 )
 from sqlalchemy.orm import declarative_base, relationship
 
@@ -173,6 +174,8 @@ class UserProfileQuestion(Base):
     question_type = Column(String, nullable=False, default="text", server_default="text")
     # Only used when question_type is "select": a JSON list of option strings.
     choices = Column(JSON, nullable=True)
+    # Disabled questions are hidden from forms, but answers already saved are kept and returned.
+    is_enabled = Column(Boolean, nullable=False, default=True, server_default=true())
 
 
 class UserProfileQuestionField(Base):
