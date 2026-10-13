@@ -18,7 +18,7 @@ from models import (
     UserProfileQuestionField,
 )
 
-# get_project on every route means only project members (and admins) get in.
+
 router = APIRouter(prefix="/api/projects/{project_id}/documents", tags=["documents"])
 
 
@@ -45,9 +45,8 @@ class DocumentOut(BaseModel):
     status: str
     created_at: datetime | None
     updated_at: datetime | None
+    
 
-
-# Matches models.PROFILE_QUESTION_TYPES and FormPage.jsx's FieldInput kinds.
 ProfileQuestionType = Literal["text", "textarea", "date", "checkbox", "select"]
 
 
@@ -55,16 +54,12 @@ class ProfileAnswerOut(BaseModel):
     question_id: str
     question: str
     question_type: ProfileQuestionType
-    # Only set when question_type is "select".
     choices: list[str] | None
     field_name: str
-    # None until the project has answered this user profile question.
     answer: str | None
 
 
 class ProfileAnswersUpdate(BaseModel):
-    # question_id -> raw value from the form (a bool for checkbox, "YYYY-MM-DD" for
-    # date, the picked option for select, otherwise free text).
     answers: dict[str, Any]
 
 
