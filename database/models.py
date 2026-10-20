@@ -68,7 +68,8 @@ class Form(Base):
     code = Column(String, nullable=False)
     version = Column(String, nullable=False)
     name = Column(String, nullable=False)
-    interview_path = Column(String, nullable=False)
+    description = Column(String, nullable=False, default="", server_default="")
+    interview_path = Column(String, nullable=True)
     is_default = Column(Boolean, nullable=False, default=False, server_default=false())
 
     __table_args__ = (
@@ -174,6 +175,15 @@ class UserProfileQuestion(Base):
     question_type = Column(String, nullable=False, default="text", server_default="text")
     # Only used when question_type is "select": a JSON list of option strings.
     choices = Column(JSON, nullable=True)
+    section = Column(
+        String,
+        nullable=False,
+        default="Organization Profile",
+        server_default="Organization Profile",
+    )
+    sort_order = Column(Integer, nullable=False, default=0, server_default="0")
+    help_text = Column(String, nullable=False, default="", server_default="")
+    show_when = Column(JSON, nullable=True)
     # Disabled questions are hidden from forms, but answers already saved are kept and returned.
     is_enabled = Column(Boolean, nullable=False, default=True, server_default=true())
 

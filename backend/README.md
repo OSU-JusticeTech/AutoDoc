@@ -79,3 +79,38 @@ curl -X POST localhost:8000/api/projects -H 'X-User-Id: 3' -H 'Content-Type: app
 ```bash
 python -m pytest
 ```
+
+## Organization questionnaire
+
+Run `python -m alembic upgrade head` from `database/`. The migration merges
+the project UI and profile-question migration branches and seeds 60 input
+fields covering all 20 topics in the workbook's **Updated User Profile
+Questionna** worksheet. `database/questionnaire_v1.json` retains the source
+rows and original document crosswalk; the outdated worksheet is not imported.
+Legal form descriptions are verbatim from commit `a46ccc1`; the shared
+1023/1023-EZ/eligibility and charitable-registration descriptions apply to
+their respective catalog entries.
+
+Open a project and choose **Organization questionnaire**. Answers are scoped
+to the service-recipient project, not the signed-in student's personal profile.
+The view supports partial saves, conditional fields, and clearing saved values.
+Hidden saved answers remain stored; only visible changed fields are submitted.
+The view derives unsaved changes by comparing current and saved values, and
+groups questions in the order returned by the catalog endpoint.
+No questionnaire answers are copied into Docassemble interviews yet, and this
+preview does not determine tax-exemption eligibility.
+
+- `GET /api/profile-questions` returns enabled questions with `section`,
+  `sort_order`, `help_text`, and optional `show_when` conditions.
+- `PUT /api/projects/{id}/profile-answers` is a sparse update. A `null` value
+  deletes that answer; omitted keys stay unchanged. Invalid selections or dates
+  reject the whole update. Disabled questions cannot receive new values.
+- Seven additional form catalog entries are assigned to existing projects and
+  included in defaults for new projects. Their `interview_path` is null;
+  assigned-form responses expose `is_available: false`. Interview requests
+  return 409 without contacting Docassemble. These are catalog/assignment
+  records, not fabricated generated documents.
+
+For local headerless UI use, set `AUTODOC_DEV_MODE=true` before starting Uvicorn.
+This shares one development identity and is not production authentication.
+Use `http://localhost:5173` for the configured development CORS origin.

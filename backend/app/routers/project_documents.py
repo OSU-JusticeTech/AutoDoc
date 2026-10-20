@@ -64,8 +64,15 @@ class ProfileAnswersUpdate(BaseModel):
     answers: dict[str, Any]
 
 
-def normalize_profile_answer(question_type: str, value: Any) -> str:
+def normalize_profile_answer(
+    question_type: str,
+    value: Any,
+    choices: list[str] | None = None,
+) -> str:
     """Every answer is stored as text, in one consistent format per question type."""
+    if value is None or (isinstance(value, str) and value.strip() == ""):
+        raise HTTPException(status_code=422, detail="Answer cannot be empty")
+
     if question_type == "checkbox":
         return "true" if value else "false"
 
@@ -77,12 +84,10 @@ def normalize_profile_answer(question_type: str, value: Any) -> str:
                 pass
         raise HTTPException(status_code=422, detail="Date must be in YYYY-MM-DD format")
 
-    if value is None or (isinstance(value, str) and value.strip() == ""):
-        raise HTTPException(status_code=422, detail="Answer cannot be empty")
-
-    # ponytail: select values aren't checked against the question's choices,
-    # add validation here if a client could send one we don't offer.
-    return str(value).strip()
+    normalized = str(value).strip()
+    if question_type == "select" and (choices is None or normalized not in choices):
+        raise HTTPException(status_code=422, detail="Answer must be one of the configured choices")
+    return normalized
 
 
 def get_profile_answer_rows(
@@ -195,7 +200,11 @@ def update_profile_answers(
     for field, question, answer in rows:
         if question.id not in body.answers:
             continue
-        normalized = normalize_profile_answer(question.question_type, body.answers[question.id])
+        normalized = normalize_profile_answer(
+            question.question_type,
+            body.answers[question.id],
+            choices=question.choices,
+        )
         if answer is None:
             answer = ProjectProfileAnswer(project_id=doc.project_id, question_id=question.id)
             db.add(answer)

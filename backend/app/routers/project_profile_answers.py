@@ -71,11 +71,19 @@ def save_project_profile_answers(
     if unknown:
         raise HTTPException(status_code=404, detail=f"Unknown profile questions: {', '.join(unknown)}")
 
-    # Normalize everything before writing so one bad value saves nothing.
-    normalized = {}
+    normalized: dict[str, str | None] = {}
     for question_id, value in body.answers.items():
-        question_type = questions_by_id[question_id].question_type
-        normalized[question_id] = normalize_profile_answer(question_type, value)
+        question = questions_by_id[question_id]
+        if value is None:
+            normalized[question_id] = None
+            continue
+        if not question.is_enabled:
+            raise HTTPException(status_code=422, detail="Disabled profile questions cannot be updated")
+        normalized[question_id] = normalize_profile_answer(
+            question.question_type,
+            value,
+            choices=question.choices,
+        )
 
     existing = db.query(ProjectProfileAnswer).filter(
         ProjectProfileAnswer.project_id == project.id,
@@ -84,6 +92,10 @@ def save_project_profile_answers(
     existing_by_question = {row.question_id: row for row in existing}
     for question_id, text in normalized.items():
         row = existing_by_question.get(question_id)
+        if text is None:
+            if row is not None:
+                db.delete(row)
+            continue
         if row is None:
             row = ProjectProfileAnswer(project_id=project.id, question_id=question_id)
             db.add(row)

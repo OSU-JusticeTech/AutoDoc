@@ -18,6 +18,10 @@ class ProfileQuestionOut(BaseModel):
     question_type: ProfileQuestionType
     # Only set when question_type is "select".
     choices: list[str] | None
+    section: str
+    sort_order: int
+    help_text: str
+    show_when: dict[str, str] | None
 
 
 @router.get("", response_model=list[ProfileQuestionOut])
@@ -28,4 +32,8 @@ def list_profile_questions(
     # Disabled questions are left out; their saved answers are still served by
     # the project documents' profile-answers route.
     query = db.query(UserProfileQuestion).filter(UserProfileQuestion.is_enabled.is_(True))
-    return query.order_by(UserProfileQuestion.id).all()
+    return query.order_by(
+        UserProfileQuestion.sort_order,
+        UserProfileQuestion.section,
+        UserProfileQuestion.id,
+    ).all()

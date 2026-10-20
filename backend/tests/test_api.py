@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.db import get_db
+from app.routers import forms as form_routes
 from app.main import app
 from models import (
     Base,
@@ -102,15 +103,27 @@ def test_project_visibility_and_invites(client: TestClient, sessions: sessionmak
     assert len(client.get("/api/projects", headers=carol).json()) == 1
 
 
-def test_project_documents(client: TestClient) -> None:
+def test_project_documents(client: TestClient, sessions: sessionmaker) -> None:
     alice = make_user(client, "alice")
     bob = make_user(client, "bob")
     project_a = client.post("/api/projects", headers=alice, json={"name": "A"}).json()["id"]
     project_b = client.post("/api/projects", headers=bob, json={"name": "B"}).json()["id"]
+    with sessions() as db:
+        db.add(
+            Form(
+                id="532b-v1",
+                code="532b",
+                version="v1",
+                name="Articles",
+                interview_path="docassemble.playground1:532b-v1.yml",
+            )
+        )
+        db.add(ProjectAssignedForm(project_id=project_a, form_id="532b-v1"))
+        db.commit()
     url = f"/api/projects/{project_a}/documents"
 
     created = client.post(
-        url, headers=alice, json={"form_id": "523b", "title": "Draft", "answers": {"name": "X"}}
+        url, headers=alice, json={"form_id": "532b-v1", "title": "Draft", "answers": {"name": "X"}}
     )
     assert created.status_code == 201
     doc = created.json()
@@ -298,7 +311,14 @@ def test_list_profile_questions_skips_disabled(client: TestClient, sessions: ses
         db.add(UserProfileQuestion(id="org_name", question="Name?", question_type="text"))
         db.add(
             UserProfileQuestion(
-                id="entity_type", question="Entity?", question_type="select", choices=["Trust"]
+                id="entity_type",
+                question="Entity?",
+                question_type="select",
+                choices=["Trust"],
+                section="Organization Profile",
+                sort_order=1,
+                help_text="Select the legal entity type.",
+                show_when={"has_ein": "No"},
             )
         )
         db.add(UserProfileQuestion(id="retired", question="Old?", is_enabled=False))
@@ -308,8 +328,26 @@ def test_list_profile_questions_skips_disabled(client: TestClient, sessions: ses
     response = client.get("/api/profile-questions", headers=alice)
     assert response.status_code == 200
     assert response.json() == [
-        {"id": "entity_type", "question": "Entity?", "question_type": "select", "choices": ["Trust"]},
-        {"id": "org_name", "question": "Name?", "question_type": "text", "choices": None},
+        {
+            "id": "org_name",
+            "question": "Name?",
+            "question_type": "text",
+            "choices": None,
+            "section": "Organization Profile",
+            "sort_order": 0,
+            "help_text": "",
+            "show_when": None,
+        },
+        {
+            "id": "entity_type",
+            "question": "Entity?",
+            "question_type": "select",
+            "choices": ["Trust"],
+            "section": "Organization Profile",
+            "sort_order": 1,
+            "help_text": "Select the legal entity type.",
+            "show_when": {"has_ein": "No"},
+        },
     ]
 
 
@@ -321,33 +359,108 @@ def test_project_profile_answers(client: TestClient, sessions: sessionmaker) -> 
     with sessions() as db:
         db.add(UserProfileQuestion(id="org_name", question="Name?", question_type="text"))
         db.add(UserProfileQuestion(id="formed", question="Formed?", question_type="date"))
+        db.add(
+            UserProfileQuestion(
+                id="entity_type",
+                question="Entity?",
+                question_type="select",
+                choices=["Corporation", "Trust"],
+            )
+        )
         db.commit()
-    url = f"/api/projects/{project_a}/profile-answers"
 
+    url = f"/api/projects/{project_a}/profile-answers"
+    other_url = f"/api/projects/{project_b}/profile-answers"
     assert client.get(url, headers=alice).json() == []
 
-    saved = client.put(url, headers=alice, json={"answers": {"org_name": " Hands ", "formed": "2024-02-03"}})
+    saved = client.put(
+        url,
+        headers=alice,
+        json={
+            "answers": {
+                "org_name": " Hands ",
+                "formed": "2024-02-03",
+                "entity_type": "Trust",
+            }
+        },
+    )
     assert saved.status_code == 200
     assert {row["question_id"]: row["answer"] for row in saved.json()} == {
-        "org_name": "Hands",
+        "entity_type": "Trust",
         "formed": "2024-02-03",
+        "org_name": "Hands",
     }
+    assert client.put(
+        other_url,
+        headers=bob,
+        json={"answers": {"org_name": "Other Project"}},
+    ).status_code == 200
 
-    # update in place; a bad value or unknown question saves nothing
-    client.put(url, headers=alice, json={"answers": {"org_name": "Hands Inc"}})
-    assert client.put(url, headers=alice, json={"answers": {"org_name": "X", "formed": "nope"}}).status_code == 422
-    assert client.put(url, headers=alice, json={"answers": {"missing": "X"}}).status_code == 404
+    assert client.put(
+        url,
+        headers=alice,
+        json={"answers": {"org_name": "Changed", "entity_type": "LLC"}},
+    ).status_code == 422
     current = {row["question_id"]: row["answer"] for row in client.get(url, headers=alice).json()}
-    assert current == {"org_name": "Hands Inc", "formed": "2024-02-03"}
+    assert current == {
+        "entity_type": "Trust",
+        "formed": "2024-02-03",
+        "org_name": "Hands",
+    }
+    assert client.put(url, headers=alice, json={"answers": {"org_name": ""}}).status_code == 422
+    assert client.put(url, headers=alice, json={"answers": {"missing": "X"}}).status_code == 404
 
-    # disabled questions keep their saved answers in the list
+    cleared = client.put(url, headers=alice, json={"answers": {"formed": None}})
+    assert cleared.status_code == 200
+    assert {row["question_id"] for row in cleared.json()} == {"entity_type", "org_name"}
+    other_rows = client.get(other_url, headers=bob).json()
+    assert [(row["question_id"], row["answer"]) for row in other_rows] == [
+        ("org_name", "Other Project")
+    ]
+
     with sessions() as db:
         db.get(UserProfileQuestion, "org_name").is_enabled = False
         db.commit()
     rows = client.get(url, headers=alice).json()
-    assert [(r["question_id"], r["is_enabled"]) for r in rows] == [("formed", True), ("org_name", False)]
+    assert [(row["question_id"], row["is_enabled"]) for row in rows] == [
+        ("entity_type", True),
+        ("org_name", False),
+    ]
+    assert client.put(url, headers=alice, json={"answers": {"org_name": "Changed"}}).status_code == 422
+    assert client.put(url, headers=alice, json={"answers": {"org_name": None}}).status_code == 200
+    assert {row["question_id"] for row in client.get(url, headers=alice).json()} == {"entity_type"}
 
-    # other projects' members can't read or write, and answers don't leak across projects
     assert client.get(url, headers=bob).status_code == 404
-    assert client.put(url, headers=bob, json={"answers": {"org_name": "X"}}).status_code == 404
-    assert client.get(f"/api/projects/{project_b}/profile-answers", headers=bob).json() == []
+    assert client.put(url, headers=bob, json={"answers": {"entity_type": "Trust"}}).status_code == 404
+    assert client.get(other_url, headers=bob).json()[0]["answer"] == "Other Project"
+
+
+def test_unavailable_forms_do_not_contact_docassemble(
+    client: TestClient,
+    sessions: sessionmaker,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    with sessions() as db:
+        db.add(
+            Form(
+                id="unavailable-v1",
+                code="unavailable",
+                version="v1",
+                name="Unavailable form",
+                interview_path=None,
+            )
+        )
+        db.commit()
+
+    def unexpected_docassemble_call(*args: object, **kwargs: object) -> None:
+        raise AssertionError("Docassemble must not be called for an unavailable form")
+
+    monkeypatch.setattr(form_routes, "start_session", unexpected_docassemble_call)
+    assert client.get("/api/forms/unavailable-v1/question").status_code == 409
+
+    monkeypatch.setattr(form_routes.requests, "post", unexpected_docassemble_call)
+    response = client.post(
+        "/api/forms/unavailable-v1/answer",
+        json={"session": "session", "variables": {}},
+    )
+    assert response.status_code == 409

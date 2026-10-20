@@ -29,6 +29,8 @@ def get_interview_form(form_id: str, db: Session) -> str:
     form = db.get(Form, form_id)
     if form is None:
         raise HTTPException(status_code=404, detail="This form does not exist")
+    if form.interview_path is None:
+        raise HTTPException(status_code=409, detail="This form's interview is not available")
     return form.interview_path
 
 

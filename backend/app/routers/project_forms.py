@@ -17,7 +17,9 @@ class FormOut(BaseModel):
     code: str
     version: str
     name: str
-    interview_path: str
+    description: str
+    interview_path: str | None
+    is_available: bool
     is_default: bool
 
 
@@ -57,7 +59,9 @@ def list_project_forms(
             code=form.code,
             version=form.version,
             name=form.name,
+            description=form.description,
             interview_path=form.interview_path,
+            is_available=form.interview_path is not None,
             is_default=form.is_default,
         )
         result = ProjectAssignedFormOut(
@@ -97,7 +101,9 @@ def read_project_form(
         code=form.code,
         version=form.version,
         name=form.name,
+        description=form.description,
         interview_path=form.interview_path,
+        is_available=form.interview_path is not None,
         is_default=form.is_default,
     )
     result = ProjectAssignedFormOut(
