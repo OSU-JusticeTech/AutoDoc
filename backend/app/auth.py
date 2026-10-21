@@ -25,7 +25,7 @@ def get_development_user(db: Session) -> User:
 
 
 def get_current_user(
-    x_user_id: int | None = Header(default=None),
+    x_user_id: str | None = Header(default=None),
     db: Session = Depends(get_db),
 ) -> User:
     if x_user_id is None:
@@ -40,7 +40,7 @@ def get_current_user(
 
 
 def get_project(
-    project_id: int,
+    project_id: str,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Project:

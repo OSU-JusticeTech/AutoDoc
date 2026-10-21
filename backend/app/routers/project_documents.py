@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -9,9 +9,16 @@ from sqlalchemy.orm import Session
 from app.auth import get_project
 from app.db import get_db
 from app.routers.users import Name
-from models import Document, Project, ProjectAssignedForm
+from models import (
+    Document,
+    Project,
+    ProjectAssignedForm,
+    ProjectProfileAnswer,
+    UserProfileQuestion,
+    UserProfileQuestionField,
+)
 
-# get_project on every route means only project members (and admins) get in.
+
 router = APIRouter(prefix="/api/projects/{project_id}/documents", tags=["documents"])
 
 
@@ -31,13 +38,87 @@ class DocumentOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    project_id: int
+    project_id: str
     form_id: str
     title: str
     answers: dict[str, Any]
     status: str
     created_at: datetime | None
     updated_at: datetime | None
+    
+
+ProfileQuestionType = Literal["text", "textarea", "date", "checkbox", "select"]
+
+
+class ProfileAnswerOut(BaseModel):
+    question_id: str
+    question: str
+    question_type: ProfileQuestionType
+    choices: list[str] | None
+    is_enabled: bool
+    field_name: str
+    answer: str | None
+
+
+class ProfileAnswersUpdate(BaseModel):
+    answers: dict[str, Any]
+
+
+def normalize_profile_answer(
+    question_type: str,
+    value: Any,
+    choices: list[str] | None = None,
+) -> str:
+    """Every answer is stored as text, in one consistent format per question type."""
+    if value is None or (isinstance(value, str) and value.strip() == ""):
+        raise HTTPException(status_code=422, detail="Answer cannot be empty")
+
+    if question_type == "checkbox":
+        return "true" if value else "false"
+
+    if question_type == "date":
+        if isinstance(value, str):
+            try:
+                return date.fromisoformat(value).isoformat()
+            except ValueError:
+                pass
+        raise HTTPException(status_code=422, detail="Date must be in YYYY-MM-DD format")
+
+    normalized = str(value).strip()
+    if question_type == "select" and (choices is None or normalized not in choices):
+        raise HTTPException(status_code=422, detail="Answer must be one of the configured choices")
+    return normalized
+
+
+def get_profile_answer_rows(
+    doc: Document, db: Session
+) -> list[tuple[UserProfileQuestionField, UserProfileQuestion, ProjectProfileAnswer | None]]:
+    query = db.query(UserProfileQuestionField, UserProfileQuestion, ProjectProfileAnswer)
+    query = query.join(
+        UserProfileQuestion, UserProfileQuestionField.question_id == UserProfileQuestion.id
+    )
+    query = query.outerjoin(
+        ProjectProfileAnswer,
+        (ProjectProfileAnswer.question_id == UserProfileQuestion.id)
+        & (ProjectProfileAnswer.project_id == doc.project_id),
+    )
+    query = query.filter(UserProfileQuestionField.form_id == doc.form_id)
+    query = query.order_by(UserProfileQuestionField.id)
+    return query.all()
+
+
+def to_profile_answer_out(
+    field: UserProfileQuestionField, question: UserProfileQuestion, answer: ProjectProfileAnswer | None
+) -> ProfileAnswerOut:
+    return ProfileAnswerOut(
+        question_id=question.id,
+        question=question.question,
+        question_type=question.question_type,
+        choices=question.choices,
+        is_enabled=question.is_enabled,
+        field_name=field.field_name,
+        answer=answer.answer if answer is not None else None,
+    )
 
 
 def get_document(
@@ -97,6 +178,42 @@ def list_documents(
 @router.get("/{doc_id}", response_model=DocumentOut)
 def read_document(doc: Document = Depends(get_document)) -> Document:
     return doc
+
+
+@router.get("/{doc_id}/profile-answers", response_model=list[ProfileAnswerOut])
+def list_profile_answers(
+    doc: Document = Depends(get_document),
+    db: Session = Depends(get_db),
+) -> list[ProfileAnswerOut]:
+    rows = get_profile_answer_rows(doc, db)
+    return [to_profile_answer_out(field, question, answer) for field, question, answer in rows]
+
+
+@router.put("/{doc_id}/profile-answers", response_model=list[ProfileAnswerOut])
+def update_profile_answers(
+    body: ProfileAnswersUpdate,
+    doc: Document = Depends(get_document),
+    db: Session = Depends(get_db),
+) -> list[ProfileAnswerOut]:
+    rows = get_profile_answer_rows(doc, db)
+
+    for field, question, answer in rows:
+        if question.id not in body.answers:
+            continue
+        normalized = normalize_profile_answer(
+            question.question_type,
+            body.answers[question.id],
+            choices=question.choices,
+        )
+        if answer is None:
+            answer = ProjectProfileAnswer(project_id=doc.project_id, question_id=question.id)
+            db.add(answer)
+        answer.answer = normalized
+
+    db.commit()
+
+    rows = get_profile_answer_rows(doc, db)
+    return [to_profile_answer_out(field, question, answer) for field, question, answer in rows]
 
 
 @router.patch("/{doc_id}", response_model=DocumentOut)
