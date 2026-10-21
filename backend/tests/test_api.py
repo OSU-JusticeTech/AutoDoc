@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -55,6 +56,9 @@ def test_user_accounts(client: TestClient) -> None:
     assert duplicate.status_code == 409
     assert client.post("/api/users", json={"name": "Bad", "email": "nope"}).status_code == 422
 
+    # ids are random GUIDs, not sequential numbers
+    assert UUID(alice["X-User-Id"]).version == 4
+
     assert client.get("/api/users/me").status_code == 401
     assert client.get("/api/users/me", headers={"X-User-Id": "999"}).status_code == 401
     assert client.get("/api/users/me", headers=alice).json()["email"] == "alice@osu.edu"
@@ -74,6 +78,7 @@ def test_project_visibility_and_invites(client: TestClient, sessions: sessionmak
 
     project = client.post("/api/projects", headers=alice, json={"name": "Recipient A"}).json()
     url = f"/api/projects/{project['id']}"
+    assert UUID(project["id"]).version == 4
     assert [m["email"] for m in project["members"]] == ["alice@osu.edu"]
 
     # non-members can't see the project or learn it exists
@@ -96,7 +101,7 @@ def test_project_visibility_and_invites(client: TestClient, sessions: sessionmak
 
     # admins see every project
     with sessions() as db:
-        db.get(User, int(carol["X-User-Id"])).is_admin = True
+        db.get(User, carol["X-User-Id"]).is_admin = True
         db.commit()
     assert client.get(url, headers=carol).status_code == 200
     assert len(client.get("/api/projects", headers=carol).json()) == 1

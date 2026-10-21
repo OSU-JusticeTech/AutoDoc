@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from uuid import uuid4
 
 from sqlalchemy import (
     Boolean,
@@ -27,6 +28,11 @@ def utcnow() -> datetime:
     return current_time.replace(tzinfo=None)
 
 
+def new_guid() -> str:
+    """Users and projects get random GUID ids so they can't be guessed or counted."""
+    return str(uuid4())
+
+
 # Which students can see which project. The owner is a member too.
 project_members = Table(
     "project_members",
@@ -38,7 +44,7 @@ project_members = Table(
 class User(Base):
     __tablename__ = "users"
 
-    id = Column(Integer, primary_key=True)
+    id = Column(String, primary_key=True, default=new_guid)
     name = Column(String, nullable=False)
     email = Column(String, unique=True, nullable=False)
     # Admins can see every project. Set in the database, never through the API.
@@ -50,9 +56,9 @@ class User(Base):
 class Project(Base):
     """One service recipient's work, visible only to its members."""
     __tablename__ = "projects"
-    id = Column(Integer, primary_key=True)
+    id = Column(String, primary_key=True, default=new_guid)
     name = Column(String, nullable=False)
-    owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False)
     created_at = Column(DateTime, default=utcnow)
 
     members = relationship("User", secondary=project_members, order_by="User.id")
@@ -96,7 +102,7 @@ class ProjectAssignedForm(Base):
     )
 
     id = Column(Integer, primary_key=True)
-    project_id = Column(Integer, ForeignKey("projects.id"), nullable=False)
+    project_id = Column(String, ForeignKey("projects.id"), nullable=False)
     form_id = Column(String, ForeignKey("forms.id"), nullable=False)
     created_at = Column(DateTime, default=utcnow)
 
@@ -107,7 +113,7 @@ class NeededDocument(Base):
     """Describes a document still needs to produce (linked to a YAML template)."""
     __tablename__ = "needed_documents"
     id = Column(Integer, primary_key=True)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    user_id = Column(String, ForeignKey("users.id"), nullable=False)
     template_name = Column(String, nullable=False)
     status = Column(String, default="pending")
     created_at = Column(DateTime, default=utcnow)
@@ -122,7 +128,7 @@ class Document(Base):
     # Set once a file has actually been generated.
     file_name = Column(String)
     file_path = Column(String)
-    project_id = Column(Integer, ForeignKey("projects.id"))
+    project_id = Column(String, ForeignKey("projects.id"))
     form_id = Column(String)
     title = Column(String)
     # The Docassemble variables answered so far.
@@ -198,7 +204,7 @@ class ProjectProfileAnswer(Base):
     """One project's answer to a user profile question."""
     __tablename__ = "project_profile_answers"
 
-    project_id = Column(Integer, ForeignKey("projects.id"), primary_key=True)
+    project_id = Column(String, ForeignKey("projects.id"), primary_key=True)
     question_id = Column(String, ForeignKey("user_profile_questions.id"), primary_key=True)
     answer = Column(String, nullable=False)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)

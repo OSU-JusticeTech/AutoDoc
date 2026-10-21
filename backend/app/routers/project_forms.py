@@ -23,7 +23,7 @@ class FormOut(BaseModel):
 
 class ProjectAssignedFormOut(BaseModel):
     id: int
-    project_id: int
+    project_id: str
     form_id: str
     created_at: datetime | None
     form: FormOut

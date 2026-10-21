@@ -23,9 +23,9 @@ class MemberInvite(BaseModel):
 class ProjectOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
+    id: str
     name: str
-    owner_id: int
+    owner_id: str
     created_at: datetime | None
     members: list[UserOut]
 

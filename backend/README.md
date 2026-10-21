@@ -33,7 +33,7 @@ curl http://localhost:8000/api/needed-documents/1
 Needs the latest schema: run `alembic upgrade head` from `database/`.
 
 There is no sign-in yet. Every endpoint below except `POST /api/users` takes
-an `X-User-Id` header holding the caller's user id. This is a placeholder and
+an `X-User-Id` header holding the caller's user id (a GUID, as are project ids). This is a placeholder and
 **not security** (anyone can send any id); real sign-in replaces
 `get_current_user` in `app/auth.py`.
 
@@ -68,9 +68,9 @@ Access rules:
 ```bash
 curl -X POST localhost:8000/api/users -H 'Content-Type: application/json' \
   -d '{"name":"Alice","email":"alice@osu.edu"}'
-# {"id":3,"name":"Alice","email":"alice@osu.edu","is_admin":false,"created_at":"..."}
+# {"id":"b1f0c6de-3b0e-4f6e-9c53-0d7a1f4e2a11","name":"Alice","email":"alice@osu.edu","is_admin":false,"created_at":"..."}
 
-curl -X POST localhost:8000/api/projects -H 'X-User-Id: 3' -H 'Content-Type: application/json' \
+curl -X POST localhost:8000/api/projects -H 'X-User-Id: b1f0c6de-3b0e-4f6e-9c53-0d7a1f4e2a11' -H 'Content-Type: application/json' \
   -d '{"name":"Recipient A"}'
 ```
 
