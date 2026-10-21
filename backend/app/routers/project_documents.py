@@ -38,7 +38,7 @@ class DocumentOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    project_id: int
+    project_id: str
     form_id: str
     title: str
     answers: dict[str, Any]

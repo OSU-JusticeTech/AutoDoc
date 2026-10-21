@@ -61,7 +61,7 @@ function ProjectPage() {
       <Link className="bux-text-link" to="/"><span className="bux-text-link__text">Back to Service Recipient projects</span></Link>
       {isLoading && <p aria-live="polite">Loading Service Recipient project…</p>}
       {error && <div className="bux-alert bux-alert--error" role="alert">{error}</div>}
-      {project && project.id === Number(projectId) && !error && (
+      {project && project.id === projectId && !error && (
         <>
           <div className="autodoc-page-heading">
             <h1 className="bux-h1">{project.name}</h1>

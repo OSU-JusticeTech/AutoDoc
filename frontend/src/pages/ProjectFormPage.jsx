@@ -68,7 +68,7 @@ function ProjectFormPage() {
     <main id="main-content" className="autodoc-main bux-container">
       {isLoading && <p aria-live="polite">Loading assigned form…</p>}
       {error && <div className="bux-alert bux-alert--error" role="alert">{error}</div>}
-      {project && assignment && project.id === Number(projectId) && assignment.form_id === formId && !error && (
+      {project && assignment && project.id === projectId && assignment.form_id === formId && !error && (
         <>
           <Link className="bux-text-link" to={`/projects/${projectId}`}><span className="bux-text-link__text">Back to {project.name}</span></Link>
           <div className="autodoc-page-heading">

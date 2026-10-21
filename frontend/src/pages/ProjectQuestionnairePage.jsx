@@ -294,7 +294,7 @@ function ProjectQuestionnairePage() {
       )}
       {isLoading && <p aria-live="polite">Loading organization questionnaire…</p>}
       {error && <div className="bux-alert bux-alert--error" role="alert">{error}</div>}
-      {project && project.id === Number(projectId) && !isLoading && (
+      {project && project.id === projectId && !isLoading && (
         <>
           <div className="autodoc-page-heading">
             <div>
