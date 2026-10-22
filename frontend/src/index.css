@@ -44,6 +44,11 @@ body {
   padding-top: var(--spacing-sp-32, 2rem);
 }
 
+.autodoc-main .bux-text-link::after,
+.autodoc-main .bux-text-link:hover {
+  color: var(--color-scarlet-60, #ba0c2f);
+}
+
 .autodoc-main > .bux-h1 {
   color: var(--color-gray-90, #212325);
 }
@@ -192,6 +197,10 @@ body {
   color: var(--color-gray-90, #212325);
 }
 
+.autodoc-form-panel input[type="date"] {
+  color-scheme: light;
+}
+
 .autodoc-form-panel .bux-form-element__control:focus,
 .autodoc-form-panel .bux-text-field__input:focus,
 .autodoc-form-panel .bux-text-area__text-area:focus,
@@ -225,6 +234,7 @@ body {
   margin: 0;
 }
 
+.autodoc-questionnaire .bux-form-element,
 .autodoc-questionnaire label,
 .autodoc-questionnaire .autodoc-question-help {
   display: block;
@@ -235,23 +245,19 @@ body {
   margin: var(--spacing-sp-4, 0.25rem) 0 var(--spacing-sp-8, 0.5rem);
 }
 
-.autodoc-read-only-answers dl {
-  display: grid;
-  gap: var(--spacing-sp-16, 1rem);
+.autodoc-field-label {
+  align-items: center;
+  display: flex;
+  gap: var(--spacing-sp-8, 0.5rem);
+  justify-content: space-between;
+}
+
+.autodoc-field-label label {
   margin: 0;
 }
 
-.autodoc-read-only-answers dl > div {
-  border-top: 1px solid var(--color-gray-20, #dfe3e6);
-  padding-top: var(--spacing-sp-12, 0.75rem);
-}
-
-.autodoc-read-only-answers dt {
-  font-weight: 600;
-}
-
-.autodoc-read-only-answers dd {
-  margin: var(--spacing-sp-4, 0.25rem) 0 0;
+.autodoc-autofill-button {
+  flex: none;
 }
 
 .autodoc-clear-answer {

@@ -1,18 +1,17 @@
-from datetime import date, datetime
+from datetime import datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy.exc import IntegrityError
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
 from app.auth import get_project
 from app.db import get_db
+from app.routers.profile_answer_helpers import normalize_profile_answer
 from app.routers.users import Name
 from models import (
     Document,
     Project,
-    ProjectAssignedForm,
     ProjectProfileAnswer,
     UserProfileQuestion,
     UserProfileQuestionField,
@@ -22,15 +21,8 @@ from models import (
 router = APIRouter(prefix="/api/projects/{project_id}/documents", tags=["documents"])
 
 
-class DocumentCreate(BaseModel):
-    form_id: Name
-    title: Name
-    answers: dict[str, Any] = Field(default_factory=dict)
-
-
 class DocumentUpdate(BaseModel):
     title: Name | None = None
-    answers: dict[str, Any] = Field(default_factory=dict)
     status: Literal["in_progress", "exported"] | None = None
 
 
@@ -41,11 +33,9 @@ class DocumentOut(BaseModel):
     project_id: str
     form_id: str
     title: str
-    answers: dict[str, Any]
     status: str
     created_at: datetime | None
     updated_at: datetime | None
-    
 
 ProfileQuestionType = Literal["text", "textarea", "date", "checkbox", "select"]
 
@@ -64,40 +54,14 @@ class ProfileAnswersUpdate(BaseModel):
     answers: dict[str, Any]
 
 
-def normalize_profile_answer(
-    question_type: str,
-    value: Any,
-    choices: list[str] | None = None,
-) -> str:
-    """Every answer is stored as text, in one consistent format per question type."""
-    if value is None or (isinstance(value, str) and value.strip() == ""):
-        raise HTTPException(status_code=422, detail="Answer cannot be empty")
-
-    if question_type == "checkbox":
-        return "true" if value else "false"
-
-    if question_type == "date":
-        if isinstance(value, str):
-            try:
-                return date.fromisoformat(value).isoformat()
-            except ValueError:
-                pass
-        raise HTTPException(status_code=422, detail="Date must be in YYYY-MM-DD format")
-
-    normalized = str(value).strip()
-    if question_type == "select" and (choices is None or normalized not in choices):
-        raise HTTPException(status_code=422, detail="Answer must be one of the configured choices")
-    return normalized
-
-
 def get_profile_answer_rows(
     doc: Document, db: Session
-) -> list[tuple[UserProfileQuestionField, UserProfileQuestion, ProjectProfileAnswer | None]]:
+) -> list[tuple[UserProfileQuestionField, UserProfileQuestion, ProjectProfileAnswer]]:
     query = db.query(UserProfileQuestionField, UserProfileQuestion, ProjectProfileAnswer)
     query = query.join(
         UserProfileQuestion, UserProfileQuestionField.question_id == UserProfileQuestion.id
     )
-    query = query.outerjoin(
+    query = query.join(
         ProjectProfileAnswer,
         (ProjectProfileAnswer.question_id == UserProfileQuestion.id)
         & (ProjectProfileAnswer.project_id == doc.project_id),
@@ -132,35 +96,6 @@ def get_document(
     return doc
 
 
-@router.post("", response_model=DocumentOut, status_code=201)
-def create_document(
-    body: DocumentCreate,
-    project: Project = Depends(get_project),
-    db: Session = Depends(get_db),
-) -> Document:
-    assignment = (
-        db.query(ProjectAssignedForm)
-        .filter(
-            ProjectAssignedForm.project_id == project.id,
-            ProjectAssignedForm.form_id == body.form_id,
-        )
-        .first()
-    )
-    if assignment is None:
-        raise HTTPException(status_code=404, detail="Form is not assigned to this project")
-    doc = Document(
-        project_id=project.id,
-        form_id=body.form_id,
-        title=body.title,
-        answers=body.answers,
-    )
-    db.add(doc)
-    try:
-        db.commit()
-    except IntegrityError as exc:
-        db.rollback()
-        raise HTTPException(status_code=409, detail="A draft already exists for this form") from exc
-    return doc
 
 
 @router.get("", response_model=list[DocumentOut])
@@ -195,23 +130,31 @@ def update_profile_answers(
     doc: Document = Depends(get_document),
     db: Session = Depends(get_db),
 ) -> list[ProfileAnswerOut]:
-    rows = get_profile_answer_rows(doc, db)
+    if doc.status == "exported":
+        raise HTTPException(status_code=409, detail="Document has already been exported")
 
-    for field, question, answer in rows:
-        if question.id not in body.answers:
-            continue
-        normalized = normalize_profile_answer(
-            question.question_type,
-            body.answers[question.id],
-            choices=question.choices,
+    rows = get_profile_answer_rows(doc, db)
+    mapped_questions = {question.id: question for _, question, _ in rows}
+    unmapped = sorted(set(body.answers) - set(mapped_questions))
+    if unmapped:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Profile questions are not mapped to this form: {', '.join(unmapped)}",
         )
-        if answer is None:
-            answer = ProjectProfileAnswer(project_id=doc.project_id, question_id=question.id)
-            db.add(answer)
-        answer.answer = normalized
+
+    normalized = {
+        question_id: normalize_profile_answer(
+            mapped_questions[question_id].question_type,
+            value,
+            choices=mapped_questions[question_id].choices,
+        )
+        for question_id, value in body.answers.items()
+    }
+    answers_by_question = {answer.question_id: answer for _, _, answer in rows}
+    for question_id, answer in normalized.items():
+        answers_by_question[question_id].answer = answer
 
     db.commit()
-
     rows = get_profile_answer_rows(doc, db)
     return [to_profile_answer_out(field, question, answer) for field, question, answer in rows]
 
@@ -225,16 +168,9 @@ def update_document(
     # Once a document leaves the tool it's out, so an exported one is frozen.
     if doc.status == "exported":
         raise HTTPException(status_code=409, detail="Document has already been exported")
-    
     if body.title is not None:
         doc.title = body.title
-    
-    # only replace answers when the request actually includes that field
-    if "answers" in body.model_fields_set:
-        doc.answers = body.answers
-    
     if body.status is not None:
         doc.status = body.status
-    
     db.commit()
     return doc

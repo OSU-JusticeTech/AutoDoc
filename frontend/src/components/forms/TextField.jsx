@@ -1,6 +1,7 @@
+import AutofillButton from "./AutofillButton";
 import { FieldError, RequiredMarker } from "./FieldMessages";
 
-export default function TextField({ variable, label, valueToShow, isRequired, isMissing, onChange, index }) {
+export default function TextField({ variable, label, valueToShow, autofillValue, isRequired, isMissing, isDate, onChange, index }) {
   const safeVariable = String(variable).replace(/[^a-zA-Z0-9_-]/g, "-");
   const id = "autodoc-text-" + safeVariable + "-" + index;
   const errorId = id + "-error";
@@ -10,15 +11,18 @@ export default function TextField({ variable, label, valueToShow, isRequired, is
 
   return (
     <div className="bux-text-field bux-form-element">
-      <label className="bux-descriptor bux-text-field__label" htmlFor={id}>
-        {label}
-        {isRequired && <RequiredMarker className="bux-required bux-text-field__required" />}
-      </label>
+      <div className="autodoc-field-label">
+        <label className="bux-descriptor bux-text-field__label" htmlFor={id}>
+          {label}
+          {isRequired && <RequiredMarker className="bux-required bux-text-field__required" />}
+        </label>
+        {autofillValue !== undefined && <AutofillButton label={label} onAutofill={() => onChange(variable, autofillValue)} />}
+      </div>
       {isMissing && <FieldError className="bux-error bux-text-field__error-message" id={errorId} />}
       <input
         id={id}
         className={inputClass}
-        type="text"
+        type={isDate ? "date" : "text"}
         name={variable}
         value={valueToShow}
         onChange={(event) => onChange(variable, event.target.value)}

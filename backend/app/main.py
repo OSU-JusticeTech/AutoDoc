@@ -2,8 +2,6 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.routers import (
-    documents,
-    forms,
     health,
     profile_questions,
     project_documents,
@@ -24,8 +22,6 @@ app.add_middleware(
 )
 
 app.include_router(health.router)
-app.include_router(forms.router)
-app.include_router(documents.router)
 app.include_router(users.router)
 app.include_router(profile_questions.router)
 app.include_router(projects.router)

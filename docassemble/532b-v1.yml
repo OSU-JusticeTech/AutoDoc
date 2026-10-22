@@ -32,7 +32,7 @@ attachment:
     - "form1[0].page1_532B[0]._532B_p1[0].principalState[0]": ${ "Ohio" }
     - "form1[0].page1_532B[0]._532B_p1[0].principalCity[0]": ${ field14 }
     - "form1[0].page1_532B[0]._532B_p1[0].principalCounty[0]": ${ field15 }
-    - "form1[0].page1_532B[0]._532B_p1[0].effectiveDate[0]": ${ field16 }
+    - "form1[0].page1_532B[0]._532B_p1[0].effectiveDate[0]": ${ format_date(field16, format='MM/dd/yyyy') if field16 else "" }
     - "form1[0].page1_532B[0]._532B_p1[0].purpose[0]": ${ field17 }
 
     - "form1[0].page2_532B[0]._532B_p2[0].corpName2[0]": ${ field18 }
@@ -92,7 +92,8 @@ fields:
   - "Name of Corporation": field12
   - "Location of Principal Office in Ohio (City)": field14
   - "Location of Principal Office in Ohio (County)": field15
-  - "Effective Date (MM/DD/YYYY)": field16
+  - "Effective Date": field16
+    datatype: date
     required: False
   - "Purpose for which corporation is formed": field17
     input type: area

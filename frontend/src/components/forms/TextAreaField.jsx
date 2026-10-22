@@ -1,6 +1,7 @@
+import AutofillButton from "./AutofillButton";
 import { FieldError, RequiredMarker } from "./FieldMessages";
 
-export default function TextAreaField({ variable, label, valueToShow, isRequired, isMissing, onChange, index }) {
+export default function TextAreaField({ variable, label, valueToShow, autofillValue, isRequired, isMissing, onChange, index }) {
   const safeVariable = String(variable).replace(/[^a-zA-Z0-9_-]/g, "-");
   const id = "autodoc-textarea-" + safeVariable + "-" + index;
   const errorId = id + "-error";
@@ -10,10 +11,13 @@ export default function TextAreaField({ variable, label, valueToShow, isRequired
 
   return (
     <div className="bux-text-area bux-form-element">
-      <label className="bux-descriptor bux-text-area__label" htmlFor={id}>
-        {label}
-        {isRequired && <RequiredMarker className="bux-required bux-text-area__required" />}
-      </label>
+      <div className="autodoc-field-label">
+        <label className="bux-descriptor bux-text-area__label" htmlFor={id}>
+          {label}
+          {isRequired && <RequiredMarker className="bux-required bux-text-area__required" />}
+        </label>
+        {autofillValue !== undefined && <AutofillButton label={label} onAutofill={() => onChange(variable, autofillValue)} />}
+      </div>
       {isMissing && <FieldError className="bux-error bux-text-area__error-message" id={errorId} />}
       <textarea
         id={id}

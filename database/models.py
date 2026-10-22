@@ -51,7 +51,6 @@ class User(Base):
     is_admin = Column(Boolean, nullable=False, default=False, server_default=false())
     created_at = Column(DateTime, default=utcnow)
 
-    needed_documents = relationship("NeededDocument", back_populates="user")
 
 class Project(Base):
     """One service recipient's work, visible only to its members."""
@@ -110,33 +109,26 @@ class ProjectAssignedForm(Base):
     project = relationship("Project", back_populates="assigned_forms")
     form = relationship("Form")
 
-class NeededDocument(Base):
-    """Describes a document still needs to produce (linked to a YAML template)."""
-    __tablename__ = "needed_documents"
-    id = Column(Integer, primary_key=True)
-    user_id = Column(String, ForeignKey("users.id"), nullable=False)
-    template_name = Column(String, nullable=False)
-    status = Column(String, default="pending")
-    created_at = Column(DateTime, default=utcnow)
-
-    user = relationship("User", back_populates="needed_documents")
 
 class Document(Base):
     """Describes a generated/stored, fields come from YAML, not this table."""
     __tablename__ = "documents"
     id = Column(Integer, primary_key=True)
-    needed_document_id = Column(Integer, ForeignKey("needed_documents.id"))
     # Set once a file has actually been generated.
     file_name = Column(String)
     file_path = Column(String)
     project_id = Column(String, ForeignKey("projects.id"))
     form_id = Column(String)
     title = Column(String)
-    # The Docassemble variables answered so far.
-    answers = Column(JSON)
+    docassemble_session = Column(String)
+    docassemble_secret = Column(String)
+    interview_path = Column(String)
     status = Column(String, nullable=False, default="in_progress", server_default="in_progress")
     created_at = Column(DateTime, default=utcnow)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)
+
+    project = relationship("Project", back_populates="documents")
+
     __table_args__ = (
         CheckConstraint(
             "(project_id IS NULL AND form_id IS NULL) OR "
@@ -154,10 +146,6 @@ class Document(Base):
             name="uq_documents_project_form",
         ),
     )
-
-
-    needed_document = relationship("NeededDocument")
-    project = relationship("Project", back_populates="documents")
 
 
 # Kept in sync with the ProfileQuestionType literal in
@@ -216,5 +204,5 @@ class ProjectProfileAnswer(Base):
 
     project_id = Column(String, ForeignKey("projects.id"), primary_key=True)
     question_id = Column(String, ForeignKey("user_profile_questions.id"), primary_key=True)
-    answer = Column(String, nullable=False)
+    answer = Column(String, nullable=True)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)

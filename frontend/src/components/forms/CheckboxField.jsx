@@ -1,6 +1,7 @@
+import AutofillButton from "./AutofillButton";
 import { FieldError, RequiredMarker } from "./FieldMessages";
 
-export default function CheckboxField({ variable, label, valueToShow, isRequired, isMissing, onChange, index }) {
+export default function CheckboxField({ variable, label, valueToShow, autofillValue, isRequired, isMissing, onChange, index }) {
   const safeVariable = String(variable).replace(/[^a-zA-Z0-9_-]/g, "-");
   const id = "autodoc-checkbox-" + safeVariable + "-" + index;
   const optionId = id + "-option";
@@ -21,9 +22,10 @@ export default function CheckboxField({ variable, label, valueToShow, isRequired
         aria-describedby={isMissing ? errorId : undefined}
         aria-invalid={isMissing}
       >
-        <legend className="bux-legend bux-checkbox__legend">
-          {label}
+        <legend className="bux-legend bux-checkbox__legend autodoc-field-label">
+          <span>{label}</span>
           {isRequired && <RequiredMarker className="bux-required bux-checkbox__required" />}
+          {autofillValue !== undefined && <AutofillButton label={label} onAutofill={() => onChange(variable, autofillValue)} />}
         </legend>
         {isMissing && <FieldError className="bux-error bux-checkbox__error-message" id={errorId} />}
         <div className="bux-checkbox__input-spacer">

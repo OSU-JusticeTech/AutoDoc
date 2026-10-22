@@ -57,7 +57,7 @@ function AssignedFormCard({ assignment }) {
                 </Link>
               </>
             ) : (
-              <p className="bux-card__body autodoc-form-status"><strong>Status:</strong> Not implemented</p>
+              <p className="bux-card__body autodoc-form-status"><strong>Status:</strong> Not added</p>
             )}
           </div>
         </div>

@@ -1,37 +1,19 @@
+from collections.abc import Mapping
 from typing import Any
 
 import requests
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import HTTPException
 from pydantic import BaseModel, ValidationError
-from sqlalchemy.orm import Session
 
 from app.config import DOCASSEMBLE_API_KEY, DOCASSEMBLE_URL
-from app.db import get_db
-from models import Form
 
-router = APIRouter(prefix="/api/forms", tags=["forms"])
-
-# This is the shape FormPage posts back.
-class FormAnswer(BaseModel):
-    session: str
-    secret: str | None = None
-    variables: dict[str, Any]
-    questionName: str | None = None
-    eventList: list[Any] | None = None
 
 class DocassembleSession(BaseModel):
     session: str
     secret: str | None = None
 
-DOCASSEMBLE_HEADERS = {"X-API-Key": DOCASSEMBLE_API_KEY}
 
-def get_interview_form(form_id: str, db: Session) -> str:
-    form = db.get(Form, form_id)
-    if form is None:
-        raise HTTPException(status_code=404, detail="This form does not exist")
-    if form.interview_path is None:
-        raise HTTPException(status_code=409, detail="This form's interview is not available")
-    return form.interview_path
+DOCASSEMBLE_HEADERS = {"X-API-Key": DOCASSEMBLE_API_KEY}
 
 
 def try_docassemble_json(response: requests.Response) -> Any:
@@ -42,6 +24,7 @@ def try_docassemble_json(response: requests.Response) -> Any:
         raise HTTPException(status_code=502, detail="Could not reach Docassemble") from exc
     except ValueError as exc:
         raise HTTPException(status_code=502, detail="Unexpected response from Docassemble") from exc
+
 
 def start_session(interview: str) -> DocassembleSession:
     try:
@@ -59,16 +42,20 @@ def start_session(interview: str) -> DocassembleSession:
     except ValidationError as exc:
         raise HTTPException(status_code=502, detail="Unexpected response from Docassemble") from exc
 
-def current_question(interview: str, session: str, secret: str | None) -> Any:
+
+def session_params(interview: str, session: str, secret: str | None) -> dict[str, Any]:
     params: dict[str, Any] = {"i": interview, "session": session}
     if secret is not None:
         params["secret"] = secret
+    return params
 
+
+def current_question(interview: str, session: str, secret: str | None) -> Any:
     try:
         response = requests.get(
             f"{DOCASSEMBLE_URL}/api/session/question",
             headers=DOCASSEMBLE_HEADERS,
-            params=params,
+            params=session_params(interview, session, secret),
             timeout=30,
         )
     except requests.RequestException as exc:
@@ -76,41 +63,42 @@ def current_question(interview: str, session: str, secret: str | None) -> Any:
 
     return try_docassemble_json(response)
 
-@router.get("/{form_id}/question")
-def get_form(form_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
-    interview = get_interview_form(form_id, db)
-    session_data = start_session(interview)
-    question = current_question(interview, session_data.session, session_data.secret)
 
-    return {
-        "formId": form_id,
-        "session": session_data.session,
-        "secret": session_data.secret,
-        "question": question,
-    }
+def current_variables(interview: str, session: str, secret: str | None) -> dict[str, Any]:
+    try:
+        response = requests.get(
+            f"{DOCASSEMBLE_URL}/api/session",
+            headers=DOCASSEMBLE_HEADERS,
+            params=session_params(interview, session, secret),
+            timeout=30,
+        )
+    except requests.RequestException as exc:
+        raise HTTPException(status_code=502, detail="Could not reach Docassemble") from exc
 
-@router.post("/{form_id}/answer")
-def post_form(
-    form_id: str,
-    answer: FormAnswer,
-    db: Session = Depends(get_db),
+    values = try_docassemble_json(response)
+    if not isinstance(values, Mapping):
+        raise HTTPException(status_code=502, detail="Unexpected response from Docassemble")
+    return dict(values)
+
+
+def post_session(
+    interview: str,
+    session: str,
+    secret: str | None,
+    variables: dict[str, Any],
+    question_name: str | None = None,
+    event_list: list[Any] | None = None,
+    evaluate_question: bool = True,
+    response_json: bool = True,
 ) -> Any:
-    interview = get_interview_form(form_id, db)
-    body: dict[str, Any] = {
-        "i": interview,
-        "session": answer.session,
-        "variables": answer.variables,
-    }
-
-    if answer.secret is not None:
-        body["secret"] = answer.secret
-
-    if answer.questionName is not None:
-        body["question_name"] = answer.questionName
-
-    if answer.eventList is not None:
-        body["event_list"] = answer.eventList
-
+    body = session_params(interview, session, secret)
+    body["variables"] = variables
+    if question_name is not None:
+        body["question_name"] = question_name
+    if event_list is not None:
+        body["event_list"] = event_list
+    if not evaluate_question:
+        body["question"] = 0
     try:
         response = requests.post(
             f"{DOCASSEMBLE_URL}/api/session",
@@ -121,4 +109,9 @@ def post_form(
     except requests.RequestException as exc:
         raise HTTPException(status_code=502, detail="Could not reach Docassemble") from exc
 
-    return try_docassemble_json(response)
+    if response_json:
+        return try_docassemble_json(response)
+    try:
+        response.raise_for_status()
+    except requests.RequestException as exc:
+        raise HTTPException(status_code=502, detail="Could not reach Docassemble") from exc

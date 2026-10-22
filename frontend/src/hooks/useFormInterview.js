@@ -1,18 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import api from "../api";
 
-const ATTENTION_ERROR = "Some fields need attention and contain errors.";
-
 function createInitialState() {
   return {
-    session: "",
-    secret: null,
     question: null,
     fields: [],
     values: {},
+    savedValues: {},
     submitting: false,
+    saving: false,
     error: "",
+    saveError: "",
+    saveMessage: "",
+    hasUnmappedFields: false,
   };
+}
+
+function valuesMatch(first, second) {
+  return JSON.stringify(first) === JSON.stringify(second);
 }
 
 function prepareFields(question) {
@@ -21,17 +26,20 @@ function prepareFields(question) {
   const fields = [];
   for (let index = 0; index < question.fields.length; index += 1) {
     const source = question.fields[index];
-    let variable = source.variable_name;
-    if (!variable) variable = source.variable;
-    if (!variable) variable = source.name;
-    if (!variable) variable = source.field;
-    if (!variable) variable = source.id;
-    if (!variable) variable = "field_" + (index + 1);
+
+    let note = "";
+    if (source.note) note = source.note;
+    else if (source.datatype === "note" && source.label) note = source.label;
+    else if (source.datatype === "html" && source.label) note = source.label;
+
+    const variable = typeof source.variable_name === "string" && source.variable_name.trim() !== ""
+      ? source.variable_name
+      : null;
 
     let label = source.label;
     if (!label) label = source.text;
     if (!label) label = source.question;
-    if (!label) label = variable;
+    if (!label) label = variable || "Unnamed field";
 
     let kind = source.field_type;
     if (!kind) kind = source.datatype;
@@ -39,11 +47,6 @@ function prepareFields(question) {
     if (!kind) kind = source.input_type;
     if (kind) kind = kind.toLowerCase();
     else kind = "";
-
-    let note = "";
-    if (source.note) note = source.note;
-    else if (source.datatype === "note" && source.label) note = source.label;
-    else if (source.datatype === "html" && source.label) note = source.label;
 
     const choices = [];
     if (Array.isArray(source.choices)) {
@@ -72,7 +75,7 @@ function prepareFields(question) {
     }
 
     let initialValue;
-    if (source.default !== undefined && source.default !== null) {
+    if (source.default !== undefined) {
       initialValue = source.default;
     } else {
       for (const choice of choices) {
@@ -87,9 +90,12 @@ function prepareFields(question) {
       index,
       variable,
       label,
-      choices,
       initialValue,
+      choices,
       required: source.required !== false,
+      isDate:
+        kind === "date" ||
+        (typeof source.datatype === "string" && source.datatype.toLowerCase() === "date"),
       isCheckbox:
         kind.indexOf("yesno") !== -1 ||
         kind.indexOf("checkbox") !== -1 ||
@@ -107,30 +113,32 @@ function prepareFields(question) {
   return fields;
 }
 
-function getInitialValues(fields) {
-  const values = {};
+function applyInitialValues(fields, currentValues) {
+  const values = { ...currentValues };
   for (const field of fields) {
-    if (!field.note && field.initialValue !== undefined) {
+    if (field.note || !field.variable) {
+      continue;
+    }
+    if (values[field.variable] === undefined && field.initialValue !== undefined) {
       values[field.variable] = field.initialValue;
     }
   }
   return values;
 }
 
-function getSubmissionValues(fields, values) {
-  const submitted = {};
+function questionVariables(fields, values) {
+  const variables = {};
   for (const field of fields) {
-    if (field.note) continue;
-
-    if (values[field.variable] !== undefined) {
-      submitted[field.variable] = values[field.variable];
-    } else if (field.isCheckbox) {
-      submitted[field.variable] = false;
-    } else {
-      submitted[field.variable] = "";
+    if (field.note || !field.variable) {
+      continue;
     }
+    let value = values[field.variable];
+    if (value === undefined) {
+      value = field.isCheckbox ? false : "";
+    }
+    variables[field.variable] = value;
   }
-  return submitted;
+  return variables;
 }
 
 function getErrorMessage(error) {
@@ -151,7 +159,23 @@ function getErrorMessage(error) {
   return message;
 }
 
-export default function useFormInterview(formId) {
+function getValidationMessage(question) {
+  if (!question || !question.errors) {
+    return "";
+  }
+
+  if (typeof question.errors === "string") {
+    return question.errors;
+  }
+
+  if (Array.isArray(question.errors)) {
+    return question.errors.filter((message) => typeof message === "string").join(" ");
+  }
+
+  return "Some fields need attention and contain errors.";
+}
+
+export default function useFormInterview(formId, projectId) {
   const [state, setState] = useState(createInitialState);
   const mountedRef = useRef(false);
 
@@ -161,19 +185,22 @@ export default function useFormInterview(formId) {
 
     async function loadQuestion() {
       try {
-        const response = await api.get("/api/forms/" + formId + "/question");
+        const response = await api.post(`/api/projects/${projectId}/forms/${formId}/interview`);
         if (cancelled) return;
 
         const question = response.data.question;
         const fields = prepareFields(question);
+        const returnedValues = response.data.values && typeof response.data.values === "object"
+          ? response.data.values
+          : {};
+        const values = applyInitialValues(fields, returnedValues);
         setState({
-          session: response.data.session,
-          secret: response.data.secret || null,
+          ...createInitialState(),
           question,
           fields,
-          values: getInitialValues(fields),
-          submitting: false,
-          error: "",
+          values,
+          savedValues: { ...values },
+          hasUnmappedFields: fields.some((field) => !field.note && !field.variable),
         });
       } catch (error) {
         if (cancelled) return;
@@ -192,47 +219,148 @@ export default function useFormInterview(formId) {
       cancelled = true;
       mountedRef.current = false;
     };
-  }, [formId]);
+  }, [formId, projectId]);
+
+  const hasUnsavedChanges = !valuesMatch(
+    questionVariables(state.fields, state.values),
+    questionVariables(state.fields, state.savedValues),
+  );
+  useEffect(() => {
+    if (!hasUnsavedChanges) {
+      return undefined;
+    }
+
+    function warnBeforeUnload(event) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    return () => window.removeEventListener("beforeunload", warnBeforeUnload);
+  }, [hasUnsavedChanges]);
 
   function updateValue(variable, value) {
-    setState((current) => {
-      const values = { ...current.values };
-      values[variable] = value;
-      return { ...current, values };
-    });
+    if (!variable) {
+      return;
+    }
+
+    setState((current) => ({
+      ...current,
+      values: { ...current.values, [variable]: value },
+      saveError: "",
+      saveMessage: "",
+    }));
+  }
+
+  async function saveProgress() {
+    if (state.saving || state.submitting) {
+      return;
+    }
+
+    if (state.hasUnmappedFields) {
+      setState((current) => ({
+        ...current,
+        saveError: "This question's progress cannot be saved.",
+        saveMessage: "",
+      }));
+      return;
+    }
+
+    const variables = questionVariables(state.fields, state.values);
+    setState((current) => ({
+      ...current,
+      saving: true,
+      saveError: "",
+      saveMessage: "",
+    }));
+
+    try {
+      await api.put(`/api/projects/${projectId}/forms/${formId}/interview`, { variables });
+      if (!mountedRef.current) return;
+
+      setState((current) => ({
+        ...current,
+        savedValues: { ...current.savedValues, ...variables },
+        saving: false,
+        saveError: "",
+        saveMessage: "Your progress has been saved.",
+      }));
+    } catch (error) {
+      if (!mountedRef.current) return;
+
+      setState((current) => ({
+        ...current,
+        saving: false,
+        saveError: `${getErrorMessage(error)} Your unsaved answers are still available.`,
+        saveMessage: "",
+      }));
+    }
   }
 
   async function submitAnswer(event) {
     event.preventDefault();
-    const variables = getSubmissionValues(state.fields, state.values);
-    setState((current) => ({ ...current, submitting: true, error: "" }));
+    if (state.submitting || state.saving) {
+      return;
+    }
+
+    const variables = questionVariables(state.fields, state.values);
+    const submittedValues = { ...state.values, ...variables };
+    const questionName = state.question && state.question.questionName;
+    const eventList = state.question && state.question.event_list;
+    setState((current) => ({
+      ...current,
+      values: { ...current.values, ...variables },
+      submitting: true,
+      error: "",
+    }));
 
     try {
-      const response = await api.post("/api/forms/" + formId + "/answer", {
-        session: state.session,
-        secret: state.secret,
+      const response = await api.post(`/api/projects/${projectId}/forms/${formId}/interview/answer`, {
         variables,
+        questionName,
+        eventList,
       });
       if (!mountedRef.current) return;
 
-      const question = response.data;
+      const question = response.data.question;
       const fields = prepareFields(question);
-      const isFinal = Boolean(question && question.final);
-      let values = {};
-      let error = "";
-      if (!isFinal) {
-        values = getInitialValues(fields);
-        error = ATTENTION_ERROR;
-      }
+      const validationMessage = getValidationMessage(question);
+      setState((current) => {
+        const returnedValues = response.data.values && typeof response.data.values === "object"
+          ? response.data.values
+          : {};
+        const currentValues = { ...current.values };
+        const savedValues = { ...current.savedValues, ...variables };
+        for (const variable in returnedValues) {
+          if (currentValues[variable] === submittedValues[variable]) {
+            currentValues[variable] = returnedValues[variable];
+            savedValues[variable] = returnedValues[variable];
+          }
+        }
+        const values = applyInitialValues(fields, currentValues);
+        const nextQuestionValues = questionVariables(fields, values);
+        for (const variable in nextQuestionValues) {
+          if (
+            !Object.prototype.hasOwnProperty.call(variables, variable) &&
+            !Object.prototype.hasOwnProperty.call(savedValues, variable)
+          ) {
+            savedValues[variable] = nextQuestionValues[variable];
+          }
+        }
 
-      setState((current) => ({
-        ...current,
-        question,
-        fields,
-        values,
-        submitting: false,
-        error,
-      }));
+        return {
+          ...current,
+          question,
+          fields,
+          values,
+          savedValues,
+          submitting: false,
+          error: validationMessage,
+          saveError: "",
+          saveMessage: "",
+          hasUnmappedFields: fields.some((field) => !field.note && !field.variable),
+        };
+      });
     } catch (error) {
       if (!mountedRef.current) return;
 
@@ -244,5 +372,12 @@ export default function useFormInterview(formId) {
     }
   }
 
-  return { state, updateValue, submitAnswer, showValidation: state.error === ATTENTION_ERROR };
+  return {
+    state,
+    updateValue,
+    submitAnswer,
+    saveProgress,
+    hasUnsavedChanges,
+    showValidation: Boolean(state.error && state.question && state.question.errors),
+  };
 }

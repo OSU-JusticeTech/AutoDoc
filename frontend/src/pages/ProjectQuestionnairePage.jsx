@@ -147,18 +147,16 @@ function ProjectQuestionnairePage() {
   const [questions, setQuestions] = useState([]);
   const [savedValues, setSavedValues] = useState({});
   const [values, setValues] = useState({});
-  const [savedAnswers, setSavedAnswers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
 
   const dirtyQuestionIds = questions
-    .filter((question) => (values[question.id] || "") !== (savedValues[question.id] || ""))
+    .filter((question) => values[question.id] !== savedValues[question.id])
     .map((question) => question.id);
   const hasUnsavedChanges = dirtyQuestionIds.length > 0;
   const sections = useMemo(() => getSections(questions, values), [questions, values]);
-  const disabledAnswers = savedAnswers.filter((answer) => answer.is_enabled === false);
 
   useEffect(() => {
     if (!hasUnsavedChanges) {
@@ -180,9 +178,8 @@ function ProjectQuestionnairePage() {
 
     async function loadQuestionnaire() {
       try {
-        const [projectResponse, questionsResponse, answersResponse] = await Promise.all([
+        const [projectResponse, answersResponse] = await Promise.all([
           api.get(`/api/projects/${projectId}`),
-          api.get("/api/profile-questions"),
           api.get(`/api/projects/${projectId}/profile-answers`),
         ]);
 
@@ -190,14 +187,17 @@ function ProjectQuestionnairePage() {
           return;
         }
 
+        const assignedQuestions = answersResponse.data.map((answer) => ({
+          ...answer,
+          id: answer.question_id,
+        }));
         const answerValues = {};
-        for (const answer of answersResponse.data) {
-          answerValues[answer.question_id] = answer.answer;
+        for (const answer of assignedQuestions) {
+          answerValues[answer.id] = answer.answer ?? "";
         }
 
         setProject(projectResponse.data);
-        setQuestions(questionsResponse.data);
-        setSavedAnswers(answersResponse.data);
+        setQuestions(assignedQuestions);
         setSavedValues(answerValues);
         setValues(answerValues);
         window.document.title = `AutoDoc - ${projectResponse.data.name} questionnaire`;
@@ -237,7 +237,7 @@ function ProjectQuestionnairePage() {
         continue;
       }
 
-      const value = values[questionId] || "";
+      const value = values[questionId];
       answerUpdates[questionId] = typeof value === "string" && value.trim() === "" ? null : value;
     }
 
@@ -254,14 +254,13 @@ function ProjectQuestionnairePage() {
       const response = await api.put(`/api/projects/${projectId}/profile-answers`, { answers: answerUpdates });
       const updatedSavedValues = {};
       for (const answer of response.data) {
-        updatedSavedValues[answer.question_id] = answer.answer;
+        updatedSavedValues[answer.question_id] = answer.answer ?? "";
       }
       const savedQuestionIds = new Set(Object.keys(answerUpdates));
 
-      setSavedAnswers(response.data);
-      setSavedValues(updatedSavedValues);
+      setSavedValues((currentValues) => ({ ...currentValues, ...updatedSavedValues }));
       setValues((currentValues) => {
-        const nextValues = { ...updatedSavedValues };
+        const nextValues = { ...currentValues, ...updatedSavedValues };
         for (const questionId of dirtyQuestionIds) {
           if (!savedQuestionIds.has(questionId)) {
             nextValues[questionId] = currentValues[questionId];
@@ -271,7 +270,7 @@ function ProjectQuestionnairePage() {
       });
       setSaveMessage("Your visible changes have been saved.");
     } catch (requestError) {
-      setError(getRequestErrorMessage(requestError, "We could not save your changes. Your unsaved answers are still available."));
+      setError(getRequestErrorMessage(requestError, "We could not save your changes."));
     } finally {
       setIsSaving(false);
     }
@@ -299,7 +298,7 @@ function ProjectQuestionnairePage() {
           <div className="autodoc-page-heading">
             <div>
               <h1 className="bux-h1">Organization questionnaire</h1>
-              <p>Save organization details once for the forms assigned to {project.name}.</p>
+              <p>User profile questionaire that helps organize repetitive fields across incorporation forms</p>
             </div>
             <p aria-live="polite" className="autodoc-questionnaire-save-state">
               {isSaving ? "Saving changes…" : hasUnsavedChanges ? "You have unsaved changes." : saveMessage}
@@ -321,7 +320,7 @@ function ProjectQuestionnairePage() {
                           key={question.id}
                           onChange={handleAnswerChange}
                           question={question}
-                          value={values[question.id] || ""}
+                          value={values[question.id] ?? ""}
                         />
                       ))}
                     </div>
@@ -335,20 +334,7 @@ function ProjectQuestionnairePage() {
               </div>
             </form>
           )}
-          {disabledAnswers.length > 0 && (
-            <section aria-labelledby="saved-disabled-answers-heading" className="autodoc-form-panel autodoc-read-only-answers">
-              <h2 className="bux-h2" id="saved-disabled-answers-heading">Previously saved answers</h2>
-              <p>These questions are no longer active and cannot be edited here.</p>
-              <dl>
-                {disabledAnswers.map((answer) => (
-                  <div key={answer.question_id}>
-                    <dt>{answer.question}</dt>
-                    <dd>{answer.answer === "true" ? "Yes" : answer.answer === "false" ? "No" : answer.answer}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          )}
+
         </>
       )}
     </main>

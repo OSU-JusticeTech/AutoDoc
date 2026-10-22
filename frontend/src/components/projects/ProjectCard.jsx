@@ -24,7 +24,7 @@ function ProjectCard({ project }) {
           <h3 className="bux-heading bux-card__heading">{project.name}</h3>
           {createdDate && <p className="bux-card__body">Created {createdDate}</p>}
           <Link className="bux-text-link" to={`/projects/${project.id}`}>
-            <span className="bux-text-link__text">Open Service Recipient project</span>
+            <span className="bux-text-link__text">Open service recipient's project</span>
           </Link>
         </div>
       </article>
