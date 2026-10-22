@@ -1,0 +1,316 @@
+---
+metadata:
+  title: Form 1023-EZ (Streamlined Application for Recognition of Exemption)
+---
+attachment:
+  name: Form 1023-EZ
+  filename: form_1023_ez
+  variable name: generated_document
+  valid formats:
+    - pdf
+  pdftk: True
+  pdf template file: 1023-ez-v1.pdf
+  fields:
+    - "Eligibility_attestation": ${ field1 }
+    - "Receipts_over_50000_Yes": ${ field2 }
+    - "Receipts_over_50000_No": ${ not field2 }
+    - "Assets_over_250000_Yes": ${ field3 }
+    - "Assets_over_250000_No": ${ not field3 }
+
+    - "Organization_name": ${ field4 }
+    - "Care_of_name": ${ field5 or "" }
+    - "Mailing_address": ${ field6 }
+    - "City": ${ field7 }
+    - "State": ${ "OH" }
+    - "Zip": ${ field8 }
+    - "EIN": ${ field9 }
+    - "Tax_year_end_month": ${ field10 }
+    - "Contact_person": ${ field11 }
+    - "Phone": ${ field12 }
+    - "Fax": ${ field13 or "" }
+
+    - "Officer_1_First_name": ${ field14 }
+    - "Officer_1_Last_name": ${ field15 }
+    - "Officer_1_Title": ${ field16 }
+    - "Officer_1_Street": ${ field17 }
+    - "Officer_1_City": ${ field18 }
+    - "Officer_1_State": ${ field19 }
+    - "Officer_1_Zip": ${ field20 }
+    - "Officer_2_First_name": ${ field21 or "" }
+    - "Officer_2_Last_name": ${ field22 or "" }
+    - "Officer_2_Title": ${ field23 or "" }
+    - "Officer_2_Street": ${ field24 or "" }
+    - "Officer_2_City": ${ field25 or "" }
+    - "Officer_2_State": ${ field26 or "" }
+    - "Officer_2_Zip": ${ field27 or "" }
+    - "Officer_3_First_name": ${ field28 or "" }
+    - "Officer_3_Last_name": ${ field29 or "" }
+    - "Officer_3_Title": ${ field30 or "" }
+    - "Officer_3_Street": ${ field31 or "" }
+    - "Officer_3_City": ${ field32 or "" }
+    - "Officer_3_State": ${ field33 or "" }
+    - "Officer_3_Zip": ${ field34 or "" }
+    - "Officer_4_First_name": ${ field35 or "" }
+    - "Officer_4_Last_name": ${ field36 or "" }
+    - "Officer_4_Title": ${ field37 or "" }
+    - "Officer_4_Street": ${ field38 or "" }
+    - "Officer_4_City": ${ field39 or "" }
+    - "Officer_4_State": ${ field40 or "" }
+    - "Officer_4_Zip": ${ field41 or "" }
+    - "Officer_5_First_name": ${ field42 or "" }
+    - "Officer_5_Last_name": ${ field43 or "" }
+    - "Officer_5_Title": ${ field44 or "" }
+    - "Officer_5_Street": ${ field45 or "" }
+    - "Officer_5_City": ${ field46 or "" }
+    - "Officer_5_State": ${ field47 or "" }
+    - "Officer_5_Zip": ${ field48 or "" }
+
+    - "Website": ${ field49 or "" }
+    - "Email": ${ field50 or "" }
+
+    - "Structure_Corporation": ${ field51 == "corporation" }
+    - "Structure_Unincorporated_association": ${ field51 == "association" }
+    - "Structure_Trust": ${ field51 == "trust" }
+    - "Organizing_document_attestation": ${ field52 }
+    - "Formation_date": ${ field53 }
+    - "Formation_state": ${ "Ohio" }
+    - "Purpose_limitation_attestation": ${ field54 }
+    - "Nonexempt_activities_attestation": ${ field55 }
+    - "Dissolution_provision_attestation": ${ field56 }
+
+    - "Mission_or_significant_activities": ${ field57 }
+    - "NTEE_code": ${ field58 }
+    - "Purpose_Charitable": ${ field59["Charitable"] }
+    - "Purpose_Religious": ${ field59["Religious"] }
+    - "Purpose_Educational": ${ field59["Educational"] }
+    - "Purpose_Scientific": ${ field59["Scientific"] }
+    - "Purpose_Literary": ${ field59["Literary"] }
+    - "Purpose_Public_safety": ${ field59["Testing for public safety"] }
+    - "Purpose_Amateur_sports": ${ field59["To foster national or international amateur sports competition"] }
+    - "Purpose_Cruelty_prevention": ${ field59["Prevention of cruelty to children or animals"] }
+    - "Activities_restrictions_attestation": ${ field60 }
+
+    - "Activity_5_Yes": ${ field61 }
+    - "Activity_5_No": ${ not field61 }
+    - "Activity_6_Yes": ${ field62 }
+    - "Activity_6_No": ${ not field62 }
+    - "Activity_7_Yes": ${ field63 }
+    - "Activity_7_No": ${ not field63 }
+    - "Activity_8_Yes": ${ field64 }
+    - "Activity_8_No": ${ not field64 }
+    - "Activity_9_Yes": ${ field65 }
+    - "Activity_9_No": ${ not field65 }
+    - "Activity_10_Yes": ${ field66 }
+    - "Activity_10_No": ${ not field66 }
+    - "Activity_11_Yes": ${ field67 }
+    - "Activity_11_No": ${ not field67 }
+    - "Activity_12_Yes": ${ field68 }
+    - "Activity_12_No": ${ not field68 }
+
+    - "Church_school_hospital_Yes": ${ field69 }
+    - "Church_school_hospital_No": ${ not field69 }
+    - "Public_charity_2a": ${ field70 == "public_a" }
+    - "Public_charity_2b": ${ field70 == "public_b" }
+    - "Public_charity_2c": ${ field70 == "public_c" }
+    - "Private_foundation_3": ${ field70 == "private" and bool(field71) }
+
+    # Part V (reinstatement) is intentionally left blank.
+    - "Signature_declaration": ${ field72 }
+    - "Signer_name": ${ field73 }
+    - "Signer_title": ${ field74 }
+    - "Signature_date": ${ field75 }
+---
+question: Form 1023-EZ (Streamlined Application for Recognition of Exemption)
+validation code: |
+  if field2 or field3 or field69:
+    validation_error("Based on these answers, this organization cannot use Form 1023-EZ. Use Form 1023 instead.")
+fields:
+  - note: Eligibility
+  - "I have completed the Form 1023-EZ Eligibility Worksheet, am eligible to apply using Form 1023-EZ, and understand the requirements to be exempt under section 501(c)(3)": field1
+    datatype: yesno
+  - "Have annual gross receipts exceeded $50,000 in any of the past 3 years, or are they projected to exceed $50,000 in any of the next 3 years?": field2
+    datatype: yesnoradio
+  - "Are total assets worth more than $250,000 (fair market value)?": field3
+    datatype: yesnoradio
+
+  - note: Part I - Identification of Applicant
+  - "Full name of organization": field4
+  - "Care of name (if applicable)": field5
+    required: False
+  - "Mailing address (number, street, room/suite)": field6
+  - "City": field7
+  - "Zip code + 4": field8
+  - "Employer Identification Number": field9
+  - "Month tax year ends": field10
+    choices:
+      - January: "01"
+      - February: "02"
+      - March: "03"
+      - April: "04"
+      - May: "05"
+      - June: "06"
+      - July: "07"
+      - August: "08"
+      - September: "09"
+      - October: "10"
+      - November: "11"
+      - December: "12"
+  - "Person to contact if more information is needed": field11
+  - "Contact telephone number": field12
+  - "Fax number": field13
+    required: False
+
+  - note: Officers, Directors, and Trustees (up to five)
+  - "Officer 1 - First name": field14
+  - "Officer 1 - Last name": field15
+  - "Officer 1 - Title": field16
+  - "Officer 1 - Street address": field17
+  - "Officer 1 - City": field18
+  - "Officer 1 - State": field19
+  - "Officer 1 - Zip code + 4": field20
+  - "Officer 2 - First name": field21
+    required: False
+  - "Officer 2 - Last name": field22
+    required: False
+  - "Officer 2 - Title": field23
+    required: False
+  - "Officer 2 - Street address": field24
+    required: False
+  - "Officer 2 - City": field25
+    required: False
+  - "Officer 2 - State": field26
+    required: False
+  - "Officer 2 - Zip code + 4": field27
+    required: False
+  - "Officer 3 - First name": field28
+    required: False
+  - "Officer 3 - Last name": field29
+    required: False
+  - "Officer 3 - Title": field30
+    required: False
+  - "Officer 3 - Street address": field31
+    required: False
+  - "Officer 3 - City": field32
+    required: False
+  - "Officer 3 - State": field33
+    required: False
+  - "Officer 3 - Zip code + 4": field34
+    required: False
+  - "Officer 4 - First name": field35
+    required: False
+  - "Officer 4 - Last name": field36
+    required: False
+  - "Officer 4 - Title": field37
+    required: False
+  - "Officer 4 - Street address": field38
+    required: False
+  - "Officer 4 - City": field39
+    required: False
+  - "Officer 4 - State": field40
+    required: False
+  - "Officer 4 - Zip code + 4": field41
+    required: False
+  - "Officer 5 - First name": field42
+    required: False
+  - "Officer 5 - Last name": field43
+    required: False
+  - "Officer 5 - Title": field44
+    required: False
+  - "Officer 5 - Street address": field45
+    required: False
+  - "Officer 5 - City": field46
+    required: False
+  - "Officer 5 - State": field47
+    required: False
+  - "Officer 5 - Zip code + 4": field48
+    required: False
+
+  - note: Organization Contact
+  - "Organization's website": field49
+    required: False
+  - "Organization's email": field50
+    required: False
+
+  - note: Part II - Organizational Structure
+  - "Type of organization": field51
+    choices:
+      - Corporation: corporation
+      - Unincorporated association: association
+      - Trust: trust
+  - "I attest that I have the organizing document necessary for the organizational structure indicated above": field52
+    datatype: yesno
+  - "Date incorporated or formed (MMDDYYYY)": field53
+  - "I attest that the organizing document limits purposes to one or more exempt purposes within section 501(c)(3)": field54
+    datatype: yesno
+  - "I attest that the organizing document does not expressly empower the organization to engage, other than insubstantially, in activities not in furtherance of exempt purposes": field55
+    datatype: yesno
+  - "I attest that the organizing document contains the required dissolution provision, or that the organization relies on state law for it": field56
+    datatype: yesno
+
+  - note: Part III - Your Specific Activities
+  - "Briefly describe the organization's mission or most significant activities (limit 250 characters)": field57
+    input type: area
+    maxlength: 250
+  - "3-character NTEE code": field58
+  - "Purposes (check all that apply)": field59
+    datatype: checkboxes
+    choices:
+      - Charitable
+      - Religious
+      - Educational
+      - Scientific
+      - Literary
+      - Testing for public safety
+      - To foster national or international amateur sports competition
+      - Prevention of cruelty to children or animals
+  - "I attest that the organization has not conducted and will not conduct activities that violate the Part III, line 4 prohibitions and restrictions": field60
+    datatype: yesno
+  - "Do you or will you attempt to influence legislation?": field61
+    datatype: yesnoradio
+  - "Do you or will you pay compensation to any officers, directors, or trustees?": field62
+    datatype: yesnoradio
+  - "Do you or will you donate funds to or pay expenses for individual(s)?": field63
+    datatype: yesnoradio
+  - "Do you or will you conduct activities or provide assistance outside the United States?": field64
+    datatype: yesnoradio
+  - "Do you or will you engage in financial transactions with any officers, directors, trustees, or entities they own or control?": field65
+    datatype: yesnoradio
+  - "Do you or will you have unrelated business gross income of $1,000 or more during a tax year?": field66
+    datatype: yesnoradio
+  - "Do you or will you operate bingo or other gaming activities?": field67
+    datatype: yesnoradio
+  - "Do you or will you provide disaster relief?": field68
+    datatype: yesnoradio
+
+  - note: Part IV - Foundation Classification
+  - "Are you applying for recognition as a church, school, or hospital?": field69
+    datatype: yesnoradio
+  - "Public charity or private foundation status": field70
+    choices:
+      - "2a - at least one-third of support from public sources (509(a)(1) / 170(b)(1)(A)(vi))": public_a
+      - "2b - more than one-third of support from gifts, grants, and exempt-function receipts (509(a)(2))": public_b
+      - "2c - operated for the benefit of a government-owned or operated college or university": public_c
+      - "None of these - private foundation": private
+  - "Private foundation only: I attest that the organizing document contains the section 508(e) provisions, or the organization relies on state law for them": field71
+    datatype: yesno
+    required: False
+
+  - note: Part VI - Signature
+  - "I declare under penalties of perjury that I am authorized to sign this application and that it is true, correct, and complete": field72
+    datatype: yesno
+  - "Name of signer": field73
+  - "Title or authority of signer": field74
+  - "Date (MM/DD/YYYY)": field75
+---
+
+mandatory: True
+code: |
+  json_response({
+    "final": True,
+    "downloadUrl": generated_document.pdf.url_for(
+      temporary=True,
+      seconds=300,
+      attachment=True
+    )
+  })
+---

@@ -1,0 +1,219 @@
+---
+metadata:
+  title: IRS Form SS-4 (Application for EIN)
+---
+
+attachment:
+  name: IRS Form SS-4 (Application for EIN)
+  filename: ss4_application
+  variable name: generated_document
+  valid formats:
+    - pdf
+  pdftk: True
+  pdf template file: ss4-v1.pdf
+
+  fields:
+    # Unlisted PDF fields (EIN box, Line 3, LLC details, employees, wages) stay blank.
+    - "topmostSubform[0].Page1[0].f1_2[0]": ${ field1 }
+    - "topmostSubform[0].Page1[0].f1_3[0]": ${ field2 or "" }
+    - "topmostSubform[0].Page1[0].Line4ReadOrder[0].f1_5[0]": ${ field3 }
+    - "topmostSubform[0].Page1[0].Line4ReadOrder[0].f1_6[0]": ${ field4 }, OH ${ field5 }
+    - "topmostSubform[0].Page1[0].f1_7[0]": ${ field6 or "" }
+    - "topmostSubform[0].Page1[0].f1_8[0]": ${ (field7 + ", OH " + (field8 or "")) if field7 else "" }
+    - "topmostSubform[0].Page1[0].f1_9[0]": ${ field9 }, OH
+    - "topmostSubform[0].Page1[0].f1_10[0]": ${ field10 }
+    - "topmostSubform[0].Page1[0].f1_11[0]": ${ field11 }
+
+    - "topmostSubform[0].Page1[0].f1_18[0]": ${ (field13 or "") if field12 == "other_nonprofit" else "" }
+    - "topmostSubform[0].Page1[0].f1_19[0]": ${ (field14 or "") if field12 == "other" else "" }
+    - "topmostSubform[0].Page1[0].f1_21[0]": ${ "Ohio" }
+
+    - "topmostSubform[0].Page1[0].f1_24[0]": ${ (field16 or "") if field15 == "banking_purpose" else "" }
+    - "topmostSubform[0].Page1[0].f1_25[0]": ${ (field16 or "") if field15 == "started_new_business" else "" }
+    - "topmostSubform[0].Page1[0].f1_27[0]": ${ (field16 or "") if field15 == "changed_type_of_organization" else "" }
+    - "topmostSubform[0].Page1[0].f1_28[0]": ${ (field16 or "") if field15 == "created_a_trust" else "" }
+    - "topmostSubform[0].Page1[0].f1_29[0]": ${ (field16 or "") if field15 == "created_pension_plan" else "" }
+    - "topmostSubform[0].Page1[0].f1_30[0]": ${ (field16 or "") if field15 == "other_reason" else "" }
+
+    - "topmostSubform[0].Page1[0].f1_31[0]": ${ field17 or "" }
+    - "topmostSubform[0].Page1[0].f1_32[0]": ${ field18 }
+    - "topmostSubform[0].Page1[0].f1_37[0]": ${ (field20 or "") if field19 == "other_activity" else "" }
+    - "topmostSubform[0].Page1[0].f1_38[0]": ${ field21 }
+    - "topmostSubform[0].Page1[0].f1_39[0]": ${ (field23 or "") if field22 else "" }
+
+    - "topmostSubform[0].Page1[0].f1_40[0]": ${ field24 or "" }
+    - "topmostSubform[0].Page1[0].f1_41[0]": ${ field27 or "" }
+    - "topmostSubform[0].Page1[0].f1_42[0]": ${ ((field25 or "") + " " + (field26 or "")).strip() }
+    - "topmostSubform[0].Page1[0].f1_43[0]": ${ field28 or "" }
+
+    - "topmostSubform[0].Page1[0].f1_44[0]": ${ field29 }, ${ field30 }
+    - "topmostSubform[0].Page1[0].f1_45[0]": ${ field31 }
+    - "topmostSubform[0].Page1[0].f1_46[0]": ${ field32 or "" }
+
+    # Line 8a: LLC? Hardcoded No (LLCs out of scope)
+    - "topmostSubform[0].Page1[0].c1_1[1]": ${ True }
+
+    # Line 9a: entity type
+    - "topmostSubform[0].Page1[0].c1_3[4]": ${ field12 == "corporation" }
+    - "topmostSubform[0].Page1[0].c1_3[9]": ${ field12 == "church" }
+    - "topmostSubform[0].Page1[0].c1_3[12]": ${ field12 == "other_nonprofit" }
+    - "topmostSubform[0].Page1[0].c1_3[15]": ${ field12 == "other" }
+
+    # Line 10: reason for applying
+    - "topmostSubform[0].Page1[0].c1_4[0]": ${ field15 == "started_new_business" }
+    - "topmostSubform[0].Page1[0].c1_4[1]": ${ field15 == "changed_type_of_organization" }
+    - "topmostSubform[0].Page1[0].c1_4[2]": ${ field15 == "purchased_going_business" }
+    - "topmostSubform[0].Page1[0].c1_4[3]": ${ field15 == "hired_employees" }
+    - "topmostSubform[0].Page1[0].c1_4[4]": ${ field15 == "created_a_trust" }
+    - "topmostSubform[0].Page1[0].c1_4[5]": ${ field15 == "compliance_withholding" }
+    - "topmostSubform[0].Page1[0].c1_4[6]": ${ field15 == "created_pension_plan" }
+    - "topmostSubform[0].Page1[0].c1_4[7]": ${ field15 == "other_reason" }
+    - "topmostSubform[0].Page1[0].c1_4[8]": ${ field15 == "banking_purpose" }
+
+    # Line 16: principal activity
+    - "topmostSubform[0].Page1[0].c1_6[0]": ${ field19 == "health_care" }
+    - "topmostSubform[0].Page1[0].c1_6[1]": ${ field19 == "wholesale_agent" }
+    - "topmostSubform[0].Page1[0].c1_6[2]": ${ field19 == "construction" }
+    - "topmostSubform[0].Page1[0].c1_6[3]": ${ field19 == "rental_leasing" }
+    - "topmostSubform[0].Page1[0].c1_6[4]": ${ field19 == "transportation" }
+    - "topmostSubform[0].Page1[0].c1_6[5]": ${ field19 == "accommodation_food" }
+    - "topmostSubform[0].Page1[0].c1_6[6]": ${ field19 == "wholesale_other" }
+    - "topmostSubform[0].Page1[0].c1_6[7]": ${ field19 == "retail" }
+    - "topmostSubform[0].Page1[0].c1_6[8]": ${ field19 == "real_estate" }
+    - "topmostSubform[0].Page1[0].c1_6[9]": ${ field19 == "manufacturing" }
+    - "topmostSubform[0].Page1[0].c1_6[10]": ${ field19 == "finance_insurance" }
+    - "topmostSubform[0].Page1[0].c1_6[11]": ${ field19 == "other_activity" }
+
+    # Line 18: ever applied for and received an EIN?
+    - "topmostSubform[0].Page1[0].c1_7[0]": ${ field22 }
+    - "topmostSubform[0].Page1[0].c1_7[1]": ${ not field22 }
+
+---
+question: IRS Form SS-4 (Application for EIN)
+fields:
+  - note: Organization
+  - "Legal name of entity": field1
+  - "Trade name / DBA (if different from legal name)": field2
+    required: False
+
+  - note: Mailing Address
+  - "Mailing address (number, street, suite, or P.O. box)": field3
+  - "City": field4
+  - "Zip Code": field5
+
+  - note: Street Address (only if different from mailing address; no P.O. boxes)
+  - "Street address": field6
+    required: False
+  - "City": field7
+    required: False
+  - "Zip Code": field8
+    required: False
+
+  - note: Principal Business Location
+  - "County where principal business is located": field9
+
+  - note: Responsible Party
+  - "Name of responsible party": field10
+  - "SSN, ITIN, or EIN of responsible party": field11
+
+  - note: Type of Entity
+  - "Type of entity": field12
+    choices:
+      - Corporation: corporation
+      - Church or church-controlled organization: church
+      - Other nonprofit organization: other_nonprofit
+      - Other: other
+  - "If other nonprofit organization, specify": field13
+    required: False
+  - "If other, specify": field14
+    required: False
+
+  - note: Reason for Applying
+  - "Reason for applying": field15
+    choices:
+      - Started new business: started_new_business
+      - Hired employees: hired_employees
+      - Banking purpose: banking_purpose
+      - Changed type of organization: changed_type_of_organization
+      - Purchased going business: purchased_going_business
+      - Created a trust: created_a_trust
+      - Compliance with IRS withholding regulations: compliance_withholding
+      - Created a pension plan: created_pension_plan
+      - Other: other_reason
+  - "Specify type or purpose, if applicable": field16
+    required: False
+
+  - note: Dates
+  - "Date business started or acquired (MM/DD/YYYY)": field17
+    required: False
+  - "Closing month of accounting year": field18
+    choices:
+      - January
+      - February
+      - March
+      - April
+      - May
+      - June
+      - July
+      - August
+      - September
+      - October
+      - November
+      - December
+
+  - note: Principal Activity
+  - "Principal activity": field19
+    choices:
+      - Construction: construction
+      - Real estate: real_estate
+      - Rental & leasing: rental_leasing
+      - Manufacturing: manufacturing
+      - Transportation & warehousing: transportation
+      - Finance & insurance: finance_insurance
+      - Health care & social assistance: health_care
+      - Accommodation & food service: accommodation_food
+      - Wholesale—agent/broker: wholesale_agent
+      - Wholesale—other: wholesale_other
+      - Retail: retail
+      - Other: other_activity
+  - "If other, specify": field20
+    required: False
+  - "Principal line of merchandise sold, construction work done, products produced, or services provided": field21
+
+  - note: Previous EIN
+  - "Has the organization ever applied for and received an EIN?": field22
+    datatype: yesno
+  - "If yes, previous EIN": field23
+    required: False
+
+  - note: Third Party Designee (optional)
+  - "Designee's name": field24
+    required: False
+  - "Designee's address": field25
+    required: False
+  - "Designee's ZIP code": field26
+    required: False
+  - "Designee's telephone number": field27
+    required: False
+  - "Designee's fax number": field28
+    required: False
+
+  - note: Applicant / Signature
+  - "Applicant name": field29
+  - "Applicant title": field30
+  - "Applicant telephone number": field31
+  - "Applicant fax number": field32
+    required: False
+---
+
+mandatory: True
+code: |
+  json_response({
+    "final": True,
+    "downloadUrl": generated_document.pdf.url_for(
+      temporary=True,
+      seconds=300,
+      attachment=True
+    )
+  })
+---
