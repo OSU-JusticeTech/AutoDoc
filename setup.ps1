@@ -1,3 +1,7 @@
+param(
+    [switch]$Demo
+)
+
 $ErrorActionPreference = "Stop"
 
 function Invoke-NativeCommand {
@@ -56,6 +60,9 @@ Push-Location (Join-Path $root "database")
 try {
     Invoke-NativeCommand -FilePath "python" -Arguments @("-m", "alembic", "-c", "alembic.ini", "upgrade", "head")
     Invoke-NativeCommand -FilePath "python" -Arguments @("seed.py")
+    if ($Demo) {
+        Invoke-NativeCommand -FilePath "python" -Arguments @("seed_demo.py")
+    }
 }
 finally {
     Pop-Location
