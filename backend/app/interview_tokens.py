@@ -1,14 +1,17 @@
-import base64
-import hashlib
 import json
 from dataclasses import dataclass
 
 from cryptography.fernet import Fernet, InvalidToken
 
-from app.config import DOCASSEMBLE_API_KEY
+from app.config import INTERVIEW_TOKEN_KEY
 
-TOKEN_KEY = base64.urlsafe_b64encode(hashlib.sha256(DOCASSEMBLE_API_KEY.encode()).digest())
-TOKEN_CIPHER = Fernet(TOKEN_KEY)
+if not INTERVIEW_TOKEN_KEY:
+    raise RuntimeError("INTERVIEW_TOKEN_KEY must be set in the backend environment.")
+
+try:
+    TOKEN_CIPHER = Fernet(INTERVIEW_TOKEN_KEY.encode())
+except ValueError as error:
+    raise RuntimeError("INTERVIEW_TOKEN_KEY must be a valid Fernet key.") from error
 
 
 @dataclass(frozen=True)
