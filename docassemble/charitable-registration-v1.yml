@@ -1,0 +1,133 @@
+---
+metadata:
+  title: Ohio Charitable Registration - Registration Questions
+---
+attachment:
+  name: Ohio Charitable Registration - Registration Questions Worksheet
+  filename: charitable_registration_questions
+  variable name: generated_document
+  valid formats:
+    - pdf
+  content: |
+    **Registration Questions**
+
+    **Tax Exempt Type**
+
+    501(c)(3)
+
+    **Is this a self-declared tax-exempt type?**
+
+    No
+
+    **Internal Revenue Service tax exemption date**
+
+    ${ format_date(field4, format='MM/dd/yyyy') if field4 else "Not provided" }
+
+    **What is the organization’s Formation Type?**
+
+    Corporation
+
+    **Date of organization’s formation, incorporation, agreement or constitution (whichever occurred first)**
+
+    ${ format_date(field6, format='MM/dd/yyyy') }
+
+    **Ohio Secretary of State Entity Number**
+
+    ${ field7 or "Not provided" }
+
+    **In which month does your fiscal year end?**
+
+    ${ field12 }
+
+    **Organization’s purpose category**
+
+    ${ field13 }
+
+    **Please state your organization’s charitable purpose**
+
+    ${ field14 }
+
+    **Chapters included in the group IRS tax return that have assets or solicit in Ohio**
+
+    ${ field15 or "Not provided" }
+---
+question: Ohio Charitable Registration - Registration Questions
+fields:
+  - note: Step 1. Exempt Type/Formation/Fiscal Year End
+  - note: IRS Tax Exempt Type
+  - "Internal Revenue Service tax exemption date:": field4
+    datatype: date
+    required: False
+
+  - note: Formation
+  - "*Date of organization’s formation, incorporation, agreement or constitution (whichever occurred first):": field6
+    datatype: date
+  - "If your organization is registered with the Ohio Secretary of State, please provide your Ohio Secretary of State Entity Number:": field7
+    required: False
+
+  - note: Fiscal Year End
+  - "*In which month does your fiscal year end?": field12
+    choices:
+      - January
+      - February
+      - March
+      - April
+      - May
+      - June
+      - July
+      - August
+      - September
+      - October
+      - November
+      - December
+
+  - note: Step 2. Organization’s Purpose
+  - "*Organization’s purpose category:": field13
+    choices:
+      - Arts, Culture, and Humanities
+      - Education
+      - Environmental Quality, Protection, and Beautification
+      - Animal-Related
+      - Health-General and Rehabilitative
+      - Mental Health, Crisis Intervention
+      - Diseases, Disorders, Medical Disciplines
+      - Medical Research
+      - Crime, Legal Related
+      - Employment, Job Related
+      - Food, Agriculture, and Nutrition
+      - Housing, Shelter
+      - Public Safety, Disaster Preparedness, and Relief
+      - Recreation, Sports, Leisure, Athletics
+      - Youth Development
+      - Human Services-Multipurpose and Other
+      - International, Foreign Affairs, and National Security
+      - Civil Rights, Social Action, Advocacy
+      - Community Improvement, Capacity Building
+      - Philanthropy, Voluntarism, and Grantmaking Foundations
+      - Science and Technology Research Institutes, Services
+      - Social Science Research Institutes, Services
+      - Public, Society Benefit-Multipurpose and Other
+      - Religion Related, Spiritual Development
+      - Mutual/Membership Benefit Organizations, Other
+      - Unknown
+  - "*Please state your organization’s charitable purpose:": field14
+    input type: area
+
+  - note: Step 3. Chapters
+  - note: "Please list the following information for each chapter organization: EIN, chapter name, tax exempt type, primary business address, and mailing address."
+  - "If your organization files a group IRS tax return on behalf of its chapters, list the chapters included in the group exemption that have assets or solicit in Ohio.": field15
+    input type: area
+    required: False
+---
+
+mandatory: True
+code: |
+  json_response({
+    "final": True,
+    "downloadUrl": generated_document.pdf.url_for(
+      temporary=True,
+      seconds=300,
+      attachment=True
+    )
+  })
+---
