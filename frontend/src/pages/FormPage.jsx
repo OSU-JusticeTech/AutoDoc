@@ -5,18 +5,21 @@ import { RawQuestion, SectionHeading } from "../components/forms/QuestionDisplay
 import StatusAlert from "../components/forms/StatusAlert";
 import useFormInterview from "../hooks/useFormInterview";
 
-function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers }) {
+function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refreshProfileAnswers }) {
   const {
     state,
     updateValue,
     submitAnswer,
     saveProgress,
+    resetDocument,
+    syncFromQuestionnaire,
     hasUnsavedChanges,
     showValidation,
   } = useFormInterview(formId, projectId);
   const fields = state.fields;
   const isFinal = Boolean(state.question && state.question.final);
-  const cannotSave = !state.question || state.saving || state.submitting || state.hasUnmappedFields;
+  const isBusy = state.saving || state.submitting || state.resetting || state.syncing;
+  const cannotSave = !state.question || isBusy || state.hasUnmappedFields;
   let questionText = "Form question";
   if (state.question) {
     questionText =
@@ -29,7 +32,11 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers }) {
 
   let saveStateMessage = state.saveMessage;
   if (state.saving) {
-    saveStateMessage = "Saving progress…";
+    saveStateMessage = "Saving progress...";
+  } else if (state.resetting) {
+    saveStateMessage = "Resetting document...";
+  } else if (!state.savedSession && state.question) {
+    saveStateMessage = "Progress has not been saved yet.";
   } else if (hasUnsavedChanges) {
     saveStateMessage = state.saveMessage
       ? "Your earlier progress has been saved. You have unsaved changes."
@@ -40,30 +47,53 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers }) {
     onUnsavedChanges(hasUnsavedChanges);
   }, [hasUnsavedChanges, onUnsavedChanges]);
 
+  function handleResetDocument() {
+    if (window.confirm("Reset this document? All saved form progress will be cleared.")) {
+      resetDocument();
+    }
+  }
+
   if (!state.question && !state.error) {
     return (
       <div className="autodoc-form-panel autodoc-loading-card" role="status">
-        <div>Loading form…</div>
+        <div>Loading form...</div>
       </div>
     );
   }
 
   return (
     <div className="autodoc-stack">
-      <section className="autodoc-form-panel autodoc-form-save" aria-label="Save form progress">
-        <div className="autodoc-panel-content">
+      <section className="autodoc-form-save" aria-label="Form actions">
+        <div className="autodoc-form-save-actions">
           <button
-            className="bux-button bux-button--primary"
+            className="bux-button"
             disabled={cannotSave}
             onClick={saveProgress}
             type="button"
           >
-            {state.saving ? "Saving…" : "Save form progress"}
+            {state.saving ? "Saving..." : "Save form progress"}
           </button>
-          <p aria-live="polite" className="autodoc-questionnaire-save-state">
-            {saveStateMessage}
-          </p>
+          <button
+            className="bux-button autodoc-form-save-secondary"
+            disabled={!state.question || isBusy}
+            onClick={() => syncFromQuestionnaire(refreshProfileAnswers)}
+            type="button"
+          >
+            {state.syncing ? "Syncing..." : "Sync From Questionaire"}
+          </button>
+          <button
+            className="bux-button autodoc-form-save-secondary autodoc-form-reset"
+            disabled={isBusy}
+            onClick={handleResetDocument}
+            type="button"
+          >
+            {state.resetting ? "Resetting..." : "Reset document"}
+          </button>
         </div>
+        <p aria-live="polite" className="autodoc-questionnaire-save-state">
+          {saveStateMessage}
+        </p>
+        {state.syncMessage && <p aria-live="polite" className="autodoc-questionnaire-save-state">{state.syncMessage}</p>}
       </section>
 
       {state.error && <StatusAlert message={state.error} />}
@@ -72,7 +102,14 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers }) {
         <StatusAlert message="This form contains a field without a Docassemble variable name. Progress cannot be saved." />
       )}
 
-      {isFinal && <FinalQuestion question={state.question} />}
+      {isFinal && (
+        <FinalQuestion
+          formId={formId}
+          interviewToken={state.interviewToken}
+          projectId={projectId}
+          question={state.question}
+        />
+      )}
 
       {!isFinal && state.question && (
         <div
@@ -100,6 +137,7 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers }) {
                       onChange={updateValue}
                       profileAnswers={profileAnswers}
                       showValidation={showValidation}
+                      disabled={isBusy}
                     />
                   );
                 })}
@@ -108,8 +146,8 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers }) {
                   <button
                     className="bux-button"
                     type="submit"
-                    disabled={state.submitting || state.saving}
-                    aria-disabled={state.submitting || state.saving}
+                    disabled={isBusy}
+                    aria-disabled={isBusy}
                   >
                     Continue
                   </button>

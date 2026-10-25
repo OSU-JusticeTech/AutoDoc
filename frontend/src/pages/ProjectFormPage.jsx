@@ -1,7 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import api from "../api";
 import FormPage from "./FormPage";
+
+function profileAnswersByField(answers) {
+  const answersByField = {};
+  for (const answer of answers) {
+    answersByField[answer.field_name] = answer.answer;
+  }
+  
+  return answersByField;
+}
 
 function ProjectFormPage() {
   const { projectId, formId } = useParams();
@@ -11,6 +20,14 @@ function ProjectFormPage() {
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     let isCurrent = true;
@@ -28,10 +45,7 @@ function ProjectFormPage() {
           return;
         }
 
-        const answersByField = {};
-        for (const answer of profileAnswersResponse.data) {
-          answersByField[answer.field_name] = answer.answer;
-        }
+        const answersByField = profileAnswersByField(profileAnswersResponse.data);
 
         setProject(projectResponse.data);
         setAssignment(assignmentResponse.data);
@@ -73,6 +87,16 @@ function ProjectFormPage() {
     }
   }
 
+  async function refreshProfileAnswers() {
+    const response = await api.get(`/api/projects/${projectId}/forms/${formId}/profile-answers`);
+    const answersByField = profileAnswersByField(response.data);
+    if (isMountedRef.current) {
+      setProfileAnswers(answersByField);
+    }
+    
+    return answersByField;
+  }
+
   function handleBackNavigation(event) {
     const shouldLeave = !hasUnsavedChanges || window.confirm("You have unsaved form changes. Leave without saving them?");
     if (!shouldLeave) {
@@ -82,7 +106,7 @@ function ProjectFormPage() {
 
   return (
     <main id="main-content" className="autodoc-main bux-container">
-      {isLoading && <p aria-live="polite">Loading assigned form…</p>}
+      {isLoading && <p aria-live="polite">Loading assigned form...</p>}
       {error && <div className="bux-alert bux-alert--error" role="alert">{error}</div>}
       {project && assignment && project.id === projectId && assignment.form_id === formId && !error && (
         <>
@@ -100,7 +124,7 @@ function ProjectFormPage() {
           {assignment.document && assignment.document.status === "exported" ? (
             <section aria-labelledby="exported-document-heading" className="autodoc-form-panel">
               <h2 className="bux-h2" id="exported-document-heading">Document exported</h2>
-              <p>This document has already been exported and cannot be edited.</p>
+              <p>This document has already been completed and cannot be edited.</p>
             </section>
           ) : (assignment.document || assignment.form.is_available === true) ? (
             <FormPage
@@ -108,6 +132,7 @@ function ProjectFormPage() {
               formId={formId}
               onUnsavedChanges={setHasUnsavedChanges}
               profileAnswers={profileAnswers}
+              refreshProfileAnswers={refreshProfileAnswers}
               projectId={projectId}
             />
           ) : (

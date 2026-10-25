@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import api from "../api";
+import { getAutofillValue } from "../components/forms/FieldInput";
 
 function createInitialState() {
   return {
@@ -7,11 +8,16 @@ function createInitialState() {
     fields: [],
     values: {},
     savedValues: {},
+    interviewToken: null,
+    savedSession: false,
     submitting: false,
     saving: false,
+    resetting: false,
+    syncing: false,
     error: "",
     saveError: "",
     saveMessage: "",
+    syncMessage: "",
     hasUnmappedFields: false,
   };
 }
@@ -47,11 +53,13 @@ function prepareFields(question) {
     if (!kind) kind = source.input_type;
     if (kind) kind = kind.toLowerCase();
     else kind = "";
+    const isCheckboxGroup = kind === "checkboxes";
 
     const choices = [];
     if (Array.isArray(source.choices)) {
       for (const choice of source.choices) {
         if (choice && typeof choice === "object") {
+          if (isCheckboxGroup && !choice.variable_name) continue;
           let value = choice.value;
           if (value === undefined) value = choice.key;
           if (value === undefined) value = choice.id;
@@ -75,7 +83,9 @@ function prepareFields(question) {
     }
 
     let initialValue;
-    if (source.default !== undefined) {
+    if (isCheckboxGroup) {
+      initialValue = Object.fromEntries(choices.map((choice) => [choice.label, choice.selected]));
+    } else if (source.default !== undefined) {
       initialValue = source.default;
     } else {
       for (const choice of choices) {
@@ -92,7 +102,8 @@ function prepareFields(question) {
       label,
       initialValue,
       choices,
-      required: source.required !== false,
+      isCheckboxGroup,
+      required: source.required !== false && !(isCheckboxGroup && source.none_of_the_above),
       isDate:
         kind === "date" ||
         (typeof source.datatype === "string" && source.datatype.toLowerCase() === "date"),
@@ -134,7 +145,7 @@ function questionVariables(fields, values) {
     }
     let value = values[field.variable];
     if (value === undefined) {
-      value = field.isCheckbox ? false : "";
+      value = field.isCheckboxGroup ? {} : field.isCheckbox ? false : "";
     }
     variables[field.variable] = value;
   }
@@ -178,33 +189,42 @@ function getValidationMessage(question) {
 export default function useFormInterview(formId, projectId) {
   const [state, setState] = useState(createInitialState);
   const mountedRef = useRef(false);
+  const busyRef = useRef(false);
+  const requestRef = useRef(0);
+
+  function setQuestion(response, extraState = {}) {
+    const question = response.question;
+    const fields = prepareFields(question);
+    const returnedValues = response.values && typeof response.values === "object"
+      ? response.values
+      : {};
+    const values = applyInitialValues(fields, returnedValues);
+    return {
+      ...createInitialState(),
+      ...extraState,
+      question,
+      fields,
+      values,
+      savedValues: response.saved_session ? { ...values } : {},
+      interviewToken: response.interview_token || null,
+      savedSession: response.saved_session === true,
+      hasUnmappedFields: fields.some((field) => !field.note && !field.variable),
+    };
+  }
 
   useEffect(() => {
     let cancelled = false;
     mountedRef.current = true;
+    const requestId = requestRef.current + 1;
+    requestRef.current = requestId;
 
     async function loadQuestion() {
       try {
         const response = await api.post(`/api/projects/${projectId}/forms/${formId}/interview`);
-        if (cancelled) return;
-
-        const question = response.data.question;
-        const fields = prepareFields(question);
-        const returnedValues = response.data.values && typeof response.data.values === "object"
-          ? response.data.values
-          : {};
-        const values = applyInitialValues(fields, returnedValues);
-        setState({
-          ...createInitialState(),
-          question,
-          fields,
-          values,
-          savedValues: { ...values },
-          hasUnmappedFields: fields.some((field) => !field.note && !field.variable),
-        });
+        if (cancelled || requestRef.current !== requestId) return;
+        setState(setQuestion(response.data));
       } catch (error) {
-        if (cancelled) return;
-
+        if (cancelled || requestRef.current !== requestId) return;
         setState((current) => ({
           ...current,
           submitting: false,
@@ -221,7 +241,7 @@ export default function useFormInterview(formId, projectId) {
     };
   }, [formId, projectId]);
 
-  const hasUnsavedChanges = !valuesMatch(
+  const hasUnsavedChanges = !state.savedSession || !valuesMatch(
     questionVariables(state.fields, state.values),
     questionVariables(state.fields, state.savedValues),
   );
@@ -240,7 +260,7 @@ export default function useFormInterview(formId, projectId) {
   }, [hasUnsavedChanges]);
 
   function updateValue(variable, value) {
-    if (!variable) {
+    if (!variable || busyRef.current) {
       return;
     }
 
@@ -249,38 +269,45 @@ export default function useFormInterview(formId, projectId) {
       values: { ...current.values, [variable]: value },
       saveError: "",
       saveMessage: "",
+      syncMessage: "",
     }));
   }
 
   async function saveProgress() {
-    if (state.saving || state.submitting) {
-      return;
-    }
-
-    if (state.hasUnmappedFields) {
-      setState((current) => ({
-        ...current,
-        saveError: "This question's progress cannot be saved.",
-        saveMessage: "",
-      }));
+    if (busyRef.current || state.hasUnmappedFields || !state.interviewToken) {
+      if (state.hasUnmappedFields) {
+        setState((current) => ({
+          ...current,
+          saveError: "This question's progress cannot be saved.",
+          saveMessage: "",
+        }));
+      }
       return;
     }
 
     const variables = questionVariables(state.fields, state.values);
+    const interviewToken = state.interviewToken;
+    busyRef.current = true;
     setState((current) => ({
       ...current,
       saving: true,
       saveError: "",
       saveMessage: "",
+      syncMessage: "",
     }));
 
     try {
-      await api.put(`/api/projects/${projectId}/forms/${formId}/interview`, { variables });
+      const response = await api.put(`/api/projects/${projectId}/forms/${formId}/interview`, {
+        variables,
+        interview_token: interviewToken,
+      });
       if (!mountedRef.current) return;
 
       setState((current) => ({
         ...current,
         savedValues: { ...current.savedValues, ...variables },
+        interviewToken: response.data.interview_token || current.interviewToken,
+        savedSession: response.data.saved_session === true,
         saving: false,
         saveError: "",
         saveMessage: "Your progress has been saved.",
@@ -294,12 +321,14 @@ export default function useFormInterview(formId, projectId) {
         saveError: `${getErrorMessage(error)} Your unsaved answers are still available.`,
         saveMessage: "",
       }));
+    } finally {
+      busyRef.current = false;
     }
   }
 
   async function submitAnswer(event) {
     event.preventDefault();
-    if (state.submitting || state.saving) {
+    if (busyRef.current || !state.interviewToken) {
       return;
     }
 
@@ -307,11 +336,14 @@ export default function useFormInterview(formId, projectId) {
     const submittedValues = { ...state.values, ...variables };
     const questionName = state.question && state.question.questionName;
     const eventList = state.question && state.question.event_list;
+    const interviewToken = state.interviewToken;
+    busyRef.current = true;
     setState((current) => ({
       ...current,
       values: { ...current.values, ...variables },
       submitting: true,
       error: "",
+      syncMessage: "",
     }));
 
     try {
@@ -319,6 +351,7 @@ export default function useFormInterview(formId, projectId) {
         variables,
         questionName,
         eventList,
+        interview_token: interviewToken,
       });
       if (!mountedRef.current) return;
 
@@ -330,21 +363,22 @@ export default function useFormInterview(formId, projectId) {
           ? response.data.values
           : {};
         const currentValues = { ...current.values };
-        const savedValues = { ...current.savedValues, ...variables };
+        const savedValues = response.data.saved_session
+          ? { ...current.savedValues, ...variables }
+          : current.savedValues;
         for (const variable in returnedValues) {
           if (currentValues[variable] === submittedValues[variable]) {
             currentValues[variable] = returnedValues[variable];
-            savedValues[variable] = returnedValues[variable];
+            if (response.data.saved_session) savedValues[variable] = returnedValues[variable];
           }
         }
         const values = applyInitialValues(fields, currentValues);
-        const nextQuestionValues = questionVariables(fields, values);
-        for (const variable in nextQuestionValues) {
-          if (
-            !Object.prototype.hasOwnProperty.call(variables, variable) &&
-            !Object.prototype.hasOwnProperty.call(savedValues, variable)
-          ) {
-            savedValues[variable] = nextQuestionValues[variable];
+        if (response.data.saved_session) {
+          const nextQuestionValues = questionVariables(fields, values);
+          for (const variable in nextQuestionValues) {
+            if (!Object.prototype.hasOwnProperty.call(savedValues, variable)) {
+              savedValues[variable] = nextQuestionValues[variable];
+            }
           }
         }
 
@@ -354,6 +388,8 @@ export default function useFormInterview(formId, projectId) {
           fields,
           values,
           savedValues,
+          interviewToken: response.data.interview_token || current.interviewToken,
+          savedSession: response.data.saved_session === true,
           submitting: false,
           error: validationMessage,
           saveError: "",
@@ -369,6 +405,85 @@ export default function useFormInterview(formId, projectId) {
         submitting: false,
         error: getErrorMessage(error),
       }));
+    } finally {
+      busyRef.current = false;
+    }
+  }
+
+  async function resetDocument() {
+    if (busyRef.current) {
+      return;
+    }
+
+    const requestId = requestRef.current + 1;
+    requestRef.current = requestId;
+    busyRef.current = true;
+    setState({
+      ...createInitialState(),
+      resetting: true,
+    });
+
+    try {
+      const response = await api.delete(`/api/projects/${projectId}/forms/${formId}/interview`);
+      if (!mountedRef.current || requestRef.current !== requestId) return;
+      setState(setQuestion(response.data));
+    } catch (error) {
+      if (!mountedRef.current || requestRef.current !== requestId) return;
+      setState((current) => ({
+        ...current,
+        resetting: false,
+        error: getErrorMessage(error),
+      }));
+    } finally {
+      busyRef.current = false;
+    }
+  }
+
+  async function syncFromQuestionnaire(loadProfileAnswers) {
+    if (busyRef.current) {
+      return;
+    }
+
+    busyRef.current = true;
+    setState((current) => ({
+      ...current,
+      syncing: true,
+      saveError: "",
+      syncMessage: "",
+    }));
+
+    try {
+      const profileAnswers = await loadProfileAnswers();
+      if (!mountedRef.current) return;
+
+      setState((current) => {
+        const updates = {};
+        for (const field of current.fields) {
+          if (!field.variable) continue;
+          const value = getAutofillValue(field, profileAnswers[field.variable]);
+          if (value !== undefined) updates[field.variable] = value;
+        }
+        const changed = Object.keys(updates).some(
+          (variable) => !valuesMatch(current.values[variable], updates[variable]),
+        );
+        return {
+          ...current,
+          values: changed ? { ...current.values, ...updates } : current.values,
+          syncing: false,
+          syncMessage: Object.keys(updates).length > 0
+            ? "Questionnaire answers synchronized."
+            : "No questionnaire answers apply to this page.",
+        };
+      });
+    } catch (error) {
+      if (!mountedRef.current) return;
+      setState((current) => ({
+        ...current,
+        syncing: false,
+        saveError: getErrorMessage(error),
+      }));
+    } finally {
+      busyRef.current = false;
     }
   }
 
@@ -377,6 +492,8 @@ export default function useFormInterview(formId, projectId) {
     updateValue,
     submitAnswer,
     saveProgress,
+    resetDocument,
+    syncFromQuestionnaire,
     hasUnsavedChanges,
     showValidation: Boolean(state.error && state.question && state.question.errors),
   };

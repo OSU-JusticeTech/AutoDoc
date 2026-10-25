@@ -3,24 +3,25 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.auth import get_project
 from app.db import get_db
 from app.routers.profile_answer_helpers import normalize_profile_answer
-from models import Project, ProjectProfileAnswer, UserProfileQuestion
+from models import ProfileQuestionType, Project, ProjectProfileAnswer, UserProfileQuestion
 
-# get_project on every route means only project members (and admins) get in.
 router = APIRouter(prefix="/api/projects/{project_id}/profile-answers", tags=["profile answers"])
 
 
 class ProjectProfileAnswerOut(BaseModel):
     question_id: str
     question: str
-    question_type: str
+    question_type: ProfileQuestionType
     choices: list[str] | None
     is_enabled: bool
     section: str
+    subsection: str
     sort_order: int
     help_text: str
     show_when: dict[str, str] | None
@@ -28,72 +29,131 @@ class ProjectProfileAnswerOut(BaseModel):
     updated_at: datetime | None
 
 
+class ProjectProfileAnswersOut(BaseModel):
+    questions: list[ProjectProfileAnswerOut]
+    condition_answers: dict[str, str | None]
+
+
 class ProjectProfileAnswersUpdate(BaseModel):
-    # question_id -> raw value, normalized by the question's type before storing.
     answers: dict[str, Any]
 
 
-def list_project_answers(project: Project, db: Session) -> list[ProjectProfileAnswerOut]:
+def selected_question_rows(
+    project: Project,
+    section: str,
+    db: Session,
+) -> list[tuple[ProjectProfileAnswer, UserProfileQuestion]]:
     query = db.query(ProjectProfileAnswer, UserProfileQuestion)
     query = query.join(UserProfileQuestion, ProjectProfileAnswer.question_id == UserProfileQuestion.id)
-    query = query.filter(ProjectProfileAnswer.project_id == project.id)
-    query = query.order_by(UserProfileQuestion.sort_order, UserProfileQuestion.section, UserProfileQuestion.id)
-    return [
-        ProjectProfileAnswerOut(
-            question_id=question.id,
-            question=question.question,
-            question_type=question.question_type,
-            choices=question.choices,
-            is_enabled=question.is_enabled,
-            section=question.section,
-            sort_order=question.sort_order,
-            help_text=question.help_text,
-            show_when=question.show_when,
-            answer=answer.answer,
-            updated_at=answer.updated_at,
-        )
-        for answer, question in query.all()
-    ]
+    query = query.filter(
+        ProjectProfileAnswer.project_id == project.id,
+        UserProfileQuestion.section == section,
+    )
+    return query.order_by(UserProfileQuestion.sort_order, UserProfileQuestion.id).all()
 
 
-@router.get("", response_model=list[ProjectProfileAnswerOut])
-def read_project_profile_answers(
+def as_question_out(
+    answer: ProjectProfileAnswer,
+    question: UserProfileQuestion,
+) -> ProjectProfileAnswerOut:
+    return ProjectProfileAnswerOut(
+        question_id=question.id,
+        question=question.question,
+        question_type=question.question_type,
+        choices=question.choices,
+        is_enabled=question.is_enabled,
+        section=question.section,
+        subsection=question.subsection,
+        sort_order=question.sort_order,
+        help_text=question.help_text,
+        show_when=question.show_when,
+        answer=answer.answer,
+        updated_at=answer.updated_at,
+    )
+
+
+def section_answers(
+    project: Project,
+    section: str,
+    db: Session,
+) -> ProjectProfileAnswersOut:
+    rows = selected_question_rows(project, section, db)
+    if not rows:
+        raise HTTPException(status_code=404, detail="Profile section is not assigned to this project")
+    dependency_ids = {
+        dependency_id
+        for _, question in rows
+        for dependency_id in (question.show_when or {})
+    }
+    condition_answers = {}
+    if dependency_ids:
+        dependencies = db.query(ProjectProfileAnswer).filter(
+            ProjectProfileAnswer.project_id == project.id,
+            ProjectProfileAnswer.question_id.in_(dependency_ids),
+        ).all()
+        condition_answers = {answer.question_id: answer.answer for answer in dependencies}
+    return ProjectProfileAnswersOut(
+        questions=[as_question_out(answer, question) for answer, question in rows],
+        condition_answers=condition_answers,
+    )
+
+
+@router.get("/sections", response_model=list[str])
+def list_project_profile_answer_sections(
     project: Project = Depends(get_project),
     db: Session = Depends(get_db),
-) -> list[ProjectProfileAnswerOut]:
-    return list_project_answers(project, db)
+) -> list[str]:
+    query = db.query(
+        UserProfileQuestion.section,
+        func.min(UserProfileQuestion.sort_order),
+    )
+    query = query.join(
+        ProjectProfileAnswer,
+        ProjectProfileAnswer.question_id == UserProfileQuestion.id,
+    )
+    query = query.filter(ProjectProfileAnswer.project_id == project.id)
+    query = query.group_by(UserProfileQuestion.section)
+    query = query.order_by(
+        func.min(UserProfileQuestion.sort_order),
+        UserProfileQuestion.section,
+    )
+    return [section for section, _ in query.all()]
+
+@router.get("", response_model=ProjectProfileAnswersOut)
+def read_project_profile_answers(
+    section: str,
+    project: Project = Depends(get_project),
+    db: Session = Depends(get_db),
+) -> ProjectProfileAnswersOut:
+    return section_answers(project, section, db)
 
 
-@router.put("", response_model=list[ProjectProfileAnswerOut])
+@router.put("", response_model=ProjectProfileAnswersOut)
 def save_project_profile_answers(
     body: ProjectProfileAnswersUpdate,
+    section: str,
     project: Project = Depends(get_project),
     db: Session = Depends(get_db),
-) -> list[ProjectProfileAnswerOut]:
-    assigned = db.query(ProjectProfileAnswer).filter(
-        ProjectProfileAnswer.project_id == project.id,
-        ProjectProfileAnswer.question_id.in_(body.answers),
-    ).all()
-    assigned_by_question = {row.question_id: row for row in assigned}
+) -> ProjectProfileAnswersOut:
+    rows = selected_question_rows(project, section, db)
+    if not rows:
+        raise HTTPException(status_code=404, detail="Profile section is not assigned to this project")
+    assigned_by_question = {answer.question_id: (answer, question) for answer, question in rows}
     unassigned = sorted(set(body.answers) - set(assigned_by_question))
     if unassigned:
         raise HTTPException(
             status_code=404,
-            detail=f"Profile questions are not assigned to this project: {', '.join(unassigned)}",
+            detail=f"Profile questions are not assigned to this section: {', '.join(unassigned)}",
         )
-
-    questions = db.query(UserProfileQuestion).filter(UserProfileQuestion.id.in_(body.answers)).all()
-    questions_by_id = {question.id: question for question in questions}
     normalized = {
         question_id: normalize_profile_answer(
-            questions_by_id[question_id].question_type,
+            assigned_by_question[question_id][1].question_type,
             value,
-            choices=questions_by_id[question_id].choices,
+            choices=assigned_by_question[question_id][1].choices,
         )
         for question_id, value in body.answers.items()
     }
     for question_id, answer in normalized.items():
-        assigned_by_question[question_id].answer = answer
-
+        assigned_by_question[question_id][0].answer = answer
     db.commit()
-    return list_project_answers(project, db)
+    return section_answers(project, section, db)

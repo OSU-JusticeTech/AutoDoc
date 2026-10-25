@@ -1,32 +1,52 @@
 import CheckboxField from "./CheckboxField";
+import CheckboxGroupField from "./CheckboxGroupField";
 import SelectionField from "./SelectionField";
 import TextAreaField from "./TextAreaField";
 import TextField from "./TextField";
 
-function getAutofillValue(field, answer) {
-  if (answer === null || answer === undefined || answer.trim() === "") {
+export function getAutofillValue(field, answer) {
+  if (
+    answer === null ||
+    answer === undefined ||
+    (typeof answer === "string" && answer.trim() === "")
+  ) {
     return undefined;
   }
 
+  if (field.isCheckboxGroup) {
+    let selected;
+    try {
+      selected = typeof answer === "string" ? JSON.parse(answer) : answer;
+    } catch {
+      return undefined;
+    }
+    if (!Array.isArray(selected) || selected.some((item) => !field.choices.some((choice) => choice.label === item))) {
+      return undefined;
+    }
+    return Object.fromEntries(field.choices.map((choice) => [choice.label, selected.includes(choice.label)]));
+  }
+
   if (field.isCheckbox) {
-    if (answer === "true") return true;
-    if (answer === "false") return false;
+    if (answer === true || answer === "true") return true;
+    if (answer === false || answer === "false") return false;
     return undefined;
   }
 
   if (field.choices.length > 0) {
-    const choice = field.choices.find((item) => String(item.value) === answer);
+    const choice = field.choices.find((item) => String(item.value) === String(answer));
     return choice ? choice.value : undefined;
   }
 
   if (field.isDate) {
-    return /^\d{4}-\d{2}-\d{2}$/.test(answer) ? answer : undefined;
+    return typeof answer === "string" && /^\d{4}-\d{2}-\d{2}$/.test(answer)
+      ? answer
+      : undefined;
   }
 
   return answer;
 }
 
-export default function FieldInput({ field, index, value, onChange, showValidation, profileAnswers = {} }) {
+export default function FieldInput({ field, index, value, onChange, showValidation, profileAnswers = {}, disabled = false }) {
   if (!field.variable) {
     return (
       <div className="bux-form-element">
@@ -47,7 +67,9 @@ export default function FieldInput({ field, index, value, onChange, showValidati
   const isRequired = field.required;
   let isMissing = false;
   if (showValidation && isRequired) {
-    if (field.isCheckbox) {
+    if (field.isCheckboxGroup) {
+      isMissing = !Object.values(valueToShow).some((selected) => selected === true);
+    } else if (field.isCheckbox) {
       isMissing = !valueToShow;
     } else {
       isMissing = valueToShow === "";
@@ -55,6 +77,10 @@ export default function FieldInput({ field, index, value, onChange, showValidati
   }
 
   const autofillValue = getAutofillValue(field, profileAnswers[field.variable]);
+
+  if (field.isCheckboxGroup) {
+    return <CheckboxGroupField field={field} value={valueToShow} autofillValue={autofillValue} onChange={onChange} isMissing={isMissing} disabled={disabled} index={index} />;
+  }
 
   if (field.choices.length > 0) {
     return (
@@ -68,6 +94,7 @@ export default function FieldInput({ field, index, value, onChange, showValidati
         isMissing={isMissing}
         onChange={onChange}
         index={index}
+        disabled={disabled}
       />
     );
   }
@@ -83,6 +110,7 @@ export default function FieldInput({ field, index, value, onChange, showValidati
         isMissing={isMissing}
         onChange={onChange}
         index={index}
+        disabled={disabled}
       />
     );
   }
@@ -98,6 +126,7 @@ export default function FieldInput({ field, index, value, onChange, showValidati
         isMissing={isMissing}
         onChange={onChange}
         index={index}
+        disabled={disabled}
       />
     );
   }
@@ -113,6 +142,7 @@ export default function FieldInput({ field, index, value, onChange, showValidati
       isDate={field.isDate}
       onChange={onChange}
       index={index}
+      disabled={disabled}
     />
   );
 }

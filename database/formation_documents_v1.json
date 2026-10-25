@@ -22,8 +22,13 @@
       "description": "Form 1023 and Form 1023-EZ are used to apply to the IRS for recognition of federal tax-exempt status under Section 501(c)(3). Organizations formed and operated exclusively for qualifying purposes, such as charitable, religious, scientific, or educational purposes, generally must file one of these forms unless an exemption applies. 501(c)(3) recognition generally exempts the organization from federal income tax and allows qualifying contributions to be tax deductible, while subjecting the organization to federal rules governing charitable organizations. Form 1023-EZ is a streamlined application available only to eligible organizations, which must complete the IRS Form 1023-EZ Eligibility Worksheet to determine whether they qualify to use it. Organizations that are not eligible to file Form 1023-EZ may file the full Form 1023. Both applicants are filed electronically."
     },
     {
+      "id": "charitable-registration-account-v1",
+      "name": "Ohio Attorney General Charitable Registration (Creating a User Account)",
+      "description": "This document is to aid with preparation for creating a user account online and should be used for that purpose only. It may not be used as a substitute for the online registration requirement."
+    },
+    {
       "id": "charitable-registration-v1",
-      "name": "Ohio Attorney General Charitable Registration (Creating a User Account and Registration Questions)",
+      "name": "Ohio Attorney General Charitable Registration (Registration Questions)",
       "description": "Ohio charities generally must complete a one-time charitable registration with the Ohio Attorney General’s Office and then file annual reports. Registration is completed through the Attorney General’s online system and generally must occur within six months of formation and before the organization begins soliciting charitable contributions. The registration requires information about the organization’s tax-exempt status, formation, fiscal year, charitable purpose, organizational structure, and any Ohio chapters, as applicable. The organization must also upload governing documents, including its bylaws or Code of Regulations. After registration, annual reports and any required fees are generally due each year based on the organization’s fiscal year end, typically on the same schedule as its IRS Form 990 filing."
     }
   ]

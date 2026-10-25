@@ -49,7 +49,7 @@ function CreateProjectForm({ onCreated }) {
       </div>
       {error && <div className="bux-alert bux-alert--error" role="alert">{error}</div>}
       <button className="bux-button bux-button--primary" disabled={isSubmitting} type="submit">
-        {isSubmitting ? "Creating project…" : "Create project"}
+        {isSubmitting ? "Creating project..." : "Create project"}
       </button>
     </form>
   );

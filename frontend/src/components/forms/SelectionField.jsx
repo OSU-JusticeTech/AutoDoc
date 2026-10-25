@@ -1,7 +1,7 @@
 import AutofillButton from "./AutofillButton";
 import { FieldError, RequiredMarker } from "./FieldMessages";
 
-export default function SelectionField({ variable, label, choices, valueToShow, autofillValue, isRequired, isMissing, onChange, index }) {
+export default function SelectionField({ variable, label, choices, valueToShow, autofillValue, isRequired, isMissing, onChange, index, disabled }) {
   function handleChange(event) {
     const optionValue = event.target.value;
 
@@ -29,7 +29,7 @@ export default function SelectionField({ variable, label, choices, valueToShow, 
           {label}
           {isRequired && <RequiredMarker className="bux-required bux-selection-dropdown__required" />}
         </label>
-        {autofillValue !== undefined && <AutofillButton label={label} onAutofill={() => onChange(variable, autofillValue)} />}
+        {autofillValue !== undefined && <AutofillButton disabled={disabled} label={label} onAutofill={() => onChange(variable, autofillValue)} />}
       </div>
       {isMissing && <FieldError className="bux-error bux-selection-dropdown__error-message" id={errorId} />}
       <div className={inputClass}>
@@ -41,6 +41,7 @@ export default function SelectionField({ variable, label, choices, valueToShow, 
           required={isRequired}
           aria-describedby={isMissing ? errorId : undefined}
           aria-invalid={isMissing}
+          disabled={disabled}
         >
           <option value="">Select an option</option>
           {choices.map((choice, choiceIndex) => (

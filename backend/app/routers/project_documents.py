@@ -7,15 +7,14 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_project
 from app.db import get_db
-from app.routers.profile_answer_helpers import normalize_profile_answer
-from app.routers.users import Name
-from models import (
-    Document,
-    Project,
-    ProjectProfileAnswer,
-    UserProfileQuestion,
-    UserProfileQuestionField,
+from app.routers.profile_answer_helpers import normalize_profile_answer, project_answer_values
+from app.routers.profile_mapping_helpers import (
+    profile_mapping_rows,
+    resolve_profile_mapping_rows,
+    resolved_profile_mapping_answers,
 )
+from app.routers.users import Name
+from models import Document, ProfileQuestionType, Project, UserProfileQuestion, UserProfileQuestionField
 
 
 router = APIRouter(prefix="/api/projects/{project_id}/documents", tags=["documents"])
@@ -37,8 +36,6 @@ class DocumentOut(BaseModel):
     created_at: datetime | None
     updated_at: datetime | None
 
-ProfileQuestionType = Literal["text", "textarea", "date", "checkbox", "select"]
-
 
 class ProfileAnswerOut(BaseModel):
     question_id: str
@@ -53,26 +50,10 @@ class ProfileAnswerOut(BaseModel):
 class ProfileAnswersUpdate(BaseModel):
     answers: dict[str, Any]
 
-
-def get_profile_answer_rows(
-    doc: Document, db: Session
-) -> list[tuple[UserProfileQuestionField, UserProfileQuestion, ProjectProfileAnswer]]:
-    query = db.query(UserProfileQuestionField, UserProfileQuestion, ProjectProfileAnswer)
-    query = query.join(
-        UserProfileQuestion, UserProfileQuestionField.question_id == UserProfileQuestion.id
-    )
-    query = query.join(
-        ProjectProfileAnswer,
-        (ProjectProfileAnswer.question_id == UserProfileQuestion.id)
-        & (ProjectProfileAnswer.project_id == doc.project_id),
-    )
-    query = query.filter(UserProfileQuestionField.form_id == doc.form_id)
-    query = query.order_by(UserProfileQuestionField.id)
-    return query.all()
-
-
 def to_profile_answer_out(
-    field: UserProfileQuestionField, question: UserProfileQuestion, answer: ProjectProfileAnswer | None
+    field: UserProfileQuestionField,
+    question: UserProfileQuestion,
+    answer: str | None,
 ) -> ProfileAnswerOut:
     return ProfileAnswerOut(
         question_id=question.id,
@@ -81,7 +62,7 @@ def to_profile_answer_out(
         choices=question.choices,
         is_enabled=question.is_enabled,
         field_name=field.field_name,
-        answer=answer.answer if answer is not None else None,
+        answer=answer,
     )
 
 
@@ -120,8 +101,11 @@ def list_profile_answers(
     doc: Document = Depends(get_document),
     db: Session = Depends(get_db),
 ) -> list[ProfileAnswerOut]:
-    rows = get_profile_answer_rows(doc, db)
-    return [to_profile_answer_out(field, question, answer) for field, question, answer in rows]
+    rows = resolved_profile_mapping_answers(doc.project_id, doc.form_id, db)
+    return [
+        to_profile_answer_out(field, question, answer)
+        for field, question, _, answer in rows
+    ]
 
 
 @router.put("/{doc_id}/profile-answers", response_model=list[ProfileAnswerOut])
@@ -133,8 +117,8 @@ def update_profile_answers(
     if doc.status == "exported":
         raise HTTPException(status_code=409, detail="Document has already been exported")
 
-    rows = get_profile_answer_rows(doc, db)
-    mapped_questions = {question.id: question for _, question, _ in rows}
+    all_rows = profile_mapping_rows(doc.project_id, doc.form_id, db)
+    mapped_questions = {question.id: question for _, question, _ in all_rows}
     unmapped = sorted(set(body.answers) - set(mapped_questions))
     if unmapped:
         raise HTTPException(
@@ -150,13 +134,30 @@ def update_profile_answers(
         )
         for question_id, value in body.answers.items()
     }
-    answers_by_question = {answer.question_id: answer for _, _, answer in rows}
+    prospective_answers = project_answer_values(doc.project_id, db)
+    prospective_answers.update(normalized)
+    rows = resolve_profile_mapping_rows(all_rows, prospective_answers)
+    applicable_question_ids = {question.id for _, question, _ in rows}
+    inactive = sorted(set(normalized) - applicable_question_ids)
+    if inactive:
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                "Profile questions are not mapped to this form under the current conditions: "
+                + ", ".join(inactive)
+            ),
+        )
+
+    answers_by_question = {answer.question_id: answer for _, _, answer in all_rows}
     for question_id, answer in normalized.items():
         answers_by_question[question_id].answer = answer
-
     db.commit()
-    rows = get_profile_answer_rows(doc, db)
-    return [to_profile_answer_out(field, question, answer) for field, question, answer in rows]
+
+    rows = resolved_profile_mapping_answers(doc.project_id, doc.form_id, db)
+    return [
+        to_profile_answer_out(field, question, answer)
+        for field, question, _, answer in rows
+    ]
 
 
 @router.patch("/{doc_id}", response_model=DocumentOut)

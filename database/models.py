@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from typing import Literal, get_args
 from uuid import uuid4
 
 from sqlalchemy import (
@@ -148,9 +149,8 @@ class Document(Base):
     )
 
 
-# Kept in sync with the ProfileQuestionType literal in
-# app/routers/project_documents.py and with FormPage.jsx's FieldInput kinds.
-PROFILE_QUESTION_TYPES = ("text", "textarea", "date", "checkbox", "select")
+ProfileQuestionType = Literal["text", "textarea", "date", "checkbox", "select", "multiselect"]
+PROFILE_QUESTION_TYPES = get_args(ProfileQuestionType)
 
 
 class UserProfileQuestion(Base):
@@ -158,7 +158,7 @@ class UserProfileQuestion(Base):
     __tablename__ = "user_profile_questions"
     __table_args__ = (
         CheckConstraint(
-            "question_type IN ('text', 'textarea', 'date', 'checkbox', 'select')",
+            "question_type IN (" + ", ".join(repr(question_type) for question_type in PROFILE_QUESTION_TYPES) + ")",
             name="ck_user_profile_questions_question_type",
         ),
     )
@@ -176,6 +176,7 @@ class UserProfileQuestion(Base):
         server_default="Organization Profile",
     )
     sort_order = Column(Integer, nullable=False, default=0, server_default="0")
+    subsection = Column(String, nullable=False, default="", server_default="")
     help_text = Column(String, nullable=False, default="", server_default="")
     show_when = Column(JSON, nullable=True)
     # Disabled questions are hidden from forms, but answers already saved are kept and returned.
@@ -186,7 +187,12 @@ class UserProfileQuestionField(Base):
     """Which Docassemble variable on a form a user profile question fills in."""
     __tablename__ = "user_profile_question_fields"
     __table_args__ = (
-        UniqueConstraint("form_id", "field_name", name="uq_user_profile_question_fields_form_field"),
+        UniqueConstraint(
+            "form_id",
+            "field_name",
+            "question_id",
+            name="uq_user_profile_question_fields_form_field",
+        ),
     )
 
     id = Column(Integer, primary_key=True)
@@ -194,7 +200,9 @@ class UserProfileQuestionField(Base):
     form_id = Column(String, ForeignKey("forms.id"), nullable=False)
     # The Docassemble variable name, as written in the interview YAML.
     field_name = Column(String, nullable=False)
-
+    applies_when = Column(JSON, nullable=True)
+    value_map = Column(JSON, nullable=True)
+    answer_template = Column(String, nullable=True)
     question = relationship("UserProfileQuestion")
 
 
