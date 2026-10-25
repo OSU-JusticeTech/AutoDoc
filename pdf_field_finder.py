@@ -1,7 +1,11 @@
+import sys
 from pypdf import PdfReader
 
-reader = PdfReader("required_forms/532b-v1.pdf")
+if len(sys.argv) != 2:
+    print("Usage: python pdf_field_finder.py <pdf_file>")
+    sys.exit(1)
 
+reader = PdfReader(sys.argv[1])
 fields = reader.get_fields()
 
 print(f"Found {len(fields)} fields\n")

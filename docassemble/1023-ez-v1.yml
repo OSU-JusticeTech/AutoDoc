@@ -1,0 +1,331 @@
+---
+metadata:
+  title: Form 1023-EZ (Streamlined Application for Recognition of Exemption)
+---
+attachment:
+  name: Form 1023-EZ
+  filename: form_1023_ez
+  variable name: generated_document
+  valid formats:
+    - pdf
+  pdftk: True
+  pdf template file: 1023-ez-v1.pdf
+  fields:
+    - "Eligibility_attestation": ${ field1 }
+    - "Receipts_over_50000_Yes": ${ field2 }
+    - "Receipts_over_50000_No": ${ not field2 }
+    - "Assets_over_250000_Yes": ${ field3 }
+    - "Assets_over_250000_No": ${ not field3 }
+    - "Organization_name": ${ field4 }
+    - "Care_of_name": ${ field5 or "" }
+    - "Mailing_address": ${ field6 }
+    - "City": ${ field7 }
+    - "State": ${ applicant_state }
+    - "Zip": ${ field8 }
+    - "EIN": ${ field9 }
+    - "Tax_year_end_month": ${ field10 }
+    - "Contact_person": ${ field11 }
+    - "Phone": ${ field12 }
+    - "Fax": ${ field13 or "" }
+    - "User_fee_submitted": ${ user_fee_submitted or "" }
+    - "Officer_1_First_name": ${ field14 }
+    - "Officer_1_Last_name": ${ field15 }
+    - "Officer_1_Title": ${ field16 }
+    - "Officer_1_Street": ${ field17 }
+    - "Officer_1_City": ${ field18 }
+    - "Officer_1_State": ${ field19 }
+    - "Officer_1_Zip": ${ field20 }
+    - "Officer_2_First_name": ${ field21 or "" }
+    - "Officer_2_Last_name": ${ field22 or "" }
+    - "Officer_2_Title": ${ field23 or "" }
+    - "Officer_2_Street": ${ field24 or "" }
+    - "Officer_2_City": ${ field25 or "" }
+    - "Officer_2_State": ${ field26 or "" }
+    - "Officer_2_Zip": ${ field27 or "" }
+    - "Officer_3_First_name": ${ field28 or "" }
+    - "Officer_3_Last_name": ${ field29 or "" }
+    - "Officer_3_Title": ${ field30 or "" }
+    - "Officer_3_Street": ${ field31 or "" }
+    - "Officer_3_City": ${ field32 or "" }
+    - "Officer_3_State": ${ field33 or "" }
+    - "Officer_3_Zip": ${ field34 or "" }
+    - "Officer_4_First_name": ${ field35 or "" }
+    - "Officer_4_Last_name": ${ field36 or "" }
+    - "Officer_4_Title": ${ field37 or "" }
+    - "Officer_4_Street": ${ field38 or "" }
+    - "Officer_4_City": ${ field39 or "" }
+    - "Officer_4_State": ${ field40 or "" }
+    - "Officer_4_Zip": ${ field41 or "" }
+    - "Officer_5_First_name": ${ field42 or "" }
+    - "Officer_5_Last_name": ${ field43 or "" }
+    - "Officer_5_Title": ${ field44 or "" }
+    - "Officer_5_Street": ${ field45 or "" }
+    - "Officer_5_City": ${ field46 or "" }
+    - "Officer_5_State": ${ field47 or "" }
+    - "Officer_5_Zip": ${ field48 or "" }
+    - "Website": ${ field49 or "" }
+    - "Email": ${ field50 or "" }
+    - "Structure_Corporation": ${ field51 == "corporation" }
+    - "Structure_Unincorporated_association": ${ field51 == "association" }
+    - "Structure_Trust": ${ field51 == "trust" }
+    - "Organizing_document_attestation": ${ field52 }
+    - "Formation_date": ${ format_date(field53, format='MMddyyyy') }
+    - "Formation_state": ${ formation_state }
+    - "Purpose_limitation_attestation": ${ field54 }
+    - "Nonexempt_activities_attestation": ${ field55 }
+    - "Dissolution_provision_attestation": ${ field56 }
+    - "Mission_or_significant_activities": ${ field57 }
+    - "NTEE_code": ${ field58 }
+    - "Purpose_Charitable": ${ field59["Charitable"] }
+    - "Purpose_Religious": ${ field59["Religious"] }
+    - "Purpose_Educational": ${ field59["Educational"] }
+    - "Purpose_Scientific": ${ field59["Scientific"] }
+    - "Purpose_Literary": ${ field59["Literary"] }
+    - "Purpose_Public_safety": ${ field59["Testing for public safety"] }
+    - "Purpose_Amateur_sports": ${ field59["To foster national or international amateur sports competition"] }
+    - "Purpose_Cruelty_prevention": ${ field59["Prevention of cruelty to children or animals"] }
+    - "Activities_restrictions_attestation": ${ field60 }
+    - "Activity_5_Yes": ${ field61 }
+    - "Activity_5_No": ${ not field61 }
+    - "Activity_6_Yes": ${ field62 }
+    - "Activity_6_No": ${ not field62 }
+    - "Activity_7_Yes": ${ field63 }
+    - "Activity_7_No": ${ not field63 }
+    - "Activity_8_Yes": ${ field64 }
+    - "Activity_8_No": ${ not field64 }
+    - "Activity_9_Yes": ${ field65 }
+    - "Activity_9_No": ${ not field65 }
+    - "Activity_10_Yes": ${ field66 }
+    - "Activity_10_No": ${ not field66 }
+    - "Activity_11_Yes": ${ field67 }
+    - "Activity_11_No": ${ not field67 }
+    - "Activity_12_Yes": ${ field68 }
+    - "Activity_12_No": ${ not field68 }
+    - "Church_school_hospital_Yes": ${ field69 }
+    - "Church_school_hospital_No": ${ not field69 }
+    - "Public_charity_2a": ${ field70 == "public_a" }
+    - "Public_charity_2b": ${ field70 == "public_b" }
+    - "Public_charity_2c": ${ field70 == "public_c" }
+    - "Private_foundation_508e": ${ field70 == "private" and privatefoundation508e }
+    - "Reinstatement_section_4": ${ reinstatement_section4 }
+    - "Reinstatement_section_7": ${ reinstatement_section7 }
+    - "Signature_declaration": ${ field72 }
+    - "Signer_name": ${ field73 }
+    - "Signer_title": ${ field74 }
+    - "Signature_date": ${ format_date(field75, format='MM/dd/yyyy') }
+---
+question: Form 1023-EZ (Streamlined Application for Recognition of Exemption)
+validation code: |
+  if field2 or field3 or field69:
+    validation_error("Based on these answers, this organization cannot use Form 1023-EZ. Use Form 1023 instead.")
+  if not field1 or not field52 or not field54 or not field55 or not field56 or not field60 or not field72:
+    validation_error("All required attestations must be accepted.")
+  if field70 == "private" and not privatefoundation508e:
+    validation_error("The required private foundation attestation must be accepted.")
+fields:
+  - note: Eligibility
+  - "Check this box to attest that you have completed the Form 1023-EZ Eligibility Worksheet in the current instructions, are eligible to apply for exemption using Form 1023-EZ, and have read and understand the requirements to be exempt under section 501(c)(3).": field1
+    datatype: yesno
+  - "Have your annual gross receipts exceeded $50,000 in any of the past 3 years and/or do you project that your annual gross receipts will exceed $50,000 in any of the next 3 years? If yes, stop. Do not file Form 1023-EZ. See Instructions.": field2
+    datatype: yesnoradio
+  - "Do you have total assets the fair market value of which is in excess of $250,000? If yes, stop. Do not file Form 1023-EZ. See Instructions.": field3
+    datatype: yesnoradio
+  - note: Part I - Identification of Applicant
+  - "Full Name of Organization": field4
+  - "Care Of Name (if applicable)": field5
+    required: False
+    default: ""
+  - "Mailing Address (number, street, and room/suite). If a P.O. box, see instructions.": field6
+  - "City": field7
+  - "State": applicant_state
+  - "Zip code + 4": field8
+  - "Employer Identification Number": field9
+  - "Month Tax Year Ends (MM)": field10
+  - "Person to Contact if More Information is Needed": field11
+  - "Contact Telephone Number": field12
+  - "Fax Number (optional)": field13
+    required: False
+  - "User Fee Submitted": user_fee_submitted
+    required: False
+  - note: Officers, Directors, and Trustees (up to five)
+  - "First Name": field14
+  - "Last Name": field15
+  - "Title": field16
+  - "Street Address": field17
+  - "City": field18
+  - "State": field19
+  - "Zip code + 4": field20
+  - "First Name": field21
+    required: False
+  - "Last Name": field22
+    required: False
+  - "Title": field23
+    required: False
+  - "Street Address": field24
+    required: False
+  - "City": field25
+    required: False
+  - "State": field26
+    required: False
+  - "Zip code + 4": field27
+    required: False
+  - "First Name": field28
+    required: False
+  - "Last Name": field29
+    required: False
+  - "Title": field30
+    required: False
+  - "Street Address": field31
+    required: False
+  - "City": field32
+    required: False
+  - "State": field33
+    required: False
+  - "Zip code + 4": field34
+    required: False
+  - "First Name": field35
+    required: False
+  - "Last Name": field36
+    required: False
+  - "Title": field37
+    required: False
+  - "Street Address": field38
+    required: False
+  - "City": field39
+    required: False
+  - "State": field40
+    required: False
+  - "Zip code + 4": field41
+    required: False
+  - "First Name": field42
+    required: False
+  - "Last Name": field43
+    required: False
+  - "Title": field44
+    required: False
+  - "Street Address": field45
+    required: False
+  - "City": field46
+    required: False
+  - "State": field47
+    required: False
+  - "Zip code + 4": field48
+    required: False
+  - note: Organization Contact
+  - "Organization's Website (if available):": field49
+    required: False
+  - "Organization's Email (optional):": field50
+    required: False
+  - note: Part II - Organizational Structure
+  - "To file this form, you must be a corporation, an unincorporated association, or a trust. Select the box for the type of organization.": field51
+    choices:
+      - Corporation: corporation
+      - Unincorporated association: association
+      - Trust: trust
+    default: corporation
+  - "Check this box to attest that you have the organizing document necessary for the organizational structure indicated above. (See the instructions for an explanation of necessary organizing documents.)": field52
+    datatype: yesno
+  - "Date incorporated if a corporation, or formed if other than a corporation (MMDDYYYY):": field53
+    datatype: date
+  - "State of Incorporation or other formation:": formation_state
+    default: OH
+  - "Section 501(c)(3) requires that your organizing document must limit your purposes to one or more exempt purposes within section 501(c)(3). \n\nCheck this box to attest that your organizing document contains this limitation.": field54
+    datatype: yesno
+  - "Section 501(c)(3) requires that your organizing document must not expressly empower you to engage, otherwise than as an insubstantial part of your activities, in activities that in themselves are not in furtherance of one or more exempt purposes. \n\nCheck this box to attest that your organizing document does not expressly empower you to engage, otherwise than as an insubstantial part of your activities, in activities that in themselves are not in furtherance of one or more exempt purposes.": field55
+    datatype: yesno
+  - "Section 501(c)(3) requires that your organizing document must provide that upon dissolution, your remaining assets be used exclusively for section 501(c)(3) exempt purposes. Depending on your entity type and the state in which you are formed, this requirement may be satisfied by operation of state law. \n\nCheck this box to attest that your organizing document contains the dissolution provision required under section 501(c)(3) or that you do not need an express dissolution provision in your organizing document because you rely on the operation of state law in the state in which you are formed for your dissolution provision.": field56
+    datatype: yesno
+  - note: Part III - Your Specific Activities
+  - "Briefly describe the organization's mission or most significant activities (limit 250 characters)": field57
+    input type: area
+    maxlength: 250
+  - "Enter the appropriate 3-character NTEE Code that best describes your activities (See the instructions):": field58
+  - "To qualify for exemption as a section 501(c)(3) organization, you must be organized and operated exclusively to further one or more of the following purposes. By checking the box or boxes below, you attest that you are organized and operated exclusively to further the purposes indicated. Check all that apply.": field59
+    datatype: checkboxes
+    choices:
+      - Charitable
+      - Religious
+      - Educational
+      - Scientific
+      - Literary
+      - Testing for public safety
+      - To foster national or international amateur sports competition
+      - Prevention of cruelty to children or animals
+  - label: |-
+      To qualify for exemption as a section 501(c)(3) organization, you must:
+      Refrain from supporting or opposing candidates in political campaigns in any way.
+      Ensure that your net earnings do not inure in whole or in part to the benefit of private shareholders or individuals (that is, board members, officers, key
+      management employees, or other insiders).
+      Not further non-exempt purposes (such as purposes that benefit private interests) more than insubstantially.
+      Not be organized or operated for the primary purpose of conducting a trade or business that is not related to your exempt purpose(s).
+      Not devote more than an insubstantial part of your activities attempting to influence legislation or, if you made a section 501(h) election, not normally make
+      expenditures in excess of expenditure limitations outlined in section 501(h).
+      Not provide commercial-type insurance as a substantial part of your activities.
+
+      Check this box to attest that you have not conducted and will not conduct activities that violate these prohibitions and restrictions.
+    field: field60
+    datatype: yesno
+  - "Do you or will you attempt to influence legislation? (If yes, consider filing Form 5768. See the instructions for more details.)": field61
+    datatype: yesnoradio
+  - "Do you or will you pay compensation to any of your officers, directors, or trustees? (Refer to the instructions for a definition of compensation.)": field62
+    datatype: yesnoradio
+  - "Do you or will you donate funds to or pay expenses for individual(s)?": field63
+    datatype: yesnoradio
+  - "Do you or will you conduct activities or provide grants or other assistance to individual(s) or organization(s) outside the United States?": field64
+    datatype: yesnoradio
+  - "Do you or will you engage in financial transactions (for example, loans, payments, rents, etc.) with any of your officers, directors, or trustees, or any entities they own or control?": field65
+    datatype: yesnoradio
+  - "Do you or will you have unrelated business gross income of $1,000 or more during a tax year?": field66
+    datatype: yesnoradio
+  - "Do you or will you operate bingo or other gaming activities?": field67
+    datatype: yesnoradio
+  - "Do you or will you provide disaster relief?": field68
+    datatype: yesnoradio
+  - note: Part IV - Foundation Classification
+  - "Are you applying for recognition as a church, school, or hospital (described in section 170(b)(1)(A)(i), (ii), or (iii) of the Internal Revenue Code)? If yes, stop. Do not file Form 1023-EZ. See Instructions": field69
+    datatype: yesnoradio
+  - "Select this box to attest that you normally receive at least one-third of your support from public sources or you normally receive at least 10 percent of your support from public sources and you have other characteristics of a publicly supported organization. Sections 509(a)(1) and 170(b)(1)(A)(vi).": field70
+    choices:
+      - "Select this box to attest that you normally receive at least one-third of your support from public sources or you normally receive at least 10 percent of your support from public sources and you have other characteristics of a publicly supported organization. Sections 509(a)(1) and 170(b)(1)(A)(vi).": public_a
+      - "Select this box to attest that you normally receive more than one-third of your support from a combination of gifts, grants, contributions, membership fees, and gross receipts (from permitted sources) from activities related to your exempt functions and normally receive not more than one-third of your support from investment income and unrelated business taxable income. Section 509(a)(2).": public_b
+      - "Select this box to attest that you are operated for the benefit of a college or university that is owned or operated by a governmental unit. Sections 509(a)(1) and 170(b)(1)(A)(iv).": public_c
+      - "If you are not described in items 2a - 2c above, you are a private foundation. As a private foundation, you are required by section 508(e) to have specific provisions in your organizing document, unless you rely on the operation of state law in the state in which you were formed to meet these requirements. These specific provisions require that you operate to avoid liability for private foundation excise taxes under sections 4941-4945. \n\nSelect this box to attest that your organizing document contains the provisions required by section 508(e) or that your organizing document does not need to include the provisions required by section 508(e) because you rely on the operation of state law in your particular state to meet the requirements of section 508(e). (See the instructions for explanation of the section 508(e) requirements.)": private
+  - "If you are not described in items 2a - 2c above, you are a private foundation. As a private foundation, you are required by section 508(e) to have specific provisions in your organizing document, unless you rely on the operation of state law in the state in which you were formed to meet these requirements. These specific provisions require that you operate to avoid liability for private foundation excise taxes under sections 4941-4945. \n\nSelect this box to attest that your organizing document contains the provisions required by section 508(e) or that your organizing document does not need to include the provisions required by section 508(e) because you rely on the operation of state law in your particular state to meet the requirements of section 508(e). (See the instructions for explanation of the section 508(e) requirements.)": privatefoundation508e
+    datatype: yesno
+    show if:
+      variable: field70
+      is: private
+  - "Check this box if you are seeking retroactive reinstatement under section 4 of Revenue Procedure 2014-11. By checking this box, you attest that you meet the specified requirements of section 4, that your failure to file was not intentional, and that you have put in place procedures to file required returns or notices in the future. (See the instructions for requirements.)": reinstatement_section4
+    datatype: yesno
+    required: False
+  - "Check this box if you are seeking reinstatement under section 7 of Revenue Procedure 2014-11, effective the date you are filling this application.": reinstatement_section7
+    datatype: yesno
+    required: False
+  - note: Part VI - Signature
+  - "I declare under the penalties of perjury that I am authorized to sign this application on behalf of the above organization and that I have examined this application, and to the best of my knowledge it is true, correct, and complete.": field72
+    datatype: yesno
+  - "(Type name of signer)": field73
+  - "(Type title or authority of signer)": field74
+  - "(Date)": field75
+    datatype: date
+---
+
+mandatory: True
+code: |
+  if field2 or field3 or field69:
+    force_ask('field2')
+  if not field1 or not field52 or not field54 or not field55 or not field56 or not field60 or not field72:
+    force_ask('field1')
+  if not field70:
+    force_ask('field70')
+  if field70 == "private" and not privatefoundation508e:
+    force_ask('privatefoundation508e')
+  json_response({
+    "final": True,
+    "downloadUrl": generated_document.pdf.url_for(
+      temporary=True,
+      seconds=300,
+      attachment=True
+    )
+  })
+---
