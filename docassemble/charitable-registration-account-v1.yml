@@ -1,4 +1,3 @@
----
 metadata:
   title: Ohio Charitable Registration - User Account
 ---
@@ -7,146 +6,250 @@ attachment:
   filename: charitable_registration_account
   variable name: generated_document
   valid formats:
-    - pdf
-  pdftk: True
-  pdf template file: charitable-registration-account-v1.pdf
-  fields:
-    - "EIN": ${ field1 }
-    - "Name": ${ field2 }
-    - "DBA": ${ field3 or "" }
-    - "Website": ${ field4 or "" }
-    - "Email": ${ field5 or "" }
-    - "Relationship": ${ field6 }
-    - "Other_Description": ${ field7 or "" }
+  - pdf
+  content: |
+    **Creating a User Account**
 
-    - "Business_Country": ${ "United States" }
-    - "Business_Address1": ${ field8 }
-    - "Business_Address2": ${ field9 or "" }
-    - "Business_Address3": ${ field10 or "" }
-    - "Business_Address4": ${ field11 or "" }
-    - "Business_City": ${ field12 }
-    - "Business_State": ${ "Ohio" }
-    - "Business_Zip": ${ field13 }
-    - "Business_County": ${ field14 }
-    - "Business_Phone": ${ field15 }
-    - "Business_Fax": ${ field16 or "" }
+    **Step 1 - Organization Information**
 
-    - "Mailing_Same_Address": ${ field17 }
-    # When "same as primary" is checked, the portal fills the mailing fields itself, so they stay blank.
-    - "Mail_Country": ${ "" if field17 else "United States" }
-    - "Mail_Address1": ${ "" if field17 else field18 }
-    - "Mail_Address2": ${ "" if field17 else (field19 or "") }
-    - "Mail_Address3": ${ "" if field17 else (field20 or "") }
-    - "Mail_Address4": ${ "" if field17 else (field21 or "") }
-    - "Mail_City": ${ "" if field17 else field22 }
-    - "Mail_State": ${ "" if field17 else "Ohio" }
-    - "Mail_Zip": ${ "" if field17 else field23 }
-    - "Mail_County": ${ "" if field17 else field24 }
+    **EIN (format: 00-0000000)**
 
-    - "Parent_Organization": ${ "Yes" if field25 else "No" }
-    - "Located_In_Ohio": ${ "Yes" }
-    - "Assets_In_Ohio": ${ "Yes" if field26 else "No" }
-    - "Services_In_Ohio": ${ "Yes" if field27 else "No" }
-    - "Solicit_Self": ${ "Yes" if field28 else "No" }
-    - "Professional_Solicitor": ${ field29["Professional solicitor"] }
-    - "Fundraising_Counsel": ${ field29["Fund-raising counsel"] }
-    - "Commercial_Coventurer": ${ field29["Commercial co-venturer"] }
-    - "Charitable_Sales_Promotion": ${ field29["Charitable sales promotion"] }
-    - "Other_Person_Solicits": ${ field29["Another charitable organization or any other person"] }
-    - "Solicitation_Start_Month_Year": ${ field30 or "" }
+    ${ field1 or "Not provided" }
+
+    **Name**
+
+    ${ field2 or "Not provided" }
+
+    **DBA Name(s)**
+
+    ${ field3 or "Not provided" }
+
+    **Website**
+
+    ${ field4 or "Not provided" }
+
+    **Organization Email Address**
+
+    ${ field5 or "Not provided" }
+
+    **What is your relationship to the organization (select up to 3)?**
+
+    ${ field6 or "Not provided" }
+
+    % if field6 == "Other" and field7:
+    **Other Description (If Other relationship is selected, enter a description)**
+
+    ${ field7 or "Not provided" }
+
+    % endif
+
+    **Primary Business Address**
+
+    **Address1**
+
+    ${ field8 or "Not provided" }
+
+    **Address2**
+
+    ${ field9 or "Not provided" }
+
+    **Address3**
+
+    ${ field10 or "Not provided" }
+
+    **Address4**
+
+    ${ field11 or "Not provided" }
+
+    **City**
+
+    ${ field12 or "Not provided" }
+
+    **Zip**
+
+    ${ field13 or "Not provided" }
+
+    **County**
+
+    ${ field14 or "Not provided" }
+
+    **Primary Phone Number**
+
+    ${ field15 or "Not provided" }
+
+    **Fax Number**
+
+    ${ field16 or "Not provided" }
+
+    **Mailing Address**
+
+    **Same as primary business address?**
+
+    ${ "Yes" if field17 else "No" }
+
+    % if not field17:
+    **Address1**
+
+    ${ field18 or "Not provided" }
+
+    **Address2**
+
+    ${ field19 or "Not provided" }
+
+    **Address3**
+
+    ${ field20 or "Not provided" }
+
+    **Address4**
+
+    ${ field21 or "Not provided" }
+
+    **City**
+
+    ${ field22 or "Not provided" }
+
+    **Zip**
+
+    ${ field23 or "Not provided" }
+
+    **County**
+
+    ${ field24 or "Not provided" }
+
+    % endif
+
+    **Parent Organization**
+
+    **Does this organization have a parent organization which files a federal tax return with the IRS on behalf of this chapter?**
+
+    ${ "Yes" if field25 else "No" }
+
+    **Step 2 - Organization's Presence in Ohio**
+
+    **Does the organization have assets in Ohio?**
+
+    ${ "Yes" if field26 else "No" }
+
+    **Does the organization conduct program services in Ohio?**
+
+    ${ "Yes" if field27 else "No" }
+
+    **Step 3 - Solicitation Intentions**
+
+    **Does your organization intend to solicit in Ohio on its own behalf?**
+
+    ${ "Yes" if field28 else "No" }
+
+    **Do you intend to have contributions solicited in Ohio by any of the following?**
+
+    ${ ", ".join(field29.true_values()) or "None" }
+
+    **When did you begin or when do you intend to begin soliciting in Ohio? (select Month and Year)**
+
+    ${ field30 or "Not provided" }
+
+    **Country**
+
+    United States
+
+    **State**
+
+    Ohio
+
+    **Is the organization located, organized, or incorporated in the State of Ohio?**
+
+    Yes
 ---
 question: Ohio Charitable Registration - Creating a User Account
 fields:
-  - note: Step 1 - Organization Information
-  - "EIN (format 00-0000000)": field1
-  - "Name": field2
-  - "DBA name(s)": field3
-    required: False
-  - "Website": field4
-    required: False
-  - "Organization email address": field5
-    required: False
-  - "Your relationship to the organization (select up to 3)": field6
-  - "Other relationship description": field7
-    required: False
-
-  - note: Primary Business Address
-  - "Address 1": field8
-  - "Address 2": field9
-    required: False
-  - "Address 3": field10
-    required: False
-  - "Address 4": field11
-    required: False
-  - "City": field12
-  - "Zip": field13
-  - "County": field14
-  - "Primary phone number": field15
-  - "Fax number": field16
-    required: False
-
-  - note: Mailing Address
-  - "Same as primary business address?": field17
-    datatype: yesno
-  - "Mailing address 1": field18
-    show if:
-      variable: field17
-      is: False
-  - "Mailing address 2": field19
-    required: False
-    show if:
-      variable: field17
-      is: False
-  - "Mailing address 3": field20
-    required: False
-    show if:
-      variable: field17
-      is: False
-  - "Mailing address 4": field21
-    required: False
-    show if:
-      variable: field17
-      is: False
-  - "Mailing city": field22
-    show if:
-      variable: field17
-      is: False
-  - "Mailing zip": field23
-    show if:
-      variable: field17
-      is: False
-  - "Mailing county": field24
-    show if:
-      variable: field17
-      is: False
-
-  - note: Parent Organization
-  - "Does this organization have a parent organization that files a federal tax return with the IRS on behalf of this chapter?": field25
-    datatype: yesnoradio
-
-  - note: Step 2 - Organization's Presence in Ohio
-  - "Does the organization have assets in Ohio?": field26
-    datatype: yesnoradio
-  - "Does the organization conduct program services in Ohio?": field27
-    datatype: yesnoradio
-
-  - note: Step 3 - Solicitation Intentions
-  - "Does the organization intend to solicit in Ohio on its own behalf?": field28
-    datatype: yesnoradio
-  - "Do you intend to have contributions solicited in Ohio by any of the following?": field29
-    datatype: checkboxes
-    choices:
-      - Professional solicitor
-      - Fund-raising counsel
-      - Commercial co-venturer
-      - Charitable sales promotion
-      - Another charitable organization or any other person
-    none of the above: True
-  - "When did, or will, the organization begin soliciting in Ohio? (Month and year)": field30
-    required: False
+- note: Step 1 - Organization Information
+- '*EIN (format: 00-0000000):': field1
+- '*Name:': field2
+- 'DBA Name(s):': field3
+  required: false
+- 'Website:': field4
+  required: false
+- 'Organization Email Address:': field5
+  required: false
+- '*What is your relationship to the organization (select up to 3)?': field6
+- 'Other Description (If Other relationship is selected, enter a description):': field7
+  required: false
+  show if:
+    variable: field6
+    is: Other
+- note: Primary Business Address
+- '*Address1:': field8
+- 'Address2:': field9
+  required: false
+- 'Address3:': field10
+  required: false
+- 'Address4:': field11
+  required: false
+- '*City:': field12
+- '*Zip:': field13
+- '*County:': field14
+- '*Primary Phone Number:': field15
+- 'Fax Number:': field16
+  required: false
+- note: Mailing Address
+- Same as primary business address?: field17
+  datatype: yesno
+- '*Address1:': field18
+  show if:
+    variable: field17
+    is: false
+- 'Address2:': field19
+  required: false
+  show if:
+    variable: field17
+    is: false
+- 'Address3:': field20
+  required: false
+  show if:
+    variable: field17
+    is: false
+- 'Address4:': field21
+  required: false
+  show if:
+    variable: field17
+    is: false
+- '*City:': field22
+  show if:
+    variable: field17
+    is: false
+- '*Zip:': field23
+  show if:
+    variable: field17
+    is: false
+- '*County:': field24
+  show if:
+    variable: field17
+    is: false
+- note: Parent Organization
+- ? '*Does this organization have a parent organization which files a federal tax return with the IRS on behalf of this chapter?'
+  : field25
+  datatype: yesnoradio
+- note: Step 2 - Organization's Presence in Ohio
+- '*Does the organization have assets in Ohio?': field26
+  datatype: yesnoradio
+- '*Does the organization conduct program services in Ohio?': field27
+  datatype: yesnoradio
+- note: Step 3 - Solicitation Intentions
+- '*Does your organization intend to solicit in Ohio on its own behalf?': field28
+  datatype: yesnoradio
+- '*Do you intend to have contributions solicited in Ohio by any of the following?': field29
+  datatype: checkboxes
+  choices:
+  - Professional Solicitor
+  - Fund-raising Counsel
+  - Commercial co-venturer
+  - Charitable sales promotion
+  - Another charitable organization or any other person
+  none of the above: true
+- When did you begin or when do you intend to begin soliciting in Ohio? (select Month and Year): field30
+  required: false
 ---
-
-mandatory: True
+mandatory: true
 code: |
   json_response({
     "final": True,
@@ -156,4 +259,3 @@ code: |
       attachment=True
     )
   })
----
