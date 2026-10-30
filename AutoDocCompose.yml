@@ -1,0 +1,39 @@
+
+services:
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+      - ./backend/.env
+    environment:
+      DATABASE_URL: sqlite:////app/database/autodoc.db
+      DOCASSEMBLE_URL: http://docassemble
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./database:/app/database
+    depends_on:
+      - docassemble
+    restart: unless-stopped
+
+  docassemble:
+    image: jhpyle/docassemble
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - docassemble-data:/usr/share/docassemble/backup
+    stop_grace_period: 10m
+    restart: unless-stopped
+
+volumes:
+  docassemble-data:
