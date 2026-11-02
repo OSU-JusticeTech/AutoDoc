@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 
@@ -14,6 +15,58 @@ DOCASSEMBLE_URL = os.environ.get("DOCASSEMBLE_URL", "http://localhost:8080")
 DOCASSEMBLE_API_KEY = os.environ.get("DOCASSEMBLE_API_KEY", "")
 INTERVIEW_TOKEN_KEY = os.environ.get("INTERVIEW_TOKEN_KEY", "")
 
-# Opt-in only: every headerless request shares one local development identity.
-development_mode_setting = os.environ.get("AUTODOC_DEV_MODE", "").lower()
-AUTODOC_DEV_MODE = development_mode_setting in ("1", "true")
+def is_enabled(value: str) -> bool:
+    return value.strip().lower() in ("1", "true")
+
+
+def get_stage_users() -> list[dict[str, str]]:
+    try:
+        values = json.loads(os.environ.get("AUTODOC_STAGE_USERS", "[]"))
+    except json.JSONDecodeError as error:
+        raise RuntimeError("AUTODOC_STAGE_USERS must be a JSON array") from error
+    if not isinstance(values, list):
+        raise RuntimeError("AUTODOC_STAGE_USERS must be a JSON array")
+
+    users = []
+    usernames = set()
+    for value in values:
+        if not isinstance(value, dict) or set(value) != {"username", "name", "password"}:
+            raise RuntimeError("Each AUTODOC_STAGE_USERS entry must contain username, name, and password")
+        username = value["username"]
+        name = value["name"]
+        password = value["password"]
+        if not isinstance(username, str) or not username.strip():
+            raise RuntimeError("Each stage username must be nonempty")
+        if not isinstance(name, str) or not name.strip():
+            raise RuntimeError("Each stage user name must be nonempty")
+        if not isinstance(password, str) or not password:
+            raise RuntimeError("Each stage user password must be nonempty")
+        username = username.strip()
+        if username in usernames:
+            raise RuntimeError("Stage usernames must be unique")
+        usernames.add(username)
+        users.append({"username": username, "name": name.strip(), "password": password})
+    return users
+
+
+AUTODOC_ADMIN_USERNAME = os.environ.get("AUTODOC_ADMIN_USERNAME", "").strip()
+AUTODOC_ADMIN_NAME = os.environ.get("AUTODOC_ADMIN_NAME", "").strip()
+AUTODOC_ADMIN_PASSWORD = os.environ.get("AUTODOC_ADMIN_PASSWORD", "")
+AUTODOC_RELEASE_MODE = os.environ.get("AUTODOC_RELEASE_MODE", "").strip()
+AUTODOC_DEV_MODE = is_enabled(os.environ.get("AUTODOC_DEV_MODE", ""))
+
+if AUTODOC_RELEASE_MODE not in ("", "release-stage", "release"):
+    raise RuntimeError("AUTODOC_RELEASE_MODE must be release-stage or release")
+
+AUTODOC_RELEASE_STAGE = AUTODOC_RELEASE_MODE == "release-stage"
+
+if AUTODOC_RELEASE_STAGE:
+    if not AUTODOC_ADMIN_USERNAME or not AUTODOC_ADMIN_NAME:
+        raise RuntimeError("release-stage requires AUTODOC_ADMIN_USERNAME and AUTODOC_ADMIN_NAME")
+    AUTODOC_STAGE_USERS = get_stage_users()
+    if not AUTODOC_STAGE_USERS:
+        raise RuntimeError("release-stage requires AUTODOC_STAGE_USERS")
+    if any(user["username"] == AUTODOC_ADMIN_USERNAME for user in AUTODOC_STAGE_USERS):
+        raise RuntimeError("Stage usernames cannot match AUTODOC_ADMIN_USERNAME")
+else:
+    AUTODOC_STAGE_USERS = []

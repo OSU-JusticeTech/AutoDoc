@@ -7,4 +7,5 @@ migrations/__pycache__/
 required_forms/
 .env
 **/.env
+.env.docker
 test.py

@@ -5,6 +5,7 @@
 **/.pytest_cache
 **/*.pyc
 **/.env
+**/.env.*
 **/*.db
 **/*.db-shm
 **/*.db-wal
