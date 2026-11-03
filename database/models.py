@@ -42,6 +42,7 @@ project_members = Table(
     Column("user_id", ForeignKey("users.id"), primary_key=True),
 )
 
+
 class User(Base):
     __tablename__ = "users"
 
@@ -52,6 +53,8 @@ class User(Base):
     password_hash = Column(String, nullable=True)
     # Admins can see every project. Set in the database, never through the API.
     is_admin = Column(Boolean, nullable=False, default=False, server_default=false())
+    must_reset_password = Column(Boolean, nullable=False, default=False, server_default=false())
+    is_disabled = Column(Boolean, nullable=False, default=False, server_default=false())
     created_at = Column(DateTime, default=utcnow)
 
 

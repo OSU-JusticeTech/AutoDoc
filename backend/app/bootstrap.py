@@ -1,7 +1,4 @@
-import base64
-import hashlib
-import secrets
-
+from app.auth import hash_password
 from app.config import (
     AUTODOC_ADMIN_NAME,
     AUTODOC_ADMIN_PASSWORD,
@@ -10,21 +7,6 @@ from app.config import (
 )
 from app.db import SessionLocal
 from models import User
-
-
-def hash_password(password: str) -> str:
-    salt = secrets.token_bytes(16)
-    password_hash = hashlib.scrypt(
-        password.encode("utf-8"),
-        salt=salt,
-        n=16384,
-        r=8,
-        p=1,
-        dklen=32,
-    )
-    encoded_salt = base64.urlsafe_b64encode(salt).decode("ascii")
-    encoded_hash = base64.urlsafe_b64encode(password_hash).decode("ascii")
-    return f"scrypt$16384$8$1${encoded_salt}${encoded_hash}"
 
 
 def bootstrap_admin() -> User:
@@ -68,6 +50,9 @@ def bootstrap_admin() -> User:
                         is_admin=False,
                     )
                 )
+
+        if admin.password_hash is None and AUTODOC_ADMIN_PASSWORD:
+            admin.password_hash = hash_password(AUTODOC_ADMIN_PASSWORD)
 
         db.commit()
         db.refresh(admin)

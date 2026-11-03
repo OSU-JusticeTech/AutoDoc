@@ -15,6 +15,7 @@ DOCASSEMBLE_URL = os.environ.get("DOCASSEMBLE_URL", "http://localhost:8080")
 DOCASSEMBLE_API_KEY = os.environ.get("DOCASSEMBLE_API_KEY", "")
 INTERVIEW_TOKEN_KEY = os.environ.get("INTERVIEW_TOKEN_KEY", "")
 
+
 def is_enabled(value: str) -> bool:
     return value.strip().lower() in ("1", "true")
 
@@ -70,3 +71,9 @@ if AUTODOC_RELEASE_STAGE:
         raise RuntimeError("Stage usernames cannot match AUTODOC_ADMIN_USERNAME")
 else:
     AUTODOC_STAGE_USERS = []
+
+JWT_SECRET = os.environ.get("JWT_SECRET", "")
+JWT_EXPIRE_MINUTES = int(os.environ.get("JWT_EXPIRE_MINUTES", "30"))
+# Release modes need a real signing key; local runs without one just can't sign in.
+if AUTODOC_RELEASE_MODE and len(JWT_SECRET) < 32:
+    raise RuntimeError("JWT_SECRET must be set to at least 32 characters")
