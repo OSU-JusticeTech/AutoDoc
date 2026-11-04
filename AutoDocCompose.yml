@@ -1,0 +1,74 @@
+services:
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "${AUTODOC_PORT:-8088}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: sqlite:////data/autodoc.db
+      DOCASSEMBLE_URL: http://docassemble
+      DOCASSEMBLE_API_KEY: ${DA_ADMIN_API_KEY:?Set DA_ADMIN_API_KEY}
+      INTERVIEW_TOKEN_KEY: ${INTERVIEW_TOKEN_KEY:?Set INTERVIEW_TOKEN_KEY}
+      AUTODOC_ADMIN_USERNAME: ${AUTODOC_ADMIN_USERNAME:-admin}
+      AUTODOC_ADMIN_NAME: ${AUTODOC_ADMIN_NAME:-Administrator}
+      AUTODOC_RELEASE_MODE: ${AUTODOC_RELEASE_MODE:-release}
+      AUTODOC_STAGE_USERS: ${AUTODOC_STAGE_USERS:-[]}
+      AUTODOC_DEV_MODE: "false"
+    volumes:
+      - autodoc-data:/data
+    depends_on:
+      provisioner:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  credentials:
+    build:
+      context: .
+      dockerfile: docassemble-provisioner/Dockerfile
+    entrypoint: ["python", "/app/credentials.py"]
+    environment:
+      DA_ADMIN_EMAIL: ${DA_ADMIN_EMAIL:?Set DA_ADMIN_EMAIL}
+      DA_ADMIN_PASSWORD: ${DA_ADMIN_PASSWORD:?Set DA_ADMIN_PASSWORD}
+      DA_ADMIN_API_KEY: ${DA_ADMIN_API_KEY:?Set DA_ADMIN_API_KEY}
+    volumes:
+      - docassemble-credentials:/configdata
+    restart: "no"
+
+  docassemble:
+    image: jhpyle/docassemble
+    ports:
+      - "127.0.0.1:${DOCASSEMBLE_ADMIN_PORT:-8080}:80"
+    volumes:
+      - docassemble-data:/usr/share/docassemble/backup
+      - docassemble-credentials:/configdata
+    depends_on:
+      credentials:
+        condition: service_completed_successfully
+    stop_grace_period: 10m
+    restart: unless-stopped
+
+  provisioner:
+    build:
+      context: .
+      dockerfile: docassemble-provisioner/Dockerfile
+    environment:
+      DOCASSEMBLE_URL: http://docassemble
+      DA_ADMIN_API_KEY: ${DA_ADMIN_API_KEY:?Set DA_ADMIN_API_KEY}
+    depends_on:
+      docassemble:
+        condition: service_started
+    restart: "no"
+
+volumes:
+  autodoc-data:
+  docassemble-data:
+  docassemble-credentials:

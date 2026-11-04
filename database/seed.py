@@ -1,27 +1,15 @@
 from database import SessionLocal
-from models import User, NeededDocument, Document
+from models import User
 
 db = SessionLocal()
 
-user = User(name="Test User", email="test@example.com")
-db.add(user)
-# Admins can only be made here or directly in the database, not through the API.
-db.add(User(name="Test Admin", email="admin@example.com", is_admin=True))
-db.commit()
-db.refresh(user)
-
-needed = NeededDocument(user_id=user.id, template_name="articles_of_incorporation.yaml")
-db.add(needed)
-db.commit()
-db.refresh(needed)
-
-doc = Document(
-    needed_document_id=needed.id,
-    file_name="articles_of_incorporation.pdf",
-    file_path="/generated_docs/articles_of_incorporation.pdf",
-)
-db.add(doc)
-db.commit()
-
-print("Seed data inserted successfully.")
-db.close()
+try:
+    for name, email, is_admin in (
+        ("Test User", "test@example.com", False),
+        ("Test Admin", "admin@example.com", True),
+    ):
+        if db.query(User).filter(User.email == email).first() is None:
+            db.add(User(name=name, email=email, is_admin=is_admin))
+    db.commit()
+finally:
+    db.close()

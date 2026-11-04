@@ -59,20 +59,26 @@ function ProjectPage() {
   return (
     <main id="main-content" className="autodoc-main bux-container">
       <Link className="bux-text-link" to="/"><span className="bux-text-link__text">Back to Service Recipient projects</span></Link>
-      {isLoading && <p aria-live="polite">Loading Service Recipient project…</p>}
+      {isLoading && <p aria-live="polite">Loading Service Recipient project...</p>}
       {error && <div className="bux-alert bux-alert--error" role="alert">{error}</div>}
       {project && project.id === projectId && !error && (
         <>
           <div className="autodoc-page-heading">
             <h1 className="bux-h1">{project.name}</h1>
-            <Link className="bux-text-link" to={`/projects/${projectId}/questionnaire`}>
-              <span className="bux-text-link__text">Organization questionnaire</span>
-            </Link>
           </div>
-          <section aria-labelledby="assigned-forms-heading">
-            <h2 className="bux-h2" id="assigned-forms-heading">Assigned forms</h2>
+          <section className="autodoc-project-card autodoc-questionnaire-card" aria-labelledby="questionnaire-heading">
+            <div>
+              <h2 className="bux-h2" id="questionnaire-heading">Organization questionnaire</h2>
+              <p>Questionnaire that helps organize repetitive fields across incorporation forms</p>
+            </div>
+            <Link className="bux-button bux-button--primary" to={`/projects/${projectId}/questionnaire`}>
+              Open questionnaire
+            </Link>
+          </section>
+          <section aria-labelledby="project-forms-heading">
+            <h2 className="bux-h2" id="project-forms-heading">Project forms</h2>
             {assignments.length === 0 ? (
-              <p>No forms are assigned to this Service Recipient project.</p>
+              <p>This project has no forms yet.</p>
             ) : (
               <ul className="autodoc-form-list">
                 {assignments.map((assignment) => <AssignedFormCard key={assignment.id} assignment={assignment} />)}

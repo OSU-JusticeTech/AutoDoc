@@ -1,0 +1,1173 @@
+{
+  "mappings": [
+    {
+      "question_id": "organization_legal_name",
+      "form_id": "532b-v1",
+      "field_name": "field12"
+    },
+    {
+      "question_id": "organization_legal_name",
+      "form_id": "532b-v1",
+      "field_name": "field18"
+    },
+    {
+      "question_id": "organization_legal_name",
+      "form_id": "532b-v1",
+      "field_name": "field28"
+    },
+    {
+      "question_id": "date_legally_formed",
+      "form_id": "532b-v1",
+      "field_name": "field16"
+    },
+    {
+      "question_id": "principal_city",
+      "form_id": "532b-v1",
+      "field_name": "field14",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      }
+    },
+    {
+      "question_id": "principal_county",
+      "form_id": "532b-v1",
+      "field_name": "field15",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      }
+    },
+    {
+      "question_id": "statutory_agent_name",
+      "form_id": "532b-v1",
+      "field_name": "field19"
+    },
+    {
+      "question_id": "statutory_agent_address",
+      "form_id": "532b-v1",
+      "field_name": "field20"
+    },
+    {
+      "question_id": "statutory_agent_city",
+      "form_id": "532b-v1",
+      "field_name": "field21"
+    },
+    {
+      "question_id": "statutory_agent_zip_code",
+      "form_id": "532b-v1",
+      "field_name": "field23"
+    },
+    {
+      "question_id": "statutory_agent_name",
+      "form_id": "532b-v1",
+      "field_name": "field27"
+    },
+    {
+      "question_id": "statutory_agent_attention",
+      "form_id": "532b-v1",
+      "field_name": "field3",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to statutory agent"
+      }
+    },
+    {
+      "question_id": "recipient_name",
+      "form_id": "532b-v1",
+      "field_name": "field1",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to another recipient"
+      }
+    },
+    {
+      "question_id": "recipient_email",
+      "form_id": "532b-v1",
+      "field_name": "field2",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to another recipient"
+      }
+    },
+    {
+      "question_id": "recipient_street_address",
+      "form_id": "532b-v1",
+      "field_name": "field4",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to another recipient"
+      }
+    },
+    {
+      "question_id": "recipient_city",
+      "form_id": "532b-v1",
+      "field_name": "field5",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to another recipient"
+      }
+    },
+    {
+      "question_id": "recipient_zip_code",
+      "form_id": "532b-v1",
+      "field_name": "field6",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to another recipient"
+      }
+    },
+    {
+      "question_id": "recipient_phone",
+      "form_id": "532b-v1",
+      "field_name": "field8",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to another recipient"
+      }
+    },
+    {
+      "question_id": "legal_exempt_purpose",
+      "form_id": "532b-v1",
+      "field_name": "field17"
+    },
+    {
+      "question_id": "common_address_city",
+      "form_id": "532b-v1",
+      "field_name": "field14",
+      "applies_when": {
+        "mailing_same_as_principal": "Yes"
+      }
+    },
+    {
+      "question_id": "common_address_county",
+      "form_id": "532b-v1",
+      "field_name": "field15",
+      "applies_when": {
+        "mailing_same_as_principal": "Yes"
+      }
+    },
+    {
+      "question_id": "statutory_agent_name",
+      "form_id": "532b-v1",
+      "field_name": "field1",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to statutory agent"
+      }
+    },
+    {
+      "question_id": "statutory_agent_email",
+      "form_id": "532b-v1",
+      "field_name": "field2",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to statutory agent"
+      }
+    },
+    {
+      "question_id": "statutory_agent_address",
+      "form_id": "532b-v1",
+      "field_name": "field4",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to statutory agent"
+      }
+    },
+    {
+      "question_id": "statutory_agent_city",
+      "form_id": "532b-v1",
+      "field_name": "field5",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to statutory agent"
+      }
+    },
+    {
+      "question_id": "statutory_agent_zip_code",
+      "form_id": "532b-v1",
+      "field_name": "field6",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to statutory agent"
+      }
+    },
+    {
+      "question_id": "statutory_agent_phone_number",
+      "form_id": "532b-v1",
+      "field_name": "field8",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to statutory agent"
+      }
+    },
+    {
+      "question_id": "economic_development_or_land_reutilization",
+      "form_id": "532b-v1",
+      "field_name": "field11",
+      "value_map": {
+        "Yes": "true",
+        "No": "false"
+      }
+    },
+    {
+      "question_id": "organization_legal_name",
+      "form_id": "ss-4-v1",
+      "field_name": "field1"
+    },
+    {
+      "question_id": "common_address_street",
+      "form_id": "ss-4-v1",
+      "field_name": "field3",
+      "applies_when": {
+        "mailing_same_as_principal": "Yes"
+      }
+    },
+    {
+      "question_id": "mailing_address1",
+      "form_id": "ss-4-v1",
+      "field_name": "field3",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      }
+    },
+    {
+      "question_id": "principal_address1",
+      "form_id": "ss-4-v1",
+      "field_name": "field6",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      }
+    },
+    {
+      "question_id": "responsible_party_name",
+      "form_id": "ss-4-v1",
+      "field_name": "field10"
+    },
+    {
+      "question_id": "responsible_party_ssn_or_itin",
+      "form_id": "ss-4-v1",
+      "field_name": "field11"
+    },
+    {
+      "question_id": "entity_type_other",
+      "form_id": "ss-4-v1",
+      "field_name": "field13",
+      "applies_when": {
+        "entity_type": "Other nonprofit organization (specify)"
+      }
+    },
+    {
+      "question_id": "ein_business_type",
+      "form_id": "ss-4-v1",
+      "field_name": "field16",
+      "applies_when": {
+        "ein_application_reason": "Started new business (specify type)"
+      }
+    },
+    {
+      "question_id": "ein_banking_purpose",
+      "form_id": "ss-4-v1",
+      "field_name": "field16",
+      "applies_when": {
+        "ein_application_reason": "Banking purpose (specify purpose)"
+      }
+    },
+    {
+      "question_id": "ein_new_organization_type",
+      "form_id": "ss-4-v1",
+      "field_name": "field16",
+      "applies_when": {
+        "ein_application_reason": "Changed type of organization (specify new type)"
+      }
+    },
+    {
+      "question_id": "ein_trust_type",
+      "form_id": "ss-4-v1",
+      "field_name": "field16",
+      "applies_when": {
+        "ein_application_reason": "Created a trust (specify type)"
+      }
+    },
+    {
+      "question_id": "ein_pension_type",
+      "form_id": "ss-4-v1",
+      "field_name": "field16",
+      "applies_when": {
+        "ein_application_reason": "Created a pension plan (specify type)"
+      }
+    },
+    {
+      "question_id": "ein_other_type",
+      "form_id": "ss-4-v1",
+      "field_name": "field16",
+      "applies_when": {
+        "ein_application_reason": "Other (specify)"
+      }
+    },
+    {
+      "question_id": "business_started_or_acquired_date",
+      "form_id": "ss-4-v1",
+      "field_name": "field17"
+    },
+    {
+      "question_id": "fiscal_year_end_month",
+      "form_id": "ss-4-v1",
+      "field_name": "field18",
+      "value_map": {
+        "1": "January",
+        "JANUARY": "January",
+        "jan": "January",
+        "01": "January",
+        "January": "January",
+        "JAN": "January",
+        "january": "January",
+        "Jan": "January",
+        "02": "February",
+        "February": "February",
+        "FEBRUARY": "February",
+        "Feb": "February",
+        "feb": "February",
+        "FEB": "February",
+        "february": "February",
+        "2": "February",
+        "MAR": "March",
+        "march": "March",
+        "mar": "March",
+        "3": "March",
+        "03": "March",
+        "March": "March",
+        "MARCH": "March",
+        "Mar": "March",
+        "4": "April",
+        "Apr": "April",
+        "apr": "April",
+        "april": "April",
+        "April": "April",
+        "APRIL": "April",
+        "APR": "April",
+        "04": "April",
+        "MAY": "May",
+        "may": "May",
+        "May": "May",
+        "5": "May",
+        "05": "May",
+        "JUN": "June",
+        "Jun": "June",
+        "06": "June",
+        "6": "June",
+        "jun": "June",
+        "June": "June",
+        "JUNE": "June",
+        "june": "June",
+        "July": "July",
+        "07": "July",
+        "Jul": "July",
+        "JUL": "July",
+        "7": "July",
+        "july": "July",
+        "jul": "July",
+        "JULY": "July",
+        "August": "August",
+        "AUG": "August",
+        "8": "August",
+        "august": "August",
+        "aug": "August",
+        "Aug": "August",
+        "AUGUST": "August",
+        "08": "August",
+        "09": "September",
+        "SEP": "September",
+        "sep": "September",
+        "SEPTEMBER": "September",
+        "9": "September",
+        "September": "September",
+        "Sep": "September",
+        "september": "September",
+        "OCT": "October",
+        "October": "October",
+        "oct": "October",
+        "october": "October",
+        "10": "October",
+        "Oct": "October",
+        "OCTOBER": "October",
+        "November": "November",
+        "Nov": "November",
+        "11": "November",
+        "NOVEMBER": "November",
+        "nov": "November",
+        "NOV": "November",
+        "november": "November",
+        "12": "December",
+        "December": "December",
+        "DECEMBER": "December",
+        "dec": "December",
+        "DEC": "December",
+        "december": "December",
+        "Dec": "December"
+      }
+    },
+    {
+      "question_id": "agricultural_employee_count",
+      "form_id": "ss-4-v1",
+      "field_name": "field35",
+      "applies_when": {
+        "will_have_employees": "Yes"
+      }
+    },
+    {
+      "question_id": "household_employee_count",
+      "form_id": "ss-4-v1",
+      "field_name": "field36",
+      "applies_when": {
+        "will_have_employees": "Yes"
+      }
+    },
+    {
+      "question_id": "other_employee_count",
+      "form_id": "ss-4-v1",
+      "field_name": "field37",
+      "applies_when": {
+        "will_have_employees": "Yes"
+      }
+    },
+    {
+      "question_id": "first_wages_or_annuities_paid_date",
+      "form_id": "ss-4-v1",
+      "field_name": "field39"
+    },
+    {
+      "question_id": "principal_activity_type_other",
+      "form_id": "ss-4-v1",
+      "field_name": "field20",
+      "applies_when": {
+        "principal_activity_type": "Other (specify)"
+      }
+    },
+    {
+      "question_id": "principal_line_of_merchandise_or_services",
+      "form_id": "ss-4-v1",
+      "field_name": "field21"
+    },
+    {
+      "question_id": "ein",
+      "form_id": "ss-4-v1",
+      "field_name": "field23",
+      "applies_when": {
+        "has_ein": "Yes"
+      }
+    },
+    {
+      "question_id": "third_party_designee_name",
+      "form_id": "ss-4-v1",
+      "field_name": "field24",
+      "applies_when": {
+        "uses_third_party_designee": "Yes"
+      }
+    },
+    {
+      "question_id": "third_party_designee_phone",
+      "form_id": "ss-4-v1",
+      "field_name": "field27",
+      "applies_when": {
+        "uses_third_party_designee": "Yes"
+      }
+    },
+    {
+      "question_id": "third_party_designee_fax",
+      "form_id": "ss-4-v1",
+      "field_name": "field28",
+      "applies_when": {
+        "uses_third_party_designee": "Yes"
+      }
+    },
+    {
+      "question_id": "ss4_applicant_phone",
+      "form_id": "ss-4-v1",
+      "field_name": "field30"
+    },
+    {
+      "question_id": "ss4_applicant_fax",
+      "form_id": "ss-4-v1",
+      "field_name": "field31"
+    },
+    {
+      "question_id": "common_address_city",
+      "form_id": "ss-4-v1",
+      "field_name": "field4",
+      "applies_when": {
+        "mailing_same_as_principal": "Yes"
+      },
+      "answer_template": "{common_address_city}, OH {common_address_zip_code}"
+    },
+    {
+      "question_id": "mailing_city",
+      "form_id": "ss-4-v1",
+      "field_name": "field4",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "answer_template": "{mailing_city}, OH {mailing_postal_code}"
+    },
+    {
+      "question_id": "principal_city",
+      "form_id": "ss-4-v1",
+      "field_name": "field7",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "answer_template": "{principal_city}, OH {principal_postal_code}"
+    },
+    {
+      "question_id": "common_address_county",
+      "form_id": "ss-4-v1",
+      "field_name": "field9",
+      "applies_when": {
+        "mailing_same_as_principal": "Yes"
+      },
+      "answer_template": "{common_address_county}, OH"
+    },
+    {
+      "question_id": "principal_county",
+      "form_id": "ss-4-v1",
+      "field_name": "field9",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "answer_template": "{principal_county}, OH"
+    },
+    {
+      "question_id": "entity_type",
+      "form_id": "ss-4-v1",
+      "field_name": "field12",
+      "value_map": {
+        "Chuch or church-controlled organization": "church",
+        "Other nonprofit organization (specify)": "other_nonprofit"
+      }
+    },
+    {
+      "question_id": "ein_application_reason",
+      "form_id": "ss-4-v1",
+      "field_name": "field15",
+      "value_map": {
+        "Started new business (specify type)": "started_new_business",
+        "Hired employees (Check the box and see line 13)": "hired_employees",
+        "Compliance with IRS withholding regulations": "compliance_withholding",
+        "Banking purpose (specify purpose)": "banking_purpose",
+        "Changed type of organization (specify new type)": "changed_type_of_organization",
+        "Purchased going business": "purchased_going_business",
+        "Created a trust (specify type)": "created_a_trust",
+        "Created a pension plan (specify type)": "created_pension_plan",
+        "Other (specify)": "other_reason"
+      }
+    },
+    {
+      "question_id": "will_have_employees",
+      "form_id": "ss-4-v1",
+      "field_name": "field35",
+      "applies_when": {
+        "will_have_employees": "No"
+      },
+      "value_map": {
+        "No": "0"
+      }
+    },
+    {
+      "question_id": "will_have_employees",
+      "form_id": "ss-4-v1",
+      "field_name": "field36",
+      "applies_when": {
+        "will_have_employees": "No"
+      },
+      "value_map": {
+        "No": "0"
+      }
+    },
+    {
+      "question_id": "will_have_employees",
+      "form_id": "ss-4-v1",
+      "field_name": "field37",
+      "applies_when": {
+        "will_have_employees": "No"
+      },
+      "value_map": {
+        "No": "0"
+      }
+    },
+    {
+      "question_id": "files_form_944_annually",
+      "form_id": "ss-4-v1",
+      "field_name": "field38",
+      "applies_when": {
+        "will_have_employees": "Yes"
+      },
+      "value_map": {
+        "Yes": "true",
+        "No": "false"
+      }
+    },
+    {
+      "question_id": "will_have_employees",
+      "form_id": "ss-4-v1",
+      "field_name": "field38",
+      "applies_when": {
+        "will_have_employees": "No"
+      },
+      "value_map": {
+        "No": "false"
+      }
+    },
+    {
+      "question_id": "principal_activity_type",
+      "form_id": "ss-4-v1",
+      "field_name": "field19",
+      "value_map": {
+        "Construction": "construction",
+        "Real estate": "real_estate",
+        "Rental & leasing": "rental_leasing",
+        "Manufacturing": "manufacturing",
+        "Transportation & warehousing": "transportation",
+        "Finance &insurance": "finance_insurance",
+        "Health care & social assistance": "health_care",
+        "Accommodation & food service": "accommodation_food",
+        "Wholesale--agent/broker": "wholesale_agent",
+        "Wholesale-other": "wholesale_other",
+        "Retail": "retail",
+        "Other (specify)": "other_activity"
+      }
+    },
+    {
+      "question_id": "has_ein",
+      "form_id": "ss-4-v1",
+      "field_name": "field22",
+      "value_map": {
+        "Yes": "true",
+        "No": "false"
+      }
+    },
+    {
+      "question_id": "third_party_designee_address",
+      "form_id": "ss-4-v1",
+      "field_name": "field25",
+      "applies_when": {
+        "uses_third_party_designee": "Yes"
+      },
+      "answer_template": "{third_party_designee_address}, {third_party_designee_zip_code}"
+    },
+    {
+      "question_id": "ss4_applicant_name",
+      "form_id": "ss-4-v1",
+      "field_name": "field29",
+      "answer_template": "{ss4_applicant_name}, {ss4_applicant_title}"
+    },
+    {
+      "question_id": "trade_names",
+      "form_id": "ss-4-v1",
+      "field_name": "field2"
+    },
+    {
+      "question_id": "organization_legal_name",
+      "form_id": "1023-v1",
+      "field_name": "field4"
+    },
+    {
+      "question_id": "common_address_street",
+      "form_id": "1023-v1",
+      "field_name": "field6",
+      "applies_when": {
+        "mailing_same_as_principal": "Yes"
+      }
+    },
+    {
+      "question_id": "mailing_address1",
+      "form_id": "1023-v1",
+      "field_name": "field6",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      }
+    },
+    {
+      "question_id": "common_address_city",
+      "form_id": "1023-v1",
+      "field_name": "field7",
+      "applies_when": {
+        "mailing_same_as_principal": "Yes"
+      }
+    },
+    {
+      "question_id": "mailing_city",
+      "form_id": "1023-v1",
+      "field_name": "field7",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      }
+    },
+    {
+      "question_id": "common_address_zip_code",
+      "form_id": "1023-v1",
+      "field_name": "field8",
+      "applies_when": {
+        "mailing_same_as_principal": "Yes"
+      }
+    },
+    {
+      "question_id": "mailing_postal_code",
+      "form_id": "1023-v1",
+      "field_name": "field8",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      }
+    },
+    {
+      "question_id": "ein",
+      "form_id": "1023-v1",
+      "field_name": "field9",
+      "applies_when": {
+        "has_ein": "Yes"
+      }
+    },
+    {
+      "question_id": "irs_contact_name",
+      "form_id": "1023-v1",
+      "field_name": "field11"
+    },
+    {
+      "question_id": "irs_contact_phone",
+      "form_id": "1023-v1",
+      "field_name": "field12"
+    },
+    {
+      "question_id": "irs_contact_fax",
+      "form_id": "1023-v1",
+      "field_name": "field13"
+    },
+    {
+      "question_id": "organization_website",
+      "form_id": "1023-v1",
+      "field_name": "field49"
+    },
+    {
+      "question_id": "organization_email",
+      "form_id": "1023-v1",
+      "field_name": "field50"
+    },
+    {
+      "question_id": "date_legally_formed",
+      "form_id": "1023-v1",
+      "field_name": "field53"
+    },
+    {
+      "question_id": "planned_activities",
+      "form_id": "1023-v1",
+      "field_name": "field57"
+    },
+    {
+      "question_id": "purpose_classification",
+      "form_id": "1023-v1",
+      "field_name": "field58"
+    },
+    {
+      "question_id": "attempts_to_influence_legislation",
+      "form_id": "1023-v1",
+      "field_name": "field61",
+      "value_map": {
+        "Yes": "true",
+        "No": "false"
+      }
+    },
+    {
+      "question_id": "pays_officer_compensation",
+      "form_id": "1023-v1",
+      "field_name": "field62",
+      "value_map": {
+        "Yes": "true",
+        "No": "false"
+      }
+    },
+    {
+      "question_id": "activities_outside_us",
+      "form_id": "1023-v1",
+      "field_name": "field64",
+      "value_map": {
+        "Yes": "true",
+        "No": "false"
+      }
+    },
+    {
+      "question_id": "operates_bingo_or_gaming",
+      "form_id": "1023-v1",
+      "field_name": "field67",
+      "value_map": {
+        "Yes": "true",
+        "No": "false"
+      }
+    },
+    {
+      "question_id": "provides_disaster_relief",
+      "form_id": "1023-v1",
+      "field_name": "field68",
+      "value_map": {
+        "Yes": "true",
+        "No": "false"
+      }
+    },
+    {
+      "question_id": "form_1023_ez_signer_name",
+      "form_id": "1023-v1",
+      "field_name": "field73"
+    },
+    {
+      "question_id": "form_1023_ez_signer_title",
+      "form_id": "1023-v1",
+      "field_name": "field74"
+    },
+    {
+      "question_id": "fiscal_year_end_month",
+      "form_id": "1023-v1",
+      "field_name": "field10",
+      "value_map": {
+        "1": "01",
+        "JANUARY": "01",
+        "jan": "01",
+        "01": "01",
+        "January": "01",
+        "JAN": "01",
+        "january": "01",
+        "Jan": "01",
+        "02": "02",
+        "February": "02",
+        "FEBRUARY": "02",
+        "Feb": "02",
+        "feb": "02",
+        "FEB": "02",
+        "february": "02",
+        "2": "02",
+        "MAR": "03",
+        "march": "03",
+        "mar": "03",
+        "3": "03",
+        "03": "03",
+        "March": "03",
+        "MARCH": "03",
+        "Mar": "03",
+        "4": "04",
+        "Apr": "04",
+        "apr": "04",
+        "april": "04",
+        "April": "04",
+        "APRIL": "04",
+        "APR": "04",
+        "04": "04",
+        "MAY": "05",
+        "may": "05",
+        "May": "05",
+        "5": "05",
+        "05": "05",
+        "JUN": "06",
+        "Jun": "06",
+        "06": "06",
+        "6": "06",
+        "jun": "06",
+        "June": "06",
+        "JUNE": "06",
+        "june": "06",
+        "July": "07",
+        "07": "07",
+        "Jul": "07",
+        "JUL": "07",
+        "7": "07",
+        "july": "07",
+        "jul": "07",
+        "JULY": "07",
+        "August": "08",
+        "AUG": "08",
+        "8": "08",
+        "august": "08",
+        "aug": "08",
+        "Aug": "08",
+        "AUGUST": "08",
+        "08": "08",
+        "09": "09",
+        "SEP": "09",
+        "sep": "09",
+        "SEPTEMBER": "09",
+        "9": "09",
+        "September": "09",
+        "Sep": "09",
+        "september": "09",
+        "OCT": "10",
+        "October": "10",
+        "oct": "10",
+        "october": "10",
+        "10": "10",
+        "Oct": "10",
+        "OCTOBER": "10",
+        "November": "11",
+        "Nov": "11",
+        "11": "11",
+        "NOVEMBER": "11",
+        "nov": "11",
+        "NOV": "11",
+        "november": "11",
+        "12": "12",
+        "December": "12",
+        "DECEMBER": "12",
+        "dec": "12",
+        "DEC": "12",
+        "december": "12",
+        "Dec": "12"
+      }
+    },
+    {
+      "question_id": "purpose_types",
+      "form_id": "1023-v1",
+      "field_name": "field59"
+    },
+    {
+      "question_id": "ein",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field1"
+    },
+    {
+      "question_id": "organization_legal_name",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field2"
+    },
+    {
+      "question_id": "trade_names",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field3"
+    },
+    {
+      "question_id": "organization_website",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field4"
+    },
+    {
+      "question_id": "organization_email",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field5"
+    },
+    {
+      "question_id": "organization_phone",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field15"
+    },
+    {
+      "question_id": "organization_fax",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field16"
+    },
+    {
+      "question_id": "common_address_street",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field8",
+      "applies_when": {
+        "mailing_same_as_principal": "Yes"
+      }
+    },
+    {
+      "question_id": "common_address_city",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field12",
+      "applies_when": {
+        "mailing_same_as_principal": "Yes"
+      }
+    },
+    {
+      "question_id": "common_address_zip_code",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field13",
+      "applies_when": {
+        "mailing_same_as_principal": "Yes"
+      }
+    },
+    {
+      "question_id": "common_address_county",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field14",
+      "applies_when": {
+        "mailing_same_as_principal": "Yes"
+      }
+    },
+    {
+      "question_id": "principal_address1",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field8",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      }
+    },
+    {
+      "question_id": "principal_city",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field12",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      }
+    },
+    {
+      "question_id": "principal_postal_code",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field13",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      }
+    },
+    {
+      "question_id": "principal_county",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field14",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      }
+    },
+    {
+      "question_id": "mailing_address1",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field18",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      }
+    },
+    {
+      "question_id": "mailing_city",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field22",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      }
+    },
+    {
+      "question_id": "mailing_postal_code",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field23",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      }
+    },
+    {
+      "question_id": "mailing_county",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field24",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      }
+    },
+    {
+      "question_id": "mailing_same_as_principal",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field17",
+      "value_map": {
+        "Yes": "true",
+        "No": "false"
+      }
+    },
+    {
+      "question_id": "conducts_program_services_in_ohio",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field27",
+      "value_map": {
+        "Yes": "true",
+        "No": "false"
+      }
+    },
+    {
+      "question_id": "tax_exemption_date",
+      "form_id": "charitable-registration-v1",
+      "field_name": "field4"
+    },
+    {
+      "question_id": "date_legally_formed",
+      "form_id": "charitable-registration-v1",
+      "field_name": "field6"
+    },
+    {
+      "question_id": "legal_exempt_purpose",
+      "form_id": "charitable-registration-v1",
+      "field_name": "field14"
+    },
+    {
+      "question_id": "fiscal_year_end_month",
+      "form_id": "charitable-registration-v1",
+      "field_name": "field12",
+      "value_map": {
+        "1": "January",
+        "JANUARY": "January",
+        "jan": "January",
+        "01": "January",
+        "January": "January",
+        "JAN": "January",
+        "january": "January",
+        "Jan": "January",
+        "02": "February",
+        "February": "February",
+        "FEBRUARY": "February",
+        "Feb": "February",
+        "feb": "February",
+        "FEB": "February",
+        "february": "February",
+        "2": "February",
+        "MAR": "March",
+        "march": "March",
+        "mar": "March",
+        "3": "March",
+        "03": "March",
+        "March": "March",
+        "MARCH": "March",
+        "Mar": "March",
+        "4": "April",
+        "Apr": "April",
+        "apr": "April",
+        "april": "April",
+        "April": "April",
+        "APRIL": "April",
+        "APR": "April",
+        "04": "April",
+        "MAY": "May",
+        "may": "May",
+        "May": "May",
+        "5": "May",
+        "05": "May",
+        "JUN": "June",
+        "Jun": "June",
+        "06": "June",
+        "6": "June",
+        "jun": "June",
+        "June": "June",
+        "JUNE": "June",
+        "june": "June",
+        "July": "July",
+        "07": "July",
+        "Jul": "July",
+        "JUL": "July",
+        "7": "July",
+        "july": "July",
+        "jul": "July",
+        "JULY": "July",
+        "August": "August",
+        "AUG": "August",
+        "8": "August",
+        "august": "August",
+        "aug": "August",
+        "Aug": "August",
+        "AUGUST": "August",
+        "08": "August",
+        "09": "September",
+        "SEP": "September",
+        "sep": "September",
+        "SEPTEMBER": "September",
+        "9": "September",
+        "September": "September",
+        "Sep": "September",
+        "september": "September",
+        "OCT": "October",
+        "October": "October",
+        "oct": "October",
+        "october": "October",
+        "10": "October",
+        "Oct": "October",
+        "OCTOBER": "October",
+        "November": "November",
+        "Nov": "November",
+        "11": "November",
+        "NOVEMBER": "November",
+        "nov": "November",
+        "NOV": "November",
+        "november": "November",
+        "12": "December",
+        "December": "December",
+        "DECEMBER": "December",
+        "dec": "December",
+        "DEC": "December",
+        "december": "December",
+        "Dec": "December"
+      }
+    }
+  ]
+}

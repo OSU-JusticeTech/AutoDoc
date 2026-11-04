@@ -2,7 +2,7 @@ from fastapi import Depends, Header, HTTPException
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.config import AUTODOC_DEV_MODE
+from app.config import AUTODOC_ADMIN_USERNAME, AUTODOC_DEV_MODE, AUTODOC_RELEASE_STAGE
 from app.db import get_db
 from models import Project, User
 
@@ -23,12 +23,20 @@ def get_development_user(db: Session) -> User:
             user = db.query(User).filter(User.email == DEVELOPMENT_USER_EMAIL).one()
     return user
 
+def get_release_stage_user(db: Session) -> User:
+    user = db.query(User).filter(User.username == AUTODOC_ADMIN_USERNAME).one_or_none()
+    if user is None or not user.is_admin:
+        raise HTTPException(status_code=503, detail="Configured release-stage admin is unavailable")
+    return user
+
 
 def get_current_user(
     x_user_id: str | None = Header(default=None),
     db: Session = Depends(get_db),
 ) -> User:
     if x_user_id is None:
+        if AUTODOC_RELEASE_STAGE:
+            return get_release_stage_user(db)
         if AUTODOC_DEV_MODE:
             return get_development_user(db)
         raise HTTPException(status_code=401, detail="Not signed in")

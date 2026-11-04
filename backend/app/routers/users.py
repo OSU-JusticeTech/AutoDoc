@@ -35,7 +35,8 @@ class UserOut(BaseModel):
 
     id: str
     name: str
-    email: str
+    username: str | None
+    email: str | None
     is_admin: bool
     created_at: datetime | None
 

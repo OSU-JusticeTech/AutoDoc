@@ -1,4 +1,4 @@
-import sys
+import argparse
 from pypdf import PdfReader
 
 def full_name(obj):
@@ -19,7 +19,10 @@ def inherited(obj, key):
         obj = p.get_object() if p is not None else None
     return None
 
-reader = PdfReader(sys.argv[1])
+parser = argparse.ArgumentParser(description="List PDF form fields and their locations.")
+parser.add_argument("pdf_file")
+args = parser.parse_args()
+reader = PdfReader(args.pdf_file)
 rows = []
 for page_num, page in enumerate(reader.pages, start=1):
     for annot in page.get("/Annots", []) or []:

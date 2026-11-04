@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
-const DESCRIPTION_LIMIT = 240;
-
 function getProgress(document) {
   if (!document) {
     return "Not started";
@@ -16,10 +14,9 @@ function getProgress(document) {
 }
 
 function AssignedFormCard({ assignment }) {
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [showDescription, setShowDescription] = useState(false);
+  const descriptionId = `form-description-${assignment.id}`;
   const description = assignment.form.description || "No description is available for this form.";
-  const canToggleDescription = description.length > DESCRIPTION_LIMIT;
-  const visibleDescription = isExpanded ? description : description.slice(0, DESCRIPTION_LIMIT);
   let displayedVersion = assignment.form.version;
   if (displayedVersion.startsWith("v")) {
     displayedVersion = displayedVersion.slice(1);
@@ -29,37 +26,32 @@ function AssignedFormCard({ assignment }) {
 
   return (
     <li>
-      <article className="autodoc-project-card">
-        <div>
-          <h3 className="bux-heading bux-card__heading">{assignment.form.name}</h3>
-          <p className="bux-card__body autodoc-version-label">Version {displayedVersion}</p>
-          <div className="autodoc-form-description">
-            <p className="bux-card__body">
-              {visibleDescription}{canToggleDescription && !isExpanded ? "…" : ""}
-            </p>
-            {canToggleDescription && (
-              <button
-                aria-expanded={isExpanded}
-                className="autodoc-card-toggle"
-                onClick={() => setIsExpanded(!isExpanded)}
-                type="button"
-              >
-                {isExpanded ? "Show less" : "Show more"}
-              </button>
-            )}
+      <article className="autodoc-assigned-form-card">
+        <div className="autodoc-assigned-form-heading">
+          <h3>{assignment.form.name}</h3>
+          <div className="autodoc-assigned-form-meta">
+            <span>Version {displayedVersion}</span>
+            <span>{isAvailable ? getProgress(assignment.document) : "Not added"}</span>
           </div>
-          <div className="autodoc-form-card-footer">
-            {isAvailable ? (
-              <>
-                <p className="bux-card__body autodoc-form-status"><strong>Progress:</strong> {getProgress(assignment.document)}</p>
-                <Link className="bux-text-link" to={`/projects/${assignment.project_id}/forms/${assignment.form_id}`}>
-                  <span className="bux-text-link__text">Open form</span>
-                </Link>
-              </>
-            ) : (
-              <p className="bux-card__body autodoc-form-status"><strong>Status:</strong> Not implemented</p>
-            )}
-          </div>
+        </div>
+        <div className="autodoc-assigned-form-actions">
+          <button
+            className="bux-button bux-button--small"
+            type="button"
+            aria-expanded={showDescription}
+            aria-controls={descriptionId}
+            onClick={() => setShowDescription(!showDescription)}
+          >
+            {showDescription ? "Hide details" : "About this form"}
+          </button>
+          {isAvailable && (
+            <Link className="bux-text-link" to={`/projects/${assignment.project_id}/forms/${assignment.form_id}`}>
+              <span className="bux-text-link__text">Open form</span>
+            </Link>
+          )}
+        </div>
+        <div className="autodoc-form-description" id={descriptionId} hidden={!showDescription}>
+          <p>{description}</p>
         </div>
       </article>
     </li>

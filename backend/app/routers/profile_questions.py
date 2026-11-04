@@ -4,8 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
 from app.db import get_db
-from app.routers.project_documents import ProfileQuestionType
-from models import User, UserProfileQuestion
+from models import ProfileQuestionType, User, UserProfileQuestion
 
 router = APIRouter(prefix="/api/profile-questions", tags=["profile questions"])
 
@@ -19,6 +18,7 @@ class ProfileQuestionOut(BaseModel):
     # Only set when question_type is "select".
     choices: list[str] | None
     section: str
+    subsection: str
     sort_order: int
     help_text: str
     show_when: dict[str, str] | None

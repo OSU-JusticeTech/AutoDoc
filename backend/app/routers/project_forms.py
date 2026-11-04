@@ -1,13 +1,30 @@
-from datetime import datetime
+import re
+from collections.abc import Mapping
+from datetime import UTC, datetime, timedelta
+from typing import Any
+from urllib.parse import quote, urlsplit
 
-from fastapi import APIRouter, Depends, HTTPException
+import requests
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
+from sqlalchemy import update
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.auth import get_project
+from app.config import DOCASSEMBLE_URL
 from app.db import get_db
-from app.routers.project_documents import DocumentOut
-from models import Document, Form, Project, ProjectAssignedForm
+from app.interview_tokens import InterviewToken, read_interview_token, token_for_interview
+from app.routers.forms import (
+    DOCASSEMBLE_HEADERS,
+    current_question,
+    current_variables,
+    post_session,
+    start_session,
+)
+from app.routers.profile_mapping_helpers import resolved_profile_mapping_answers
+from app.routers.project_documents import DocumentOut, ProfileAnswerOut
+from models import Document, Form, Project, ProjectAssignedForm, utcnow
 
 router = APIRouter(prefix="/api/projects/{project_id}/forms", tags=["project forms"])
 
@@ -32,71 +49,8 @@ class ProjectAssignedFormOut(BaseModel):
     document: DocumentOut | None
 
 
-@router.get("", response_model=list[ProjectAssignedFormOut])
-def list_project_forms(
-    project: Project = Depends(get_project),
-    db: Session = Depends(get_db),
-) -> list[ProjectAssignedFormOut]:
-    query = db.query(ProjectAssignedForm, Form)
-    query = query.join(Form, ProjectAssignedForm.form_id == Form.id)
-    query = query.filter(ProjectAssignedForm.project_id == project.id)
-    query = query.order_by(ProjectAssignedForm.id)
-    assigned_forms = query.all()
-
-    document_query = db.query(Document)
-    document_query = document_query.filter(Document.project_id == project.id)
-    documents = document_query.all()
-
-    documents_by_form = {}
-    for document in documents:
-        documents_by_form[document.form_id] = document
-
-    results = []
-    for assignment, form in assigned_forms:
-        document = documents_by_form.get(assignment.form_id)
-        form_details = FormOut(
-            id=form.id,
-            code=form.code,
-            version=form.version,
-            name=form.name,
-            description=form.description,
-            interview_path=form.interview_path,
-            is_available=form.interview_path is not None,
-            is_default=form.is_default,
-        )
-        result = ProjectAssignedFormOut(
-            id=assignment.id,
-            project_id=assignment.project_id,
-            form_id=assignment.form_id,
-            created_at=assignment.created_at,
-            form=form_details,
-            document=document,
-        )
-        results.append(result)
-    return results
-
-
-@router.get("/{form_id}", response_model=ProjectAssignedFormOut)
-def read_project_form(
-    form_id: str,
-    project: Project = Depends(get_project),
-    db: Session = Depends(get_db),
-) -> ProjectAssignedFormOut:
-    query = db.query(ProjectAssignedForm)
-    query = query.filter(ProjectAssignedForm.project_id == project.id)
-    query = query.filter(ProjectAssignedForm.form_id == form_id)
-    assignment = query.first()
-
-    if assignment is None:
-        raise HTTPException(status_code=404, detail="Assigned form not found")
-
-    form = db.get(Form, assignment.form_id)
-    document_query = db.query(Document)
-    document_query = document_query.filter(Document.project_id == project.id)
-    document_query = document_query.filter(Document.form_id == form_id)
-    document = document_query.first()
-
-    form_details = FormOut(
+def form_out(form: Form) -> FormOut:
+    return FormOut(
         id=form.id,
         code=form.code,
         version=form.version,
@@ -106,12 +60,685 @@ def read_project_form(
         is_available=form.interview_path is not None,
         is_default=form.is_default,
     )
-    result = ProjectAssignedFormOut(
+
+
+@router.get("", response_model=list[ProjectAssignedFormOut])
+def list_project_forms(
+    project: Project = Depends(get_project),
+    db: Session = Depends(get_db),
+) -> list[ProjectAssignedFormOut]:
+    assigned_forms = (
+        db.query(ProjectAssignedForm, Form)
+        .join(Form, ProjectAssignedForm.form_id == Form.id)
+        .filter(ProjectAssignedForm.project_id == project.id)
+        .order_by(ProjectAssignedForm.id)
+        .all()
+    )
+    documents_by_form = {
+        document.form_id: document
+        for document in db.query(Document).filter(Document.project_id == project.id)
+    }
+    return [
+        ProjectAssignedFormOut(
+            id=assignment.id,
+            project_id=assignment.project_id,
+            form_id=assignment.form_id,
+            created_at=assignment.created_at,
+            form=form_out(form),
+            document=documents_by_form.get(assignment.form_id),
+        )
+        for assignment, form in assigned_forms
+    ]
+
+
+@router.get("/{form_id}", response_model=ProjectAssignedFormOut)
+def read_project_form(
+    form_id: str,
+    project: Project = Depends(get_project),
+    db: Session = Depends(get_db),
+) -> ProjectAssignedFormOut:
+    assignment = db.query(ProjectAssignedForm).filter(
+        ProjectAssignedForm.project_id == project.id,
+        ProjectAssignedForm.form_id == form_id,
+    ).first()
+
+    if assignment is None:
+        raise HTTPException(status_code=404, detail="Assigned form not found")
+
+    form = db.get(Form, assignment.form_id)
+    document = form_document(project.id, form_id, db)
+    return ProjectAssignedFormOut(
         id=assignment.id,
         project_id=assignment.project_id,
         form_id=assignment.form_id,
         created_at=assignment.created_at,
-        form=form_details,
+        form=form_out(form),
         document=document,
     )
-    return result
+
+
+def mapped_profile_answers(
+    project: Project,
+    form_id: str,
+    db: Session,
+) -> list[ProfileAnswerOut]:
+    rows = resolved_profile_mapping_answers(project.id, form_id, db)
+    return [
+        ProfileAnswerOut(
+            question_id=question.id,
+            question=question.question,
+            question_type=question.question_type,
+            choices=question.choices,
+            is_enabled=question.is_enabled,
+            field_name=field.field_name,
+            answer=mapped_answer,
+        )
+        for field, question, _, mapped_answer in rows
+    ]
+
+
+@router.get("/{form_id}/profile-answers", response_model=list[ProfileAnswerOut])
+def read_form_profile_answers(
+    form_id: str,
+    project: Project = Depends(get_project),
+    db: Session = Depends(get_db),
+) -> list[ProfileAnswerOut]:
+    assignment = db.query(ProjectAssignedForm).filter(
+        ProjectAssignedForm.project_id == project.id,
+        ProjectAssignedForm.form_id == form_id,
+    ).first()
+    if assignment is None:
+        raise HTTPException(status_code=404, detail="Assigned form not found")
+    return mapped_profile_answers(project, form_id, db)
+
+INTERVIEW_DRAFT_VARIABLE = "__autodoc_current_screen_draft"
+
+
+class InterviewSave(BaseModel):
+    variables: dict[str, Any]
+    interview_token: str
+
+
+class InterviewDownload(BaseModel):
+    interview_token: str
+
+
+class InterviewAnswer(InterviewSave):
+    questionName: str | None = None
+    eventList: list[Any] | None = None
+
+
+def assigned_form(
+    form_id: str,
+    project: Project,
+    db: Session,
+    require_interview: bool = True,
+) -> Form:
+    assignment = db.query(ProjectAssignedForm).filter(
+        ProjectAssignedForm.project_id == project.id,
+        ProjectAssignedForm.form_id == form_id,
+    ).first()
+    if assignment is None:
+        raise HTTPException(status_code=404, detail="Assigned form not found")
+    form = db.get(Form, form_id)
+    if form is None:
+        raise HTTPException(status_code=404, detail="Assigned form not found")
+    if require_interview and form.interview_path is None:
+        raise HTTPException(status_code=409, detail="This form's interview is not available")
+    return form
+
+
+def form_document(project_id: str, form_id: str, db: Session) -> Document | None:
+    return db.query(Document).filter(
+        Document.project_id == project_id,
+        Document.form_id == form_id,
+    ).first()
+
+
+def has_saved_interview(document: Document) -> bool:
+    return document.docassemble_session is not None and document.interview_path is not None
+
+
+def document_interview(document: Document) -> tuple[str, str, str | None]:
+    if not has_saved_interview(document):
+        raise HTTPException(status_code=409, detail="Document interview session is missing")
+    return document.interview_path, document.docassemble_session, document.docassemble_secret
+
+
+def document_revision(document: Document) -> str:
+    if document.updated_at is None:
+        raise HTTPException(status_code=409, detail="Document interview session is missing")
+    return document.updated_at.isoformat()
+
+
+def next_document_revision(previous: datetime | None) -> datetime:
+    current = utcnow()
+    if previous is not None and current <= previous:
+        return previous + timedelta(microseconds=1)
+    return current
+
+
+def get_or_create_document(project: Project, form: Form, db: Session) -> Document:
+    document = form_document(project.id, form.id, db)
+    if document is not None:
+        return document
+
+    document = Document(project_id=project.id, form_id=form.id, title=form.name)
+    db.add(document)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        document = form_document(project.id, form.id, db)
+        if document is not None:
+            return document
+        raise HTTPException(status_code=500, detail="Could not create document interview")
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Could not create document interview") from exc
+    db.refresh(document)
+    return document
+
+
+def stale_interview(db: Session, document_id: int) -> None:
+    current = db.get(Document, document_id)
+    if current is not None and current.status == "exported":
+        raise HTTPException(status_code=409, detail="Document has already been exported")
+    raise HTTPException(status_code=409, detail="Document interview session is missing")
+
+
+def advance_document_revision(
+    db: Session,
+    document: Document,
+    changes: dict[str, Any],
+) -> datetime:
+    previous = document.updated_at
+    revised_at = next_document_revision(previous)
+    statement = (
+        update(Document)
+        .where(
+            Document.id == document.id,
+            Document.project_id == document.project_id,
+            Document.form_id == document.form_id,
+            Document.status != "exported",
+            Document.updated_at == previous,
+        )
+        .values(updated_at=revised_at, **changes)
+    )
+    try:
+        result = db.execute(statement)
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Could not save document progress") from exc
+    if result.rowcount != 1:
+        db.rollback()
+        stale_interview(db, document.id)
+    try:
+        db.commit()
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Could not save document progress") from exc
+    db.refresh(document)
+    return document.updated_at
+
+
+def clear_document_interview(db: Session, document: Document) -> None:
+    revised_at = next_document_revision(document.updated_at)
+    statement = (
+        update(Document)
+        .where(
+            Document.id == document.id,
+            Document.project_id == document.project_id,
+            Document.form_id == document.form_id,
+            Document.status != "exported",
+        )
+        .values(
+            docassemble_session=None,
+            docassemble_secret=None,
+            interview_path=None,
+            file_name=None,
+            file_path=None,
+            status="in_progress",
+            updated_at=revised_at,
+        )
+    )
+    try:
+        result = db.execute(statement)
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Could not reset document interview") from exc
+    if result.rowcount != 1:
+        db.rollback()
+        stale_interview(db, document.id)
+    try:
+        db.commit()
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Could not reset document interview") from exc
+    db.refresh(document)
+
+
+def token_document_interview(
+    value: str,
+    document: Document,
+    project: Project,
+    form_id: str,
+) -> tuple[InterviewToken, bool]:
+    token = read_interview_token(value)
+    if (
+        token is None
+        or token.document_id != document.id
+        or token.project_id != project.id
+        or token.form_id != form_id
+        or token.revision != document_revision(document)
+    ):
+        raise HTTPException(status_code=409, detail="Document interview session is missing")
+
+    saved_session = has_saved_interview(document)
+    if saved_session:
+        interview, session, secret = document_interview(document)
+        if (
+            token.interview_path != interview
+            or token.session != session
+            or token.secret != secret
+        ):
+            raise HTTPException(status_code=409, detail="Document interview session is missing")
+    elif (
+        document.docassemble_session is not None
+        or document.docassemble_secret is not None
+        or document.interview_path is not None
+    ):
+        raise HTTPException(status_code=409, detail="Document interview session is missing")
+    return token, saved_session
+
+
+def sanitized_filename_part(value: str, fallback: str) -> str:
+    sanitized = re.sub(r'[<>:"/\\|?*\x00-\x1f\x7f]', "_", value).strip().rstrip(". ")
+    return sanitized or fallback
+
+
+def download_filename(form: Form, project: Project) -> str:
+    form_name = sanitized_filename_part(form.name, "document")
+    project_name = sanitized_filename_part(project.name, "project")
+    generated_on = datetime.now(UTC).date().isoformat()
+    return f"{form_name} - {project_name} - {generated_on}.pdf"
+
+
+def docassemble_download_url(question: Any) -> str:
+    if not isinstance(question, Mapping) or not question.get("final"):
+        raise HTTPException(status_code=409, detail="Document is not ready for download")
+    download_url = question.get("downloadUrl")
+    if not isinstance(download_url, str):
+        raise HTTPException(status_code=502, detail="Unexpected response from Docassemble")
+    try:
+        requested_url = urlsplit(download_url)
+        configured_url = urlsplit(DOCASSEMBLE_URL)
+        requested_origin = (
+            requested_url.scheme.lower(),
+            requested_url.hostname,
+            (
+                requested_url.port
+                if requested_url.port is not None
+                else 443 if requested_url.scheme.lower() == "https" else 80
+            ),
+        )
+        configured_origin = (
+            configured_url.scheme.lower(),
+            configured_url.hostname,
+            (
+                configured_url.port
+                if configured_url.port is not None
+                else 443 if configured_url.scheme.lower() == "https" else 80
+            ),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=502, detail="Unexpected response from Docassemble") from exc
+    if (
+        not requested_url.scheme
+        or not requested_url.netloc
+        or requested_url.username is not None
+        or requested_url.password is not None
+        or requested_origin != configured_origin
+    ):
+        raise HTTPException(status_code=502, detail="Unexpected response from Docassemble")
+    return download_url
+
+
+def checkbox_variables(
+    question: Any,
+    variables: dict[str, Any],
+) -> dict[str, Any]:
+    if not isinstance(question, Mapping):
+        raise HTTPException(status_code=502, detail="Unexpected response from Docassemble")
+    posted_variables = dict(variables)
+    fields = question.get("fields")
+    if not isinstance(fields, list):
+        return posted_variables
+    for field in fields:
+        if (
+            not isinstance(field, Mapping)
+            or str(field.get("datatype", "")).lower() != "checkboxes"
+        ):
+            continue
+        variable = field.get("variable_name")
+        selection = variables.get(variable) if isinstance(variable, str) else None
+        if not isinstance(selection, Mapping):
+            continue
+        choices = field.get("choices")
+        if not isinstance(choices, list):
+            continue
+        elements = {}
+        for choice in choices:
+            if isinstance(choice, Mapping) and choice.get("variable_name"):
+                elements[choice["label"]] = bool(selection.get(choice["label"]))
+        posted_variables[variable] = {
+            "_class": "docassemble.base.util.DADict",
+            "instanceName": variable,
+            "elements": elements,
+            "gathered": True,
+            "auto_gather": True,
+            "ask_number": False,
+            "ask_object_type": False,
+            "complete_attribute": None,
+            "minimum_number": None,
+            "object_type": None,
+            "object_type_parameters": {},
+            "revisit": True,
+        }
+    return posted_variables
+
+
+def interview_values(question: Any, session_values: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(question, Mapping):
+        raise HTTPException(status_code=502, detail="Unexpected response from Docassemble")
+    draft = session_values.get(INTERVIEW_DRAFT_VARIABLE)
+    question_name = question.get("questionName")
+    draft_values: Mapping[str, Any] = {}
+    if (
+        isinstance(draft, Mapping)
+        and draft.get("question_name") == question_name
+        and isinstance(draft.get("variables"), Mapping)
+    ):
+        draft_values = draft["variables"]
+
+    values: dict[str, Any] = {}
+    fields = question.get("fields")
+    if not isinstance(fields, list):
+        return values
+    for field in fields:
+        if not isinstance(field, Mapping):
+            continue
+        variable = field.get("variable_name")
+        if not isinstance(variable, str):
+            continue
+        if variable in draft_values:
+            value = draft_values[variable]
+        elif variable in session_values:
+            value = session_values[variable]
+        else:
+            continue
+        if str(field.get("datatype", "")).lower() == "checkboxes" and isinstance(value, Mapping):
+            if value.get("_class") == "docassemble.base.util.DADict":
+                value = value["elements"]
+            choices = field.get("choices")
+            if isinstance(choices, list):
+                selected_values = {}
+                for choice in choices:
+                    if not isinstance(choice, Mapping):
+                        continue
+                    label = choice.get("label")
+                    if isinstance(label, str) and value.get(label):
+                        selected_values[label] = True
+                values[variable] = selected_values
+                continue
+        if (
+            str(field.get("datatype", "")).lower() == "date"
+            and isinstance(value, str)
+            and len(value) >= 10
+            and value[4:5] == "-"
+            and value[7:8] == "-"
+        ):
+            value = value[:10]
+        values[variable] = value
+    return values
+
+
+def interview_question_name(question: Any) -> str | None:
+    if not isinstance(question, Mapping):
+        raise HTTPException(status_code=502, detail="Unexpected response from Docassemble")
+    question_name = question.get("questionName")
+    return question_name if isinstance(question_name, str) else None
+
+
+def interview_response(
+    document: Document,
+    interview: str,
+    session: str,
+    secret: str | None,
+    saved_session: bool,
+) -> dict[str, Any]:
+    question = current_question(interview, session, secret)
+    values = interview_values(question, current_variables(interview, session, secret))
+    return {
+        "document_id": document.id,
+        "question": question,
+        "updated_at": document.updated_at,
+        "values": values,
+        "interview_token": token_for_interview(
+            document.id,
+            document.project_id,
+            document.form_id,
+            document_revision(document),
+            interview,
+            session,
+            secret,
+        ),
+        "saved_session": saved_session,
+    }
+
+
+@router.post("/{form_id}/interview")
+def open_interview(
+    form_id: str,
+    project: Project = Depends(get_project),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    form = assigned_form(form_id, project, db, require_interview=False)
+    document = form_document(project.id, form_id, db)
+    if document is None:
+        if form.interview_path is None:
+            raise HTTPException(status_code=409, detail="This form's interview is not available")
+        document = get_or_create_document(project, form, db)
+    if document.status == "exported":
+        raise HTTPException(status_code=409, detail="Document has already been exported")
+
+    if has_saved_interview(document):
+        interview, session, secret = document_interview(document)
+        return interview_response(document, interview, session, secret, True)
+    if form.interview_path is None:
+        raise HTTPException(status_code=409, detail="This form's interview is not available")
+    session_data = start_session(form.interview_path)
+    return interview_response(
+        document,
+        form.interview_path,
+        session_data.session,
+        session_data.secret,
+        False,
+    )
+
+
+@router.put("/{form_id}/interview")
+def save_interview(
+    form_id: str,
+    body: InterviewSave,
+    project: Project = Depends(get_project),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    assigned_form(form_id, project, db, require_interview=False)
+    document = form_document(project.id, form_id, db)
+    if document is None:
+        raise HTTPException(status_code=409, detail="Document interview session is missing")
+    if document.status == "exported":
+        raise HTTPException(status_code=409, detail="Document has already been exported")
+
+    token, _ = token_document_interview(body.interview_token, document, project, form_id)
+    question = current_question(token.interview_path, token.session, token.secret)
+    draft = {
+        "question_name": interview_question_name(question),
+        "variables": body.variables,
+    }
+    post_session(
+        token.interview_path,
+        token.session,
+        token.secret,
+        {INTERVIEW_DRAFT_VARIABLE: draft},
+        evaluate_question=False,
+        response_json=False,
+    )
+    updated_at = advance_document_revision(
+        db,
+        document,
+        {
+            "docassemble_session": token.session,
+            "docassemble_secret": token.secret,
+            "interview_path": token.interview_path,
+        },
+    )
+    return {
+        "updated_at": updated_at,
+        "interview_token": token_for_interview(
+            document.id,
+            document.project_id,
+            document.form_id,
+            document_revision(document),
+            token.interview_path,
+            token.session,
+            token.secret,
+        ),
+        "saved_session": True,
+    }
+
+
+@router.post("/{form_id}/interview/download")
+def download_interview(
+    form_id: str,
+    body: InterviewDownload,
+    project: Project = Depends(get_project),
+    db: Session = Depends(get_db),
+) -> Response:
+    form = assigned_form(form_id, project, db, require_interview=False)
+    document = form_document(project.id, form_id, db)
+    if document is None:
+        raise HTTPException(status_code=409, detail="Document interview session is missing")
+    if document.status == "exported":
+        raise HTTPException(status_code=409, detail="Document has already been exported")
+
+    token, _ = token_document_interview(body.interview_token, document, project, form_id)
+    question = current_question(token.interview_path, token.session, token.secret)
+    download_url = docassemble_download_url(question)
+    try:
+        download_response = requests.get(
+            download_url,
+            headers=DOCASSEMBLE_HEADERS,
+            timeout=30,
+            allow_redirects=False,
+        )
+        download_response.raise_for_status()
+    except requests.RequestException as exc:
+        raise HTTPException(status_code=502, detail="Could not reach Docassemble") from exc
+    if not 200 <= download_response.status_code < 300:
+        raise HTTPException(status_code=502, detail="Unexpected response from Docassemble")
+
+    filename = download_filename(form, project)
+    return Response(
+        content=download_response.content,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"},
+    )
+
+
+@router.post("/{form_id}/interview/answer")
+def answer_interview(
+    form_id: str,
+    body: InterviewAnswer,
+    project: Project = Depends(get_project),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    assigned_form(form_id, project, db, require_interview=False)
+    document = form_document(project.id, form_id, db)
+    if document is None:
+        raise HTTPException(status_code=409, detail="Document interview session is missing")
+    if document.status == "exported":
+        raise HTTPException(status_code=409, detail="Document has already been exported")
+
+    token, saved_session = token_document_interview(
+        body.interview_token,
+        document,
+        project,
+        form_id,
+    )
+    current_question_response = current_question(
+        token.interview_path,
+        token.session,
+        token.secret,
+    )
+    question = post_session(
+        token.interview_path,
+        token.session,
+        token.secret,
+        {
+            **checkbox_variables(current_question_response, body.variables),
+            INTERVIEW_DRAFT_VARIABLE: None,
+        },
+        question_name=body.questionName,
+        event_list=body.eventList,
+    )
+    values = interview_values(
+        question,
+        current_variables(token.interview_path, token.session, token.secret),
+    )
+    if saved_session:
+        advance_document_revision(db, document, {})
+    return {
+        "question": question,
+        "updated_at": document.updated_at,
+        "values": values,
+        "interview_token": token_for_interview(
+            document.id,
+            document.project_id,
+            document.form_id,
+            document_revision(document),
+            token.interview_path,
+            token.session,
+            token.secret,
+        ),
+        "saved_session": saved_session,
+    }
+
+
+@router.delete("/{form_id}/interview")
+def reset_interview(
+    form_id: str,
+    project: Project = Depends(get_project),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    form = assigned_form(form_id, project, db, require_interview=False)
+    document = form_document(project.id, form_id, db)
+    if document is None:
+        if form.interview_path is None:
+            raise HTTPException(status_code=409, detail="This form's interview is not available")
+        document = get_or_create_document(project, form, db)
+    if document.status == "exported":
+        raise HTTPException(status_code=409, detail="Document has already been exported")
+    if form.interview_path is None:
+        raise HTTPException(status_code=409, detail="This form's interview is not available")
+
+    clear_document_interview(db, document)
+    session_data = start_session(form.interview_path)
+    return interview_response(
+        document,
+        form.interview_path,
+        session_data.session,
+        session_data.secret,
+        False,
+    )
