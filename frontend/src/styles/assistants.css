@@ -1,0 +1,87 @@
+.autodoc-assistants {
+  margin-bottom: 2rem;
+}
+
+.autodoc-assistant-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.autodoc-assistant-heading h2 {
+  margin: 0;
+}
+
+.autodoc-account-credentials {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: #fff;
+  border: 1px solid var(--color-gray-20, #dfe3e6);
+  overflow-wrap: anywhere;
+}
+
+.autodoc-assistant-table {
+  width: 100%;
+  min-width: 40rem;
+  table-layout: fixed;
+  border-collapse: collapse;
+  background: #fff;
+  color: var(--color-gray-90, #212325);
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.autodoc-assistant-table th,
+.autodoc-assistant-table td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--color-gray-20, #dfe3e6);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.autodoc-assistant-table thead {
+  background: var(--color-gray-90, #212325);
+  color: #fff;
+}
+
+.autodoc-assistant-table tbody th {
+  font-weight: 400;
+}
+
+.autodoc-assistant-table th:last-child {
+  width: 17rem;
+  box-sizing: border-box;
+}
+
+.autodoc-assistant-table .bux-button {
+  width: 6rem;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+
+.autodoc-assistant-table th:not(:first-child),
+.autodoc-assistant-table td:not(:first-child) {
+  text-align: right;
+}
+
+.autodoc-assistant-table thead th:last-child {
+  text-align: left;
+}
+
+.autodoc-assistant-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: .5rem;
+}
+
+.autodoc-assistant-actions .bux-button:last-child {
+  width: 9rem;
+}
+
+.autodoc-assistant-table-scroll {
+  overflow-x: auto;
+}
+

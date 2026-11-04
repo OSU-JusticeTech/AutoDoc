@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_current_user, get_project
 from app.db import get_db
-from app.routers.users import Email, Name, UserOut
+from app.routers.users import Name, UserOut
 from models import Form, Project, ProjectAssignedForm, ProjectProfileAnswer, User, UserProfileQuestion
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
@@ -17,7 +17,7 @@ class ProjectCreate(BaseModel):
 
 
 class MemberInvite(BaseModel):
-    email: Email
+    username: Name
 
 
 class ProjectOut(BaseModel):
@@ -65,20 +65,15 @@ def read_project(project: Project = Depends(get_project)) -> Project:
     return project
 
 
-# ponytail: an invite adds the student straight away. Add a pending/accept step
-# (and an email) here if students should be able to decline.
 @router.post("/{project_id}/members", response_model=ProjectOut)
 def invite_member(
     body: MemberInvite,
     project: Project = Depends(get_project),
-    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Project:
-    if not (user.is_admin or user.id == project.owner_id):
-        raise HTTPException(status_code=403, detail="Only the project owner can invite students")
-    invited = db.query(User).filter(User.email == body.email).first()
+    invited = db.query(User).filter(User.username == body.username).first()
     if invited is None:
-        raise HTTPException(status_code=404, detail="No account with that email")
+        raise HTTPException(status_code=404, detail="No account with that username")
     if invited not in project.members:
         project.members.append(invited)
         db.commit()

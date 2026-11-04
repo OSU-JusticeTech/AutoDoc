@@ -6,3 +6,5 @@ SQLAlchemy==2.0.53
 pytest
 httpx
 cryptography
+pyjwt
+bcrypt

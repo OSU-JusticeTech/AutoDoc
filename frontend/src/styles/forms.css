@@ -1,0 +1,233 @@
+.autodoc-form-card .bux-h1,
+.autodoc-final-card .bux-h1 {
+  color: var(--color-gray-90, #212325);
+}
+
+.autodoc-version-label,
+.autodoc-form-status {
+  color: var(--color-gray-70, #53565a);
+  font-size: 0.95rem;
+}
+
+.autodoc-form,
+.autodoc-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-sp-24, 1.5rem);
+}
+
+.autodoc-form-panel {
+  background: #fff;
+  border: 1px solid var(--color-gray-20, #dfe3e6);
+  border-top: 4px solid var(--color-scarlet-60, #ba0c2f);
+  color: var(--color-gray-90, #212325);
+  padding: var(--spacing-sp-32, 2rem);
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+}
+
+.autodoc-panel-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-sp-24, 1.5rem);
+}
+
+.autodoc-form-panel .bux-h2 {
+  color: var(--color-gray-80, #2d3339);
+}
+
+.autodoc-form-panel .bux-form-element__control,
+.autodoc-form-panel .bux-text-field__input,
+.autodoc-form-panel .bux-text-area__text-area,
+.autodoc-form-panel select {
+  background: #fff;
+  border-color: var(--color-gray-40, #8d969e);
+  color: var(--color-gray-90, #212325);
+}
+
+.autodoc-form-panel input[type="date"] {
+  color-scheme: light;
+}
+
+.autodoc-form-actions {
+  margin-top: var(--spacing-sp-24, 1.5rem);
+}
+
+.autodoc-section-heading {
+  border-bottom: 1px solid var(--color-gray-20, #dfe3e6);
+  margin-top: var(--spacing-sp-24, 1.5rem);
+  padding-bottom: var(--spacing-sp-8, 0.5rem);
+}
+
+.autodoc-raw-question {
+  background: var(--color-gray-10, #f7f7f7);
+  border: 1px solid var(--color-gray-20, #dfe3e6);
+  max-height: 24rem;
+  overflow: auto;
+  padding: var(--spacing-sp-16, 1rem);
+  text-align: left;
+}
+
+.autodoc-questionnaire-save-state {
+  color: var(--color-gray-70, #53565a);
+  margin: 0;
+}
+
+.autodoc-form-save {
+  display: grid;
+  gap: var(--spacing-sp-8, 0.5rem);
+  font-size: 0.875rem;
+}
+
+.autodoc-form-save-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sp-8, 0.5rem);
+}
+
+.autodoc-form-save-actions .autodoc-form-save-secondary,
+.bux-button.autodoc-autofill-button {
+  background: #fff;
+  border-color: var(--color-gray-40, #8d969e);
+  color: var(--color-gray-90, #212325);
+}
+
+.autodoc-form-save-actions .autodoc-form-reset {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-gray-70, #53565a);
+}
+
+.autodoc-form-save-actions .autodoc-form-save-secondary:hover:not(:disabled),
+.bux-button.autodoc-autofill-button:hover:not(:disabled) {
+  background: var(--color-gray-20, #dfe3e6);
+}
+
+.autodoc-form-save-actions .autodoc-form-save-secondary:hover:not(:disabled) {
+  color: var(--color-gray-90, #212325);
+}
+
+.autodoc-form-save-actions .bux-button:disabled,
+.bux-button.autodoc-autofill-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.autodoc-form-save-actions .bux-button:focus-visible,
+.bux-button.autodoc-autofill-button:focus-visible {
+  outline: 2px solid var(--color-scarlet-60, #ba0c2f);
+  outline-offset: 3px;
+}
+
+.autodoc-questionnaire-tabs {
+  border-bottom: 1px solid var(--color-gray-30, #c8cdd0);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sp-4, 0.25rem);
+  margin: var(--spacing-sp-24, 1.5rem) 0 0;
+}
+
+.autodoc-questionnaire-tab {
+  background: var(--color-gray-10, #f7f7f7);
+  border: 1px solid var(--color-gray-30, #c8cdd0);
+  border-bottom: 0;
+  color: var(--color-gray-80, #2d3339);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  min-height: 2.75rem;
+  padding: var(--spacing-sp-8, 0.5rem) var(--spacing-sp-16, 1rem);
+}
+
+.autodoc-questionnaire-tab[aria-selected="true"] {
+  background: var(--color-scarlet-60, #ba0c2f);
+  border-color: var(--color-scarlet-60, #ba0c2f);
+  color: #fff;
+}
+
+.autodoc-questionnaire-tab:focus-visible {
+  outline: 3px solid var(--color-scarlet-60, #ba0c2f);
+  outline-offset: 2px;
+}
+
+.autodoc-questionnaire-tab:disabled {
+  cursor: not-allowed;
+}
+
+.autodoc-questionnaire-tab-panel {
+  padding-top: var(--spacing-sp-16, 1rem);
+}
+
+.autodoc-questionnaire .bux-form-element,
+.autodoc-questionnaire label,
+.autodoc-questionnaire .autodoc-question-help {
+  display: block;
+}
+
+.autodoc-question-help {
+  color: var(--color-gray-70, #53565a);
+  margin: var(--spacing-sp-4, 0.25rem) 0 var(--spacing-sp-8, 0.5rem);
+}
+
+.autodoc-field-label {
+  align-items: center;
+  display: flex;
+  gap: var(--spacing-sp-8, 0.5rem);
+  flex-wrap: wrap;
+  margin-bottom: var(--spacing-sp-8, 0.5rem);
+  width: 100%;
+}
+
+.autodoc-form-panel .bux-required {
+  color: var(--color-gray-70, #53565a);
+}
+
+.autodoc-checkbox-group {
+  display: block;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  color-scheme: light;
+  accent-color: var(--color-scarlet-60, #ba0c2f);
+}
+
+.autodoc-checkbox-option {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-sp-8, 0.5rem);
+  margin-bottom: var(--spacing-sp-8, 0.5rem);
+}
+
+.autodoc-field-label label {
+  margin: 0;
+}
+
+.bux-button.autodoc-autofill-button {
+  flex: none;
+  margin-left: auto;
+}
+
+.autodoc-clear-answer {
+  background: transparent;
+  border: 0;
+  color: var(--color-scarlet-60, #ba0c2f);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-decoration: underline;
+}
+
+@media (max-width: 700px) {
+  .autodoc-questionnaire-tabs {
+    flex-wrap: nowrap;
+    margin-right: calc(var(--spacing-sp-16, 1rem) * -1);
+    overflow-x: auto;
+    padding-right: var(--spacing-sp-16, 1rem);
+  }
+
+  .autodoc-questionnaire-tab {
+    flex: 0 0 auto;
+  }
+}

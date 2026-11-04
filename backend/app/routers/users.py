@@ -2,27 +2,37 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, StringConstraints, AfterValidator
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth import DEVELOPMENT_USER_EMAIL, get_current_user
+from app.auth import DEVELOPMENT_USER_EMAIL, get_current_user, get_token_user
 from app.db import get_db
 from models import User
 
 router = APIRouter(prefix="/api/users", tags=["users"])
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
-# Lowercased so sign-in and project invites match regardless of how it was typed.
 Email = Annotated[
     str,
     StringConstraints(strip_whitespace=True, to_lower=True, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"),
 ]
 
 
-class UserCreate(BaseModel):
-    name: Name
-    email: Email
+def check_password_bytes(value: str) -> str:
+    # bcrypt only reads 72 bytes, and non-ASCII characters take more than one.
+    if len(value.encode()) > 72:
+        raise ValueError("Password is too long")
+    return value
+
+
+Password = Annotated[
+    str,
+    StringConstraints(min_length=12, max_length=72),
+    AfterValidator(check_password_bytes),
+]
+
+
 
 
 class UserUpdate(BaseModel):
@@ -38,6 +48,7 @@ class UserOut(BaseModel):
     username: str | None
     email: str | None
     is_admin: bool
+    must_reset_password: bool
     created_at: datetime | None
 
 
@@ -50,14 +61,10 @@ def save_user(db: Session, user: User) -> User:
     return user
 
 
-@router.post("", response_model=UserOut, status_code=201)
-def create_user(body: UserCreate, db: Session = Depends(get_db)) -> User:
-    user = User(name=body.name, email=body.email)
-    return save_user(db, user)
 
 
 @router.get("/me", response_model=UserOut)
-def get_me(user: User = Depends(get_current_user)) -> User:
+def get_me(user: User = Depends(get_token_user)) -> User:
     return user
 
 

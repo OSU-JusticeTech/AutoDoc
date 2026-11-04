@@ -1,26 +1,74 @@
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import SiteHeader from './components/layout/SiteHeader'
 import ProjectListPage from './pages/ProjectListPage'
 import ProjectPage from './pages/ProjectPage'
 import ProjectQuestionnairePage from './pages/ProjectQuestionnairePage'
 import ProjectFormPage from './pages/ProjectFormPage'
 import NotFoundPage from './pages/NotFoundPage'
+import AuthProvider from './components/auth/AuthProvider'
+import useAuth from './hooks/useAuth'
+import LoginPage from './pages/LoginPage'
+import ChangePasswordPage from './pages/ChangePasswordPage'
 
-function App() {
+function AccountLoading() {
+  const [showMessage, setShowMessage] = useState(false)
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setShowMessage(true), 300)
+    return () => window.clearTimeout(timeout)
+  }, [])
+  return <main id="main-content" className="autodoc-main bux-container" aria-busy="true">{showMessage && <p role="status">Loading your account...</p>}</main>
+}
+
+function AppContent() {
   const location = useLocation()
+  const { user, isLoading, error, retry, signOut } = useAuth()
+
+  if (isLoading) {
+    return <AccountLoading />
+  }
+  if (error) {
+    return (
+      <main id="main-content" className="autodoc-main bux-container">
+        <div className="bux-alert bux-alert--error" role="alert">{error}</div>
+        <div className="autodoc-auth-actions">
+          <button className="bux-button" onClick={retry}>Try again</button>
+          <button className="bux-button" onClick={() => signOut()}>Back to sign in</button>
+        </div>
+      </main>
+    )
+  }
+  if (!user && location.pathname !== '/login') {
+    return <Navigate to="/login" replace />
+  }
+  if (user?.must_reset_password && location.pathname !== '/change-password') {
+    return <Navigate to="/change-password" replace />
+  }
+  if (user && !user.must_reset_password && ['/login', '/change-password'].includes(location.pathname)) {
+    return <Navigate to="/" replace />
+  }
 
   return (
-    <div className="autodoc-app">
-      <SiteHeader />
-      {/* New routes get fresh page state, especially when switching projects. */}
-      <Routes key={location.pathname}>
-        <Route path="/" element={<ProjectListPage />} />
-        <Route path="/projects/:projectId" element={<ProjectPage />} />
-        <Route path="/projects/:projectId/questionnaire" element={<ProjectQuestionnairePage />} />
-        <Route path="/projects/:projectId/forms/:formId" element={<ProjectFormPage />} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
-    </div>
+    <Routes key={location.pathname}>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/change-password" element={<ChangePasswordPage />} />
+      <Route path="/" element={<ProjectListPage />} />
+      <Route path="/projects/:projectId" element={<ProjectPage />} />
+      <Route path="/projects/:projectId/questionnaire" element={<ProjectQuestionnairePage />} />
+      <Route path="/projects/:projectId/forms/:formId" element={<ProjectFormPage />} />
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  )
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <div className="autodoc-app">
+        <SiteHeader />
+        <AppContent />
+      </div>
+    </AuthProvider>
   )
 }
 

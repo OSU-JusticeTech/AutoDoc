@@ -15,6 +15,7 @@ DOCASSEMBLE_URL = os.environ.get("DOCASSEMBLE_URL", "http://localhost:8080")
 DOCASSEMBLE_API_KEY = os.environ.get("DOCASSEMBLE_API_KEY", "")
 INTERVIEW_TOKEN_KEY = os.environ.get("INTERVIEW_TOKEN_KEY", "")
 
+
 def is_enabled(value: str) -> bool:
     return value.strip().lower() in ("1", "true")
 
@@ -41,6 +42,8 @@ def get_stage_users() -> list[dict[str, str]]:
             raise RuntimeError("Each stage user name must be nonempty")
         if not isinstance(password, str) or not password:
             raise RuntimeError("Each stage user password must be nonempty")
+        if len(password.encode()) > 72:
+            raise RuntimeError("Each stage user password must be at most 72 UTF-8 bytes")
         username = username.strip()
         if username in usernames:
             raise RuntimeError("Stage usernames must be unique")
@@ -52,6 +55,9 @@ def get_stage_users() -> list[dict[str, str]]:
 AUTODOC_ADMIN_USERNAME = os.environ.get("AUTODOC_ADMIN_USERNAME", "").strip()
 AUTODOC_ADMIN_NAME = os.environ.get("AUTODOC_ADMIN_NAME", "").strip()
 AUTODOC_ADMIN_PASSWORD = os.environ.get("AUTODOC_ADMIN_PASSWORD", "")
+
+if len(AUTODOC_ADMIN_PASSWORD.encode()) > 72:
+    raise RuntimeError("AUTODOC_ADMIN_PASSWORD must be at most 72 UTF-8 bytes")
 AUTODOC_RELEASE_MODE = os.environ.get("AUTODOC_RELEASE_MODE", "").strip()
 AUTODOC_DEV_MODE = is_enabled(os.environ.get("AUTODOC_DEV_MODE", ""))
 
@@ -70,3 +76,9 @@ if AUTODOC_RELEASE_STAGE:
         raise RuntimeError("Stage usernames cannot match AUTODOC_ADMIN_USERNAME")
 else:
     AUTODOC_STAGE_USERS = []
+
+JWT_SECRET = os.environ.get("JWT_SECRET", "")
+JWT_EXPIRE_MINUTES = int(os.environ.get("JWT_EXPIRE_MINUTES", "30"))
+# Release modes need a real signing key; local runs without one just can't sign in.
+if AUTODOC_RELEASE_MODE and len(JWT_SECRET) < 32:
+    raise RuntimeError("JWT_SECRET must be set to at least 32 characters")

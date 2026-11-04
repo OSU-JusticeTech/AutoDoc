@@ -3,8 +3,11 @@ import { useNavigate } from "react-router-dom";
 import api from "../api";
 import CreateProjectForm from "../components/projects/CreateProjectForm";
 import ProjectCard from "../components/projects/ProjectCard";
+import AssistantsSection from "../components/projects/AssistantsSection";
+import useAuth from "../hooks/useAuth";
 
 function ProjectListPage() {
+  const { user } = useAuth();
   const [projects, setProjects] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -55,8 +58,10 @@ function ProjectListPage() {
     navigate(`/projects/${project.id}`);
   }
 
+
   return (
     <main id="main-content" className="autodoc-main bux-container">
+      {user.is_admin && <AssistantsSection />}
       <h1 className="bux-h1">Service recipient projects</h1>
       <div className="autodoc-project-layout">
         <section aria-labelledby="project-list-heading">

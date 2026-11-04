@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import api from "../api";
 import AssignedFormCard from "../components/projects/AssignedFormCard";
+import ProjectAccess from "../components/projects/ProjectAccess";
 
 function ProjectPage() {
   const { projectId } = useParams();
@@ -85,6 +86,7 @@ function ProjectPage() {
               </ul>
             )}
           </section>
+          <ProjectAccess project={project} onUpdated={setProject} />
         </>
       )}
     </main>
