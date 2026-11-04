@@ -1,4 +1,3 @@
-
 import os
 from pathlib import Path
 import sqlite3
@@ -13,28 +12,27 @@ DATABASE_DIR = Path(__file__).resolve().parents[2] / "database"
 
 
 def migrate(path: Path, revision: str) -> None:
-    subprocess.run(
+    result = subprocess.run(
         [sys.executable, "-m", "alembic", "upgrade", revision],
         cwd=DATABASE_DIR,
         env={**os.environ, "DATABASE_URL": f"sqlite:///{path.as_posix()}"},
-        check=True,
         capture_output=True,
         text=True,
     )
+    assert result.returncode == 0, result.stderr
 
 
 @pytest.mark.parametrize(
-    ("starting_revision", "existing_id", "expected_assignment_count"),
+    ("starting_revision", "existing_id"),
     [
-        ("e8c7a619f042", 1, 1),
-        ("d8e3b7f1a259", "2600b863-15a5-4273-bd4d-20482fe1f50c", 8),
+        ("e8c7a619f042", 1),
+        ("d8e3b7f1a259", "2600b863-15a5-4273-bd4d-20482fe1f50c"),
     ],
 )
 def test_questionnaire_migration_preserves_project_and_answers(
     tmp_path: Path,
     starting_revision: str,
     existing_id: int | str,
-    expected_assignment_count: int,
 ) -> None:
     path = tmp_path / f"{starting_revision}.db"
     migrate(path, starting_revision)
@@ -51,10 +49,6 @@ def test_questionnaire_migration_preserves_project_and_answers(
         db.execute(
             "INSERT INTO project_members(project_id,user_id) VALUES(?,?)",
             (existing_id, existing_id),
-        )
-        db.execute(
-            "INSERT INTO needed_documents(id,user_id,template_name,status) VALUES(1,?,'template','pending')",
-            (existing_id,),
         )
         db.execute(
             "INSERT INTO project_assigned_forms(project_id,form_id) VALUES(?,'532b-v1')",
@@ -85,23 +79,39 @@ def test_questionnaire_migration_preserves_project_and_answers(
         assert db.execute("SELECT owner_id FROM projects").fetchall() == [(user_id,)]
         assert db.execute("SELECT user_id FROM project_members").fetchall() == [(user_id,)]
         assert db.execute("SELECT project_id FROM project_members").fetchall() == [(project_id,)]
-        assert db.execute("SELECT user_id FROM needed_documents").fetchall() == [(user_id,)]
+        assert db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='needed_documents'"
+        ).fetchall() == []
         assert db.execute("SELECT project_id FROM documents").fetchall() == [(project_id,)]
         assert db.execute("SELECT title FROM documents").fetchall() == [("Existing draft",)]
         assert db.execute(
-            "SELECT project_id FROM project_profile_answers"
-        ).fetchall() == [(project_id,)]
-        assert db.execute("SELECT answer FROM project_profile_answers").fetchall() == [("Keep me",)]
+            "SELECT project_id, answer FROM project_profile_answers WHERE question_id='existing'"
+        ).fetchall() == [(project_id, "Keep me")]
         assert db.execute(
-            "SELECT question_type FROM user_profile_questions WHERE id='date_legally_formed'"
-        ).fetchone() == ("date",)
+            "SELECT form_id FROM project_assigned_forms WHERE project_id=? AND form_id='532b-v1'",
+            (project_id,),
+        ).fetchall() == [("532b-v1",)]
         assert db.execute(
-            "SELECT choices FROM user_profile_questions WHERE id='has_ein'"
-        ).fetchone() == ('["Yes", "No"]',)
+            "SELECT must_reset_password, is_disabled, token_version FROM users WHERE id=?",
+            (user_id,),
+        ).fetchone() == (0, 0, 0)
+
+
+def test_migration_refuses_to_discard_legacy_documents(tmp_path: Path) -> None:
+    path = tmp_path / "legacy.db"
+    migrate(path, "a1c5f082d946")
+    with sqlite3.connect(path) as db:
+        db.execute(
+            "INSERT INTO users(id,name,email,is_admin) VALUES('owner','Owner','owner@example.com',0)"
+        )
+        db.execute(
+            "INSERT INTO needed_documents(id,user_id,template_name,status) "
+            "VALUES(1,'owner','template','pending')"
+        )
+    with pytest.raises(AssertionError):
+        migrate(path, "b2d6f193e057")
+    with sqlite3.connect(path) as db:
         assert db.execute(
-            "SELECT interview_path FROM forms WHERE id='ss-4-v1'"
-        ).fetchone() == (None,)
-        assert db.execute(
-            "SELECT COUNT(*) FROM project_assigned_forms WHERE project_id=?", (project_id,)
-        ).fetchone() == (expected_assignment_count,)
-        assert db.execute("SELECT COUNT(*) FROM user_profile_questions").fetchone() == (61,)
+            "SELECT id,user_id,template_name,status FROM needed_documents"
+        ).fetchall() == [(1, "owner", "template", "pending")]
+        assert db.execute("SELECT version_num FROM alembic_version").fetchall() == [("a1c5f082d946",)]

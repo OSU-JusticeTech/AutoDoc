@@ -76,6 +76,7 @@ def reset_password(user_id: str, db: Session = Depends(get_db)) -> TemporaryCred
     password = new_temporary_password()
     user.password_hash = hash_password(password)
     user.must_reset_password = True
+    user.token_version += 1
     db.commit()
     return TemporaryCredentials(id=user.id, username=user.username, temporary_password=password)
 
@@ -114,6 +115,8 @@ def set_disabled(
         raise HTTPException(status_code=404, detail="User not found")
     if user.id == admin.id:
         raise HTTPException(status_code=409, detail="You cannot disable your own account")
-    user.is_disabled = body.is_disabled
-    db.commit()
+    if user.is_disabled != body.is_disabled:
+        user.is_disabled = body.is_disabled
+        user.token_version += 1
+        db.commit()
     return admin_user_out(user, db)

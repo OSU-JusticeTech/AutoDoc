@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.config import AUTODOC_DEV_MODE, JWT_EXPIRE_MINUTES, JWT_SECRET
 from app.db import get_db
-from models import Project, User, project_members
+from models import Project, User
 
 DEVELOPMENT_USER_EMAIL = "development@autodoc.invalid"
 
@@ -30,15 +30,23 @@ def get_development_user(db: Session) -> User:
     return user
 
 
+def password_bytes(password: str) -> bytes:
+    encoded = password.encode()
+    if len(encoded) > 72:
+        raise ValueError("Password must be at most 72 UTF-8 bytes")
+    return encoded
+
+
 def hash_password(password: str) -> str:
-    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+    return bcrypt.hashpw(password_bytes(password), bcrypt.gensalt()).decode()
 
 
 def verify_password(password: str, password_hash: str | None) -> bool:
     if not password_hash:
         return False
     try:
-        return bcrypt.checkpw(password.encode(), password_hash.encode())
+        encoded = password_bytes(password)
+        return bcrypt.checkpw(encoded, password_hash.encode())
     except ValueError:
         return False
 
@@ -51,17 +59,13 @@ def new_temporary_password() -> str:
     return secrets.token_urlsafe(12)
 
 
-def create_token(user: User, db: Session) -> str:
+def create_token(user: User) -> str:
     if not JWT_SECRET:
         raise HTTPException(status_code=503, detail="Sign-in is not configured")
-    project_ids = [
-        row[0]
-        for row in db.query(project_members.c.project_id).filter(project_members.c.user_id == user.id)
-    ]
     now = datetime.now(UTC)
     claims = {
         "sub": user.id,
-        "projects": project_ids,
+        "ver": user.token_version,
         "iat": now,
         "exp": now + timedelta(minutes=JWT_EXPIRE_MINUTES),
     }
@@ -81,10 +85,11 @@ def get_token_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
     db: Session = Depends(get_db),
 ) -> User:
-    """The signed-in user, even while a password reset is pending."""
-    user_id = read_claims(credentials).get("sub")
+    claims = read_claims(credentials)
+    user_id = claims.get("sub")
+    version = claims.get("ver")
     user = db.get(User, user_id) if user_id else None
-    if user is None or user.is_disabled:
+    if user is None or user.is_disabled or type(version) is not int or version != user.token_version:
         raise HTTPException(status_code=401, detail="Not signed in")
     return user
 
@@ -112,16 +117,12 @@ def get_admin(user: User = Depends(get_token_user)) -> User:
 def get_project(
     project_id: str,
     user: User = Depends(get_current_user),
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
     db: Session = Depends(get_db),
 ) -> Project:
     project = db.get(Project, project_id)
     # 404 rather than 403 so non-members can't tell the project exists.
     if project is None:
         raise HTTPException(status_code=404, detail="Project not found")
-    if not user.is_admin:
-        if credentials is not None and project_id not in read_claims(credentials).get("projects", []):
-            raise HTTPException(status_code=404, detail="Project not found")
-        if user not in project.members:
-            raise HTTPException(status_code=404, detail="Project not found")
+    if not user.is_admin and user not in project.members:
+        raise HTTPException(status_code=404, detail="Project not found")
     return project

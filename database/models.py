@@ -55,6 +55,7 @@ class User(Base):
     is_admin = Column(Boolean, nullable=False, default=False, server_default=false())
     must_reset_password = Column(Boolean, nullable=False, default=False, server_default=false())
     is_disabled = Column(Boolean, nullable=False, default=False, server_default=false())
+    token_version = Column(Integer, nullable=False, default=0, server_default="0")
     created_at = Column(DateTime, default=utcnow)
 
 

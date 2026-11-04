@@ -42,6 +42,8 @@ def get_stage_users() -> list[dict[str, str]]:
             raise RuntimeError("Each stage user name must be nonempty")
         if not isinstance(password, str) or not password:
             raise RuntimeError("Each stage user password must be nonempty")
+        if len(password.encode()) > 72:
+            raise RuntimeError("Each stage user password must be at most 72 UTF-8 bytes")
         username = username.strip()
         if username in usernames:
             raise RuntimeError("Stage usernames must be unique")
@@ -53,6 +55,9 @@ def get_stage_users() -> list[dict[str, str]]:
 AUTODOC_ADMIN_USERNAME = os.environ.get("AUTODOC_ADMIN_USERNAME", "").strip()
 AUTODOC_ADMIN_NAME = os.environ.get("AUTODOC_ADMIN_NAME", "").strip()
 AUTODOC_ADMIN_PASSWORD = os.environ.get("AUTODOC_ADMIN_PASSWORD", "")
+
+if len(AUTODOC_ADMIN_PASSWORD.encode()) > 72:
+    raise RuntimeError("AUTODOC_ADMIN_PASSWORD must be at most 72 UTF-8 bytes")
 AUTODOC_RELEASE_MODE = os.environ.get("AUTODOC_RELEASE_MODE", "").strip()
 AUTODOC_DEV_MODE = is_enabled(os.environ.get("AUTODOC_DEV_MODE", ""))
 

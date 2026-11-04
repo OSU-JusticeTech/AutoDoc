@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints, AfterValidator
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth import DEVELOPMENT_USER_EMAIL, get_admin, get_current_user
+from app.auth import DEVELOPMENT_USER_EMAIL, get_current_user, get_token_user
 from app.db import get_db
 from models import User
 
@@ -33,9 +33,6 @@ Password = Annotated[
 ]
 
 
-class UserCreate(BaseModel):
-    name: Name
-    email: Email
 
 
 class UserUpdate(BaseModel):
@@ -51,6 +48,7 @@ class UserOut(BaseModel):
     username: str | None
     email: str | None
     is_admin: bool
+    must_reset_password: bool
     created_at: datetime | None
 
 
@@ -63,14 +61,10 @@ def save_user(db: Session, user: User) -> User:
     return user
 
 
-@router.post("", response_model=UserOut, status_code=201, dependencies=[Depends(get_admin)])
-def create_user(body: UserCreate, db: Session = Depends(get_db)) -> User:
-    user = User(name=body.name, email=body.email)
-    return save_user(db, user)
 
 
 @router.get("/me", response_model=UserOut)
-def get_me(user: User = Depends(get_current_user)) -> User:
+def get_me(user: User = Depends(get_token_user)) -> User:
     return user
 
 

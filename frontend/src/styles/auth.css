@@ -1,0 +1,40 @@
+.autodoc-auth-card {
+  box-sizing: border-box;
+  max-width: 30rem;
+  margin: 0;
+}
+
+
+.autodoc-auth-card .bux-h1 {
+  color: inherit;
+  margin-top: 0;
+}
+
+.autodoc-auth-card .bux-form-element__control {
+  box-sizing: border-box;
+  width: 100%;
+  background: #fff;
+  border-color: var(--color-gray-40, #8d969e);
+  color: var(--color-gray-90, #212325);
+}
+
+.autodoc-auth-card .bux-alert,
+.autodoc-auth-actions {
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+}
+
+.autodoc-auth-card form {
+  margin-top: 1.5rem;
+}
+
+.autodoc-auth-card .bux-form-element,
+.autodoc-auth-card .bux-form-element__label {
+  display: block;
+}
+
+.autodoc-auth-help {
+  margin: .5rem 0 0;
+  font-size: .875rem;
+  color: var(--color-gray-70, #53565a);
+}
