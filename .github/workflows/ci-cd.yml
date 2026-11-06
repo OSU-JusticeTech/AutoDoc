@@ -109,3 +109,8 @@ jobs:
 
       - name: Build frontend
         run: docker build -f frontend/Dockerfile -t autodoc-frontend:ci ./frontend
+
+      - name: Build provisioner
+        run: docker build -f docassemble-provisioner/Dockerfile -t autodoc-provisioner:ci .
+
+  
