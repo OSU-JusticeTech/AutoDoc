@@ -133,11 +133,11 @@ jobs:
             dockerfile: ./frontend/Dockerfile
 
           - name: backend
-            context: ./backend
+            context: .
             dockerfile: ./backend/Dockerfile
           
           - name: provisioner
-            context: ./docassemble-provisioner
+            context: .
             dockerfile: ./docassemble-provisioner/Dockerfile
 
     steps:
