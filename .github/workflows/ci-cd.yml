@@ -132,6 +132,14 @@ jobs:
             context: ./frontend
             dockerfile: ./frontend/Dockerfile
 
+          - name: backend
+            context: ./backend
+            dockerfile: ./backend/Dockerfile
+          
+          - name: provisioner
+            context: ./docassemble-provisioner
+            dockerfile: ./docassemble-provisioner/Dockerfile
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
