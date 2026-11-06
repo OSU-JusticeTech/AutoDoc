@@ -153,7 +153,7 @@ jobs:
           file: ${{ matrix.dockerfile }}
           push: true
           tags: |
-            ghcr.io/jumping-spoon-29/autodoc-${{ matrix.name }}:gx/qa
+            ghcr.io/jumping-spoon-29/autodoc-${{ matrix.name }}:gx-qa
             ghcr.io/jumping-spoon-29/autodoc-${{ matrix.name }}:${{ github.sha }}
 
   
