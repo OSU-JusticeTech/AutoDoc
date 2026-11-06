@@ -114,3 +114,46 @@ jobs:
         run: docker build -f docassemble-provisioner/Dockerfile -t autodoc-provisioner:ci .
 
   
+  publish:
+    name: Publish ${{ matrix.name }} to GHCR
+    runs-on: ubuntu-latest
+    needs: docker-build
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/gx/qa'
+
+    permissions:
+      contents: read
+      packages: write
+
+    strategy:
+      matrix:
+        include:
+          - name: frontend
+            context: ./frontend
+            dockerfile: ./frontend/Dockerfile
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: |
+            ghcr.io/jumping-spoon-29/autodoc-${{ matrix.name }}:gx/qa
+            ghcr.io/jumping-spoon-29/autodoc-${{ matrix.name }}:${{ github.sha }}
+
+  
