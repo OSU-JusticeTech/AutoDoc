@@ -1,11 +1,12 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, ConfigDict
+from sqlalchemy import ColumnElement, or_, update
 from sqlalchemy.orm import Session
 
-from app.auth import get_project
+from app.auth import get_current_user, get_project
 from app.db import get_db
 from app.routers.profile_answer_helpers import normalize_profile_answer, project_answer_values
 from app.routers.profile_mapping_helpers import (
@@ -14,10 +15,26 @@ from app.routers.profile_mapping_helpers import (
     resolved_profile_mapping_answers,
 )
 from app.routers.users import Name
-from models import Document, ProfileQuestionType, Project, UserProfileQuestion, UserProfileQuestionField
+from models import (
+    Document,
+    ProfileQuestionType,
+    Project,
+    User,
+    UserProfileQuestion,
+    UserProfileQuestionField,
+    utcnow,
+)
 
 
 router = APIRouter(prefix="/api/projects/{project_id}/documents", tags=["documents"])
+
+LOCK_TIMEOUT = timedelta(minutes=30)
+
+
+class LockOut(BaseModel):
+    locked_by: str | None
+    locked_by_name: str | None
+    expires_at: datetime | None
 
 
 class DocumentUpdate(BaseModel):
@@ -77,6 +94,85 @@ def get_document(
     return doc
 
 
+def lock_out(doc: Document) -> LockOut:
+    holder = doc.lock_holder
+    return LockOut(
+        locked_by=doc.locked_by,
+        locked_by_name=holder.name if holder else None,
+        expires_at=doc.lock_expires_at,
+    )
+
+
+def locked_error(doc: Document) -> HTTPException:
+    name = doc.lock_holder.name if doc.lock_holder else "Another user"
+    return HTTPException(status_code=423, detail=f"{name} is editing this document")
+
+
+def require_edit_lock(doc: Document, user: User) -> None:
+    """Reject edits while someone else holds the lock. The holder may still edit after
+    expiry, as long as nobody has acquired it since."""
+    if doc.locked_by is not None and doc.locked_by != user.id:
+        raise locked_error(doc)
+
+
+def set_lock(
+    db: Session,
+    doc: Document,
+    holder_id: str | None,
+    expires_at: datetime | None,
+    condition: ColumnElement[bool],
+) -> bool:
+    # Conditional UPDATE so two concurrent acquires can't both win. updated_at is pinned
+    # because it is the interview token revision; locking must not invalidate the token.
+    result = db.execute(
+        update(Document)
+        .where(Document.id == doc.id, condition)
+        .values(locked_by=holder_id, lock_expires_at=expires_at, updated_at=Document.updated_at)
+    )
+    db.commit()
+    db.refresh(doc)
+    return result.rowcount == 1
+
+
+@router.post("/{doc_id}/lock", response_model=LockOut)
+def acquire_lock(
+    doc: Document = Depends(get_document),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> LockOut:
+    now = utcnow()
+    available = or_(
+        Document.locked_by.is_(None),
+        Document.locked_by == user.id,
+        Document.lock_expires_at <= now,
+    )
+    if not set_lock(db, doc, user.id, now + LOCK_TIMEOUT, available):
+        raise locked_error(doc)
+    return lock_out(doc)
+
+
+@router.put("/{doc_id}/lock", response_model=LockOut)
+def refresh_lock(
+    doc: Document = Depends(get_document),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> LockOut:
+    if not set_lock(db, doc, user.id, utcnow() + LOCK_TIMEOUT, Document.locked_by == user.id):
+        if doc.locked_by is None:
+            raise HTTPException(status_code=409, detail="You do not hold the edit lock")
+        raise locked_error(doc)
+    return lock_out(doc)
+
+
+@router.delete("/{doc_id}/lock", status_code=204)
+def release_lock(
+    doc: Document = Depends(get_document),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    # Idempotent: releasing a lock you don't hold is a no-op.
+    set_lock(db, doc, None, None, Document.locked_by == user.id)
+    return Response(status_code=204)
 
 
 @router.get("", response_model=list[DocumentOut])

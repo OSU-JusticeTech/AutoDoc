@@ -11,7 +11,7 @@ from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.auth import get_project
+from app.auth import get_current_user, get_project
 from app.config import DOCASSEMBLE_URL
 from app.db import get_db
 from app.interview_tokens import InterviewToken, read_interview_token, token_for_interview
@@ -23,8 +23,8 @@ from app.routers.forms import (
     start_session,
 )
 from app.routers.profile_mapping_helpers import resolved_profile_mapping_answers
-from app.routers.project_documents import DocumentOut, ProfileAnswerOut
-from models import Document, Form, Project, ProjectAssignedForm, utcnow
+from app.routers.project_documents import DocumentOut, ProfileAnswerOut, require_edit_lock
+from models import Document, Form, Project, ProjectAssignedForm, User, utcnow
 
 router = APIRouter(prefix="/api/projects/{project_id}/forms", tags=["project forms"])
 
@@ -572,6 +572,7 @@ def save_interview(
     form_id: str,
     body: InterviewSave,
     project: Project = Depends(get_project),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     assigned_form(form_id, project, db, require_interview=False)
@@ -580,6 +581,7 @@ def save_interview(
         raise HTTPException(status_code=409, detail="Document interview session is missing")
     if document.status == "exported":
         raise HTTPException(status_code=409, detail="Document has already been exported")
+    require_edit_lock(document, user)
 
     token, _ = token_document_interview(body.interview_token, document, project, form_id)
     question = current_question(token.interview_path, token.session, token.secret)
@@ -662,6 +664,7 @@ def answer_interview(
     form_id: str,
     body: InterviewAnswer,
     project: Project = Depends(get_project),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     assigned_form(form_id, project, db, require_interview=False)
@@ -670,6 +673,7 @@ def answer_interview(
         raise HTTPException(status_code=409, detail="Document interview session is missing")
     if document.status == "exported":
         raise HTTPException(status_code=409, detail="Document has already been exported")
+    require_edit_lock(document, user)
 
     token, saved_session = token_document_interview(
         body.interview_token,
@@ -720,6 +724,7 @@ def answer_interview(
 def reset_interview(
     form_id: str,
     project: Project = Depends(get_project),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     form = assigned_form(form_id, project, db, require_interview=False)
@@ -730,6 +735,7 @@ def reset_interview(
         document = get_or_create_document(project, form, db)
     if document.status == "exported":
         raise HTTPException(status_code=409, detail="Document has already been exported")
+    require_edit_lock(document, user)
     if form.interview_path is None:
         raise HTTPException(status_code=409, detail="This form's interview is not available")
 

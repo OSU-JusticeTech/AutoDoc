@@ -74,6 +74,29 @@ curl -X POST localhost:8000/api/projects -H 'X-User-Id: b1f0c6de-3b0e-4f6e-9c53-
   -d '{"name":"Recipient A"}'
 ```
 
+## Document edit lock
+
+Each document has one Docassemble session, so only one student edits it at a
+time. The lock lasts 30 minutes from the last acquire or refresh.
+
+| Method | Path | Result |
+|---|---|---|
+| POST | `/api/projects/{id}/documents/{doc_id}/lock` | Acquire. 200 if the document is free, already yours, or the holder's lock has expired. 423 if someone else holds an unexpired lock. |
+| PUT | `/api/projects/{id}/documents/{doc_id}/lock` | Refresh (heartbeat) for another 30 minutes. 200 while you hold it, even after expiry. 423 if someone else took it. 409 if nobody holds it (call acquire). |
+| DELETE | `/api/projects/{id}/documents/{doc_id}/lock` | Release. Always 204, and a no-op if you don't hold it. |
+
+A 200 returns `{locked_by, locked_by_name, expires_at}` (`expires_at` is naive UTC).
+A 423 returns `{"detail": "<name> is editing this document"}`, which can be shown as-is.
+
+`PUT /interview`, `POST /interview/answer` and `DELETE /interview` under
+`/api/projects/{id}/forms/{form_id}` return the same 423 while another user
+holds the lock. When it expires, the holder can keep submitting until someone
+else acquires it. A document that nobody has locked accepts submissions.
+
+Frontend flow: acquire when the form page opens, refresh about every 10
+minutes, and release on leave. On a 423, show the detail and make the form
+read-only.
+
 ## Test
 
 ```bash
