@@ -119,7 +119,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: docker-build
 
-    if: github.event_name == 'push' && github.ref == 'refs/heads/gx/qa'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
     permissions:
       contents: read
@@ -161,7 +161,6 @@ jobs:
           file: ${{ matrix.dockerfile }}
           push: true
           tags: |
-            ghcr.io/jumping-spoon-29/autodoc-${{ matrix.name }}:gx-qa
             ghcr.io/jumping-spoon-29/autodoc-${{ matrix.name }}:${{ github.sha }}
 
   
