@@ -15,11 +15,12 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refresh
     syncFromQuestionnaire,
     hasUnsavedChanges,
     showValidation,
+    retryLock,
   } = useFormInterview(formId, projectId);
   const fields = state.fields;
   const isFinal = Boolean(state.question && state.question.final);
   const isBusy = state.saving || state.submitting || state.resetting || state.syncing;
-  const cannotSave = !state.question || isBusy || state.hasUnmappedFields;
+  const cannotSave = !state.question || !state.lockActive || isBusy || state.hasUnmappedFields;
   let questionText = "Form question";
   if (state.question) {
     questionText =
@@ -53,7 +54,7 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refresh
     }
   }
 
-  if (!state.question && !state.error) {
+  if (!state.question && !state.error && !state.lockError) {
     return (
       <div className="autodoc-form-panel autodoc-loading-card" role="status">
         <div>Loading form...</div>
@@ -75,7 +76,7 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refresh
           </button>
           <button
             className="bux-button autodoc-form-save-secondary"
-            disabled={!state.question || isBusy}
+            disabled={!state.question || !state.lockActive || isBusy}
             onClick={() => syncFromQuestionnaire(refreshProfileAnswers)}
             type="button"
           >
@@ -83,7 +84,7 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refresh
           </button>
           <button
             className="bux-button autodoc-form-save-secondary autodoc-form-reset"
-            disabled={isBusy}
+            disabled={!state.lockActive || isBusy}
             onClick={handleResetDocument}
             type="button"
           >
@@ -98,6 +99,18 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refresh
 
       {state.error && <StatusAlert message={state.error} />}
       {state.saveError && <StatusAlert message={state.saveError} />}
+      {state.lockError && (
+        <section className="autodoc-lock-alert bux-alert bux-alert--error" role="alert">
+          <div className="bux-alert__icon" aria-hidden="true"></div>
+          <div className="bux-alert__message">
+            <div className="bux-alert__message-title">Document is locked</div>
+            <div className="bux-alert__message-text">{state.lockError}</div>
+            <button className="bux-button autodoc-lock-retry" onClick={retryLock} type="button">
+              Retry
+            </button>
+          </div>
+        </section>
+      )}
       {state.hasUnmappedFields && (
         <StatusAlert message="This form contains a field without a Docassemble variable name. Progress cannot be saved." />
       )}
@@ -107,6 +120,7 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refresh
           formId={formId}
           interviewToken={state.interviewToken}
           projectId={projectId}
+          disabled={!state.lockActive}
           question={state.question}
         />
       )}
@@ -137,7 +151,7 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refresh
                       onChange={updateValue}
                       profileAnswers={profileAnswers}
                       showValidation={showValidation}
-                      disabled={isBusy}
+                      disabled={isBusy || !state.lockActive}
                     />
                   );
                 })}
@@ -146,8 +160,8 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refresh
                   <button
                     className="bux-button"
                     type="submit"
-                    disabled={isBusy}
-                    aria-disabled={isBusy}
+                    disabled={isBusy || !state.lockActive}
+                    aria-disabled={isBusy || !state.lockActive}
                   >
                     Continue
                   </button>

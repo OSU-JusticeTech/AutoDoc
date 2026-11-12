@@ -7,7 +7,7 @@ function downloadFilename(contentDisposition) {
   return decodeURIComponent(match[1]);
 }
 
-export default function FinalQuestion({ formId, projectId, interviewToken, question }) {
+export default function FinalQuestion({ formId, projectId, interviewToken, question, disabled = false }) {
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState("");
 
@@ -47,7 +47,7 @@ export default function FinalQuestion({ formId, projectId, interviewToken, quest
         <h2 className="bux-h1">Form complete</h2>
         <div>Your form response was accepted and has been generated.</div>
         {question.downloadUrl && (
-          <button className="bux-button bux-button--primary" disabled={downloading} onClick={handleDownload} type="button">
+          <button className="bux-button bux-button--primary" disabled={downloading || disabled} onClick={handleDownload} type="button">
             {downloading ? "Downloading..." : "Download document"}
           </button>
         )}

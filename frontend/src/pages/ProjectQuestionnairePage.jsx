@@ -567,7 +567,7 @@ function ProjectQuestionnaire({ projectId }) {
                       })
                     )}
                     <div className="autodoc-form-actions">
-                      <button className="bux-button bux-button--primary" disabled={isSaving || dirtySelectedQuestionIds.length === 0} type="submit">
+                      <button className="bux-button bux-button--primary" disabled={isSaving} type="submit">
                         {isSaving ? "Saving..." : "Save questionnaire"}
                       </button>
                     </div>

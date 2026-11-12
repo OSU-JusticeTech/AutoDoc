@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import api from "../api";
 import { getAutofillValue } from "../components/forms/FieldInput";
+import useAuth from "./useAuth";
+
+const lockClaims = new Map();
 
 function createInitialState() {
   return {
@@ -8,7 +11,9 @@ function createInitialState() {
     fields: [],
     values: {},
     savedValues: {},
-    interviewToken: null,
+    documentId: null,
+    lockActive: false,
+    lockError: "",
     savedSession: false,
     submitting: false,
     saving: false,
@@ -191,22 +196,36 @@ export default function useFormInterview(formId, projectId) {
   const mountedRef = useRef(false);
   const busyRef = useRef(false);
   const requestRef = useRef(0);
-
+  const lockRef = useRef(null);
+  const draftRef = useRef({});
+  const recoveryDraftRef = useRef(null);
+  const [reloadVersion, setReloadVersion] = useState(0);
+  const { requiresReauthentication = false } = useAuth() || {};
+  const reauthenticationRef = useRef(requiresReauthentication);
+  useEffect(() => {
+    reauthenticationRef.current = requiresReauthentication;
+  }, [requiresReauthentication]);
+  useEffect(() => {
+    draftRef.current = state.values;
+  }, [state.values]);
   function setQuestion(response, extraState = {}) {
     const question = response.question;
     const fields = prepareFields(question);
     const returnedValues = response.values && typeof response.values === "object"
       ? response.values
       : {};
-    const values = applyInitialValues(fields, returnedValues);
+    const initialValues = applyInitialValues(fields, returnedValues);
+    const values = applyInitialValues(fields, { ...returnedValues, ...(extraState.draftValues || {}) });
     return {
       ...createInitialState(),
       ...extraState,
       question,
       fields,
       values,
-      savedValues: response.saved_session ? { ...values } : {},
+      savedValues: response.saved_session ? { ...initialValues } : {},
       interviewToken: response.interview_token || null,
+      documentId: response.document_id || extraState.documentId || null,
+      lockActive: Boolean(response.document_id || extraState.lockActive),
       savedSession: response.saved_session === true,
       hasUnmappedFields: fields.some((field) => !field.note && !field.variable),
     };
@@ -221,14 +240,27 @@ export default function useFormInterview(formId, projectId) {
     async function loadQuestion() {
       try {
         const response = await api.post(`/api/projects/${projectId}/forms/${formId}/interview`);
-        if (cancelled || requestRef.current !== requestId) return;
-        setState(setQuestion(response.data));
+        const documentId = response.data.document_id;
+        if (cancelled || requestRef.current !== requestId) {
+          if (documentId && !lockClaims.has(documentId)) {
+            api.delete(`/api/projects/${projectId}/documents/${documentId}/lock`, { skipAuthRenewal: true }).catch(() => {});
+          }
+          return;
+        }
+        const claim = Symbol();
+        lockClaims.set(documentId, claim);
+        lockRef.current = { documentId, claim };
+        const draftValues = recoveryDraftRef.current;
+        recoveryDraftRef.current = null;
+        setState(setQuestion(response.data, draftValues ? { draftValues } : {}));
       } catch (error) {
         if (cancelled || requestRef.current !== requestId) return;
+        const status = error && error.response && error.response.status;
         setState((current) => ({
           ...current,
           submitting: false,
-          error: getErrorMessage(error),
+          lockError: status === 423 ? getErrorMessage(error) : "",
+          error: status === 423 ? "" : getErrorMessage(error),
         }));
       }
     }
@@ -239,12 +271,62 @@ export default function useFormInterview(formId, projectId) {
       cancelled = true;
       mountedRef.current = false;
     };
-  }, [formId, projectId]);
+  }, [formId, projectId, reloadVersion]);
 
-  const hasUnsavedChanges = !state.savedSession || !valuesMatch(
+  useEffect(() => {
+    if (!state.documentId || !state.lockActive) {
+      return undefined;
+    }
+
+    const documentId = state.documentId;
+    let active = true;
+    const claim = lockRef.current && lockRef.current.documentId === documentId
+      ? lockRef.current.claim
+      : Symbol();
+    lockClaims.set(documentId, claim);
+
+    async function refreshLock() {
+      if (reauthenticationRef.current || document.visibilityState !== "visible") return;
+      try {
+        await api.put(`/api/projects/${projectId}/documents/${documentId}/lock`, undefined, { skipAuthRenewal: true });
+      } catch (error) {
+        const status = error && error.response && error.response.status;
+        if (!active || (status !== 409 && status !== 423)) return;
+        lockClaims.delete(documentId);
+        lockRef.current = null;
+        setState((current) => current.documentId === documentId
+          ? {
+              ...current,
+              lockActive: false,
+              lockError: "You no longer hold this document's editing lock. Your unsaved answers are still available.",
+            }
+          : current);
+      }
+    }
+
+    const heartbeat = window.setInterval(refreshLock, 10 * 60 * 1000);
+
+    function refreshWhenVisible() {
+      if (document.visibilityState === "visible") refreshLock();
+    }
+
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      active = false;
+      window.clearInterval(heartbeat);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      if (lockRef.current && lockRef.current.documentId === documentId && lockRef.current.claim === claim) {
+        lockClaims.delete(documentId);
+        lockRef.current = null;
+        api.delete(`/api/projects/${projectId}/documents/${documentId}/lock`, { skipAuthRenewal: true }).catch(() => {});
+      }
+    };
+  }, [projectId, state.documentId, state.lockActive]);
+
+  const hasUnsavedChanges = Boolean(state.question) && (!state.savedSession || !valuesMatch(
     questionVariables(state.fields, state.values),
     questionVariables(state.fields, state.savedValues),
-  );
+  ));
   useEffect(() => {
     if (!hasUnsavedChanges) {
       return undefined;
@@ -260,7 +342,7 @@ export default function useFormInterview(formId, projectId) {
   }, [hasUnsavedChanges]);
 
   function updateValue(variable, value) {
-    if (!variable || busyRef.current) {
+    if (!variable || busyRef.current || !state.lockActive) {
       return;
     }
 
@@ -274,7 +356,7 @@ export default function useFormInterview(formId, projectId) {
   }
 
   async function saveProgress() {
-    if (busyRef.current || state.hasUnmappedFields || !state.interviewToken) {
+    if (busyRef.current || !state.lockActive || state.hasUnmappedFields || !state.interviewToken) {
       if (state.hasUnmappedFields) {
         setState((current) => ({
           ...current,
@@ -315,9 +397,14 @@ export default function useFormInterview(formId, projectId) {
     } catch (error) {
       if (!mountedRef.current) return;
 
+      const status = error && error.response && error.response.status;
       setState((current) => ({
         ...current,
         saving: false,
+        lockActive: status === 423 ? false : current.lockActive,
+        lockError: status === 423
+          ? "You no longer hold this document's editing lock. Your unsaved answers are still available."
+          : current.lockError,
         saveError: `${getErrorMessage(error)} Your unsaved answers are still available.`,
         saveMessage: "",
       }));
@@ -328,7 +415,7 @@ export default function useFormInterview(formId, projectId) {
 
   async function submitAnswer(event) {
     event.preventDefault();
-    if (busyRef.current || !state.interviewToken) {
+    if (busyRef.current || !state.lockActive || !state.interviewToken) {
       return;
     }
 
@@ -400,9 +487,14 @@ export default function useFormInterview(formId, projectId) {
     } catch (error) {
       if (!mountedRef.current) return;
 
+      const status = error && error.response && error.response.status;
       setState((current) => ({
         ...current,
         submitting: false,
+        lockActive: status === 423 ? false : current.lockActive,
+        lockError: status === 423
+          ? "You no longer hold this document's editing lock. Your unsaved answers are still available."
+          : current.lockError,
         error: getErrorMessage(error),
       }));
     } finally {
@@ -411,27 +503,33 @@ export default function useFormInterview(formId, projectId) {
   }
 
   async function resetDocument() {
-    if (busyRef.current) {
+    if (busyRef.current || !state.lockActive) {
       return;
     }
 
     const requestId = requestRef.current + 1;
     requestRef.current = requestId;
     busyRef.current = true;
-    setState({
-      ...createInitialState(),
+    setState((current) => ({
+      ...current,
       resetting: true,
-    });
+      error: "",
+    }));
 
     try {
       const response = await api.delete(`/api/projects/${projectId}/forms/${formId}/interview`);
       if (!mountedRef.current || requestRef.current !== requestId) return;
-      setState(setQuestion(response.data));
+      setState(setQuestion(response.data, { documentId: state.documentId, lockActive: state.lockActive }));
     } catch (error) {
       if (!mountedRef.current || requestRef.current !== requestId) return;
+      const status = error && error.response && error.response.status;
       setState((current) => ({
         ...current,
         resetting: false,
+        lockActive: status === 423 ? false : current.lockActive,
+        lockError: status === 423
+          ? "You no longer hold this document's editing lock. Your unsaved answers are still available."
+          : current.lockError,
         error: getErrorMessage(error),
       }));
     } finally {
@@ -440,7 +538,7 @@ export default function useFormInterview(formId, projectId) {
   }
 
   async function syncFromQuestionnaire(loadProfileAnswers) {
-    if (busyRef.current) {
+    if (busyRef.current || !state.lockActive) {
       return;
     }
 
@@ -494,6 +592,10 @@ export default function useFormInterview(formId, projectId) {
     saveProgress,
     resetDocument,
     syncFromQuestionnaire,
+    retryLock: () => {
+      recoveryDraftRef.current = { ...draftRef.current };
+      setReloadVersion((version) => version + 1);
+    },
     hasUnsavedChanges,
     showValidation: Boolean(state.error && state.question && state.question.errors),
   };
