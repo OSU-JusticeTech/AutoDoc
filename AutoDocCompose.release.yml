@@ -1,0 +1,9 @@
+services:
+  frontend:
+    image: ghcr.io/jumping-spoon-29/autodoc-frontend:${AUTODOC_IMAGE_TAG:?Set AUTODOC_IMAGE_TAG to the published commit SHA}
+  backend:
+    image: ghcr.io/jumping-spoon-29/autodoc-backend:${AUTODOC_IMAGE_TAG:?Set AUTODOC_IMAGE_TAG to the published commit SHA}
+  credentials:
+    image: ghcr.io/jumping-spoon-29/autodoc-provisioner:${AUTODOC_IMAGE_TAG:?Set AUTODOC_IMAGE_TAG to the published commit SHA}
+  provisioner:
+    image: ghcr.io/jumping-spoon-29/autodoc-provisioner:${AUTODOC_IMAGE_TAG:?Set AUTODOC_IMAGE_TAG to the published commit SHA}

@@ -1,0 +1,166 @@
+
+name: AutoDoc CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - main
+      - gx/qa
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    name: Backend Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+          pip install -r database/requirements.txt
+          pip install pytest pytest-cov
+
+      - name: Run backend tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/database
+          AUTODOC_DEV_MODE: "false"
+        run: |
+          python -m pytest backend/tests \
+            --cov=app \
+            --cov-report=term-missing \
+            --cov-fail-under=80
+
+  database-migrations:
+    name: Database Migrations
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install database dependencies
+        run: |
+          pip install -r database/requirements.txt
+
+      - name: Test migrations
+        env:
+          PYTHONPATH: ${{ github.workspace }}/database
+          DATABASE_URL: sqlite:////tmp/autodoc-ci.db
+        run: |
+          alembic -c database/alembic.ini upgrade head
+          alembic -c database/alembic.ini current --check-heads
+
+  frontend-checks:
+    name: Frontend Checks
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint frontend
+        run: npm run lint
+
+      - name: Build frontend
+        run: npm run build
+
+  docker-build:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    needs:
+      - backend-tests
+      - database-migrations
+      - frontend-checks
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build backend
+        run: docker build -f backend/Dockerfile -t autodoc-backend:ci .
+
+      - name: Build frontend
+        run: docker build -f frontend/Dockerfile -t autodoc-frontend:ci ./frontend
+
+      - name: Build provisioner
+        run: docker build -f docassemble-provisioner/Dockerfile -t autodoc-provisioner:ci .
+
+  
+  publish:
+    name: Publish ${{ matrix.name }} to GHCR
+    runs-on: ubuntu-latest
+    needs: docker-build
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    permissions:
+      contents: read
+      packages: write
+
+    strategy:
+      matrix:
+        include:
+          - name: frontend
+            context: ./frontend
+            dockerfile: ./frontend/Dockerfile
+
+          - name: backend
+            context: .
+            dockerfile: ./backend/Dockerfile
+          
+          - name: provisioner
+            context: .
+            dockerfile: ./docassemble-provisioner/Dockerfile
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: |
+            ghcr.io/jumping-spoon-29/autodoc-${{ matrix.name }}:${{ github.sha }}
+
+  
