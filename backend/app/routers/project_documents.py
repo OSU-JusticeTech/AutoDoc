@@ -72,6 +72,8 @@ def to_profile_answer_out(
     question: UserProfileQuestion,
     answer: str | None,
 ) -> ProfileAnswerOut:
+    """One autofill value: the question, the Docassemble variable it fills, and
+    the answer already mapped for that variable."""
     return ProfileAnswerOut(
         question_id=question.id,
         question=question.question,
@@ -88,6 +90,7 @@ def get_document(
     project: Project = Depends(get_project),
     db: Session = Depends(get_db),
 ) -> Document:
+    """The document, if it belongs to this project. 404 otherwise."""
     doc = db.get(Document, doc_id)
     if doc is None or doc.project_id != project.id:
         raise HTTPException(status_code=404, detail="Document not found")
@@ -181,6 +184,7 @@ def list_documents(
     project: Project = Depends(get_project),
     db: Session = Depends(get_db),
 ) -> list[Document]:
+    """The project's documents, optionally for one form."""
     query = db.query(Document).filter(Document.project_id == project.id)
     if form_id is not None:
         query = query.filter(Document.form_id == form_id)
@@ -210,6 +214,9 @@ def update_profile_answers(
     doc: Document = Depends(get_document),
     db: Session = Depends(get_db),
 ) -> list[ProfileAnswerOut]:
+    """Save questionnaire answers through a form's mapping. Every id must be
+    mapped to this form and applicable under the answers as they would be after
+    the update (404 if not). Nothing is saved if any value is invalid."""
     if doc.status == "exported":
         raise HTTPException(status_code=409, detail="Document has already been exported")
 

@@ -50,6 +50,7 @@ class ProjectAssignedFormOut(BaseModel):
 
 
 def form_out(form: Form) -> FormOut:
+    """Form as returned to the client. is_available means it has an interview."""
     return FormOut(
         id=form.id,
         code=form.code,
@@ -67,6 +68,7 @@ def list_project_forms(
     project: Project = Depends(get_project),
     db: Session = Depends(get_db),
 ) -> list[ProjectAssignedFormOut]:
+    """Forms assigned to the project, each with its document if one exists."""
     assigned_forms = (
         db.query(ProjectAssignedForm, Form)
         .join(Form, ProjectAssignedForm.form_id == Form.id)
@@ -122,6 +124,8 @@ def mapped_profile_answers(
     form_id: str,
     db: Session,
 ) -> list[ProfileAnswerOut]:
+    """Questionnaire answers translated to this form's Docassemble variables,
+    for the Autofill buttons."""
     rows = resolved_profile_mapping_answers(project.id, form_id, db)
     return [
         ProfileAnswerOut(
@@ -174,6 +178,8 @@ def assigned_form(
     db: Session,
     require_interview: bool = True,
 ) -> Form:
+    """The Form, if assigned to the project. 404 if not assigned; 409 if it has
+    no interview and require_interview is set."""
     assignment = db.query(ProjectAssignedForm).filter(
         ProjectAssignedForm.project_id == project.id,
         ProjectAssignedForm.form_id == form_id,
@@ -189,6 +195,7 @@ def assigned_form(
 
 
 def form_document(project_id: str, form_id: str, db: Session) -> Document | None:
+    """The one document for this project and form, or None."""
     return db.query(Document).filter(
         Document.project_id == project_id,
         Document.form_id == form_id,
@@ -200,18 +207,23 @@ def has_saved_interview(document: Document) -> bool:
 
 
 def document_interview(document: Document) -> tuple[str, str, str | None]:
+    """(interview_path, session, secret) saved on the document. 409 if none."""
     if not has_saved_interview(document):
         raise HTTPException(status_code=409, detail="Document interview session is missing")
     return document.interview_path, document.docassemble_session, document.docassemble_secret
 
 
 def document_revision(document: Document) -> str:
+    """The document's updated_at as text. Interview tokens carry it, so any
+    change to the document invalidates tokens issued before it."""
     if document.updated_at is None:
         raise HTTPException(status_code=409, detail="Document interview session is missing")
     return document.updated_at.isoformat()
 
 
 def next_document_revision(previous: datetime | None) -> datetime:
+    """The current time, or one microsecond after previous if the clock hasn't
+    moved, so revisions always increase."""
     current = utcnow()
     if previous is not None and current <= previous:
         return previous + timedelta(microseconds=1)
@@ -219,6 +231,8 @@ def next_document_revision(previous: datetime | None) -> datetime:
 
 
 def get_or_create_document(project: Project, form: Form, db: Session) -> Document:
+    """The project's document for a form, created on first use. Safe if two
+    requests create it at once."""
     document = form_document(project.id, form.id, db)
     if document is not None:
         return document
@@ -241,6 +255,8 @@ def get_or_create_document(project: Project, form: Form, db: Session) -> Documen
 
 
 def stale_interview(db: Session, document_id: int) -> None:
+    """Always raises 409: the document was exported, or the session or token no
+    longer matches."""
     current = db.get(Document, document_id)
     if current is not None and current.status == "exported":
         raise HTTPException(status_code=409, detail="Document has already been exported")
@@ -252,6 +268,9 @@ def advance_document_revision(
     document: Document,
     changes: dict[str, Any],
 ) -> datetime:
+    """Apply changes and move the revision forward. The UPDATE only matches if
+    updated_at is unchanged since it was read, so a concurrent change makes it
+    fail with 409 instead of overwriting."""
     previous = document.updated_at
     revised_at = next_document_revision(previous)
     statement = (
@@ -283,6 +302,8 @@ def advance_document_revision(
 
 
 def clear_document_interview(db: Session, document: Document) -> None:
+    """Forget the saved Docassemble session and file info and return the
+    document to in_progress with a new revision. Not allowed once exported."""
     revised_at = next_document_revision(document.updated_at)
     statement = (
         update(Document)
@@ -324,6 +345,9 @@ def token_document_interview(
     project: Project,
     form_id: str,
 ) -> tuple[InterviewToken, bool]:
+    """Check an interview token against the document: same ids, same revision,
+    same session. Returns the token and whether the session is saved. 409 on any
+    mismatch."""
     token = read_interview_token(value)
     if (
         token is None
@@ -353,11 +377,14 @@ def token_document_interview(
 
 
 def sanitized_filename_part(value: str, fallback: str) -> str:
+    """Replace characters that are unsafe in filenames; use fallback if nothing
+    is left."""
     sanitized = re.sub(r'[<>:"/\\|?*\x00-\x1f\x7f]', "_", value).strip().rstrip(". ")
     return sanitized or fallback
 
 
 def download_filename(form: Form, project: Project) -> str:
+    """Download name: form, project and today's date."""
     form_name = sanitized_filename_part(form.name, "document")
     project_name = sanitized_filename_part(project.name, "project")
     generated_on = datetime.now(UTC).date().isoformat()
@@ -365,6 +392,9 @@ def download_filename(form: Form, project: Project) -> str:
 
 
 def docassemble_download_url(question: Any) -> str:
+    """The PDF URL from the final question. It must be on the configured
+    Docassemble origin, because the backend fetches it with the API key. 409 if
+    the interview isn't finished."""
     if not isinstance(question, Mapping) or not question.get("final"):
         raise HTTPException(status_code=409, detail="Document is not ready for download")
     download_url = question.get("downloadUrl")
@@ -408,6 +438,8 @@ def checkbox_variables(
     question: Any,
     variables: dict[str, Any],
 ) -> dict[str, Any]:
+    """Convert the frontend's {label: true} checkbox selections into the DADict
+    structure Docassemble expects."""
     if not isinstance(question, Mapping):
         raise HTTPException(status_code=502, detail="Unexpected response from Docassemble")
     posted_variables = dict(variables)
@@ -449,6 +481,9 @@ def checkbox_variables(
 
 
 def interview_values(question: Any, session_values: dict[str, Any]) -> dict[str, Any]:
+    """Values to refill the current screen: the saved draft for this question if
+    there is one, otherwise the session's variables. Checkbox dicts are turned
+    back into selections and dates are cut to YYYY-MM-DD."""
     if not isinstance(question, Mapping):
         raise HTTPException(status_code=502, detail="Unexpected response from Docassemble")
     draft = session_values.get(INTERVIEW_DRAFT_VARIABLE)
@@ -504,6 +539,7 @@ def interview_values(question: Any, session_values: dict[str, Any]) -> dict[str,
 
 
 def interview_question_name(question: Any) -> str | None:
+    """Docassemble's internal name for the current question, or None."""
     if not isinstance(question, Mapping):
         raise HTTPException(status_code=502, detail="Unexpected response from Docassemble")
     question_name = question.get("questionName")
@@ -517,6 +553,8 @@ def interview_response(
     secret: str | None,
     saved_session: bool,
 ) -> dict[str, Any]:
+    """Current question, field values and a fresh interview token. saved_session
+    says whether the session is stored on the document."""
     question = current_question(interview, session, secret)
     values = interview_values(question, current_variables(interview, session, secret))
     return {
@@ -543,6 +581,8 @@ def open_interview(
     project: Project = Depends(get_project),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
+    """Resume the saved session, or start a new one that is not stored until the
+    first save. 409 if the document is exported."""
     form = assigned_form(form_id, project, db, require_interview=False)
     document = form_document(project.id, form_id, db)
     if document is None:
@@ -575,6 +615,9 @@ def save_interview(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
+    """Store unsent answers on the current screen as a draft in Docassemble
+    without advancing, then save the session on the document. Needs the edit
+    lock."""
     assigned_form(form_id, project, db, require_interview=False)
     document = form_document(project.id, form_id, db)
     if document is None:
@@ -628,6 +671,8 @@ def download_interview(
     project: Project = Depends(get_project),
     db: Session = Depends(get_db),
 ) -> Response:
+    """Fetch the finished PDF from Docassemble and stream it through the
+    backend."""
     form = assigned_form(form_id, project, db, require_interview=False)
     document = form_document(project.id, form_id, db)
     if document is None:
@@ -667,6 +712,8 @@ def answer_interview(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
+    """Submit the current screen and return the next question. Needs the edit
+    lock."""
     assigned_form(form_id, project, db, require_interview=False)
     document = form_document(project.id, form_id, db)
     if document is None:
@@ -727,6 +774,7 @@ def reset_interview(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
+    """Discard saved progress and start a new session. Needs the edit lock."""
     form = assigned_form(form_id, project, db, require_interview=False)
     document = form_document(project.id, form_id, db)
     if document is None:

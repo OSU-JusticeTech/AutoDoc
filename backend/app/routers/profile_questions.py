@@ -29,8 +29,8 @@ def list_profile_questions(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[UserProfileQuestion]:
-    # Disabled questions are left out; their saved answers are still served by
-    # the project documents' profile-answers route.
+    """Enabled questions in display order. Disabled ones are left out; their
+    saved answers still appear in the project's profile answers."""
     query = db.query(UserProfileQuestion).filter(UserProfileQuestion.is_enabled.is_(True))
     return query.order_by(
         UserProfileQuestion.sort_order,

@@ -34,6 +34,8 @@ def token_for_interview(
     session: str,
     secret: str | None,
 ) -> str:
+    """Encrypt the document, session and revision into the opaque token the
+    frontend sends back with every interview request."""
     payload = {
         "document_id": document_id,
         "project_id": project_id,
@@ -47,6 +49,8 @@ def token_for_interview(
 
 
 def read_interview_token(value: str) -> InterviewToken | None:
+    """Decrypt and validate a token. Returns None for any invalid one, so callers
+    treat all failures alike."""
     try:
         payload = json.loads(TOKEN_CIPHER.decrypt(value.encode()).decode())
     except (InvalidToken, UnicodeError, ValueError, TypeError):
