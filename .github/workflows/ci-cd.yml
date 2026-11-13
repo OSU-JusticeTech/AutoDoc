@@ -163,4 +163,65 @@ jobs:
           tags: |
             ghcr.io/jumping-spoon-29/autodoc-${{ matrix.name }}:${{ github.sha }}
 
-  
+
+  deploy:
+    name: Deploy to AWS EC2
+    runs-on: ubuntu-latest
+    needs:
+      - publish
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    concurrency:
+      group: autodoc-production
+      cancel-in-progress: false
+
+    steps:
+      - name: Deploy AutoDoc
+        uses: appleboy/ssh-action@v1
+        env:
+          AUTODOC_IMAGE_TAG: ${{ github.sha }}
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          fingerprint: ${{ secrets.EC2_HOST_FINGERPRINT }}
+          envs: AUTODOC_IMAGE_TAG
+          command_timeout: 15m
+          script: |
+            set -eu
+
+            echo "Deploying AutoDoc commit: $AUTODOC_IMAGE_TAG"
+
+            cd ~/autodoc
+
+            # Verify deployment configuration
+            test -f .env.docker
+            test -f AutoDocCompose.yml
+            test -f AutoDocCompose.release.yml
+
+            # Pull updated Docker images
+            sudo AUTODOC_IMAGE_TAG="$AUTODOC_IMAGE_TAG" \
+              docker compose \
+              --env-file .env.docker \
+              -f AutoDocCompose.yml \
+              -f AutoDocCompose.release.yml \
+              pull
+
+            # Deploy all services
+            sudo AUTODOC_IMAGE_TAG="$AUTODOC_IMAGE_TAG" \
+              docker compose \
+              --env-file .env.docker \
+              -f AutoDocCompose.yml \
+              -f AutoDocCompose.release.yml \
+              up -d --no-build
+
+            # Display container status
+            sudo AUTODOC_IMAGE_TAG="$AUTODOC_IMAGE_TAG" \
+              docker compose \
+              --env-file .env.docker \
+              -f AutoDocCompose.yml \
+              -f AutoDocCompose.release.yml \
+              ps -a
+
+            echo "AutoDoc deployment commands completed."
