@@ -65,7 +65,9 @@ question: Articles of Incorporation (Form 532B)
 fields:
   - note: Return Documents To
   - "Name (Individual or Business Name)": field1
+    required: False
   - "Email Address": field2
+    required: False
   - "To the Attention of": field3
     required: False
   - Address: field4
@@ -81,6 +83,7 @@ fields:
 
   - note: Service Type
   - "Service Type": field9
+    required: False
     choices:
       - Regular service (no expedite fee; 3-7 business days): "1"
       - Expedite service 1 ($100; 2 business days after receipt): "2"
@@ -92,21 +95,31 @@ fields:
   - "Is the organization being formed for the purpose of economic development or land reutilization per Ohio Revised Code 1724?": field11
     datatype: yesno
   - "Name of Corporation": field12
+    required: False
   - "Location of Principal Office in Ohio (City)": field14
+    required: False
   - "Location of Principal Office in Ohio (County)": field15
+    required: False
   - "Effective Date": field16
     datatype: date
     required: False
   - "Purpose for which corporation is formed": field17
+    required: False
     input type: area
 
   - note: Original Appointment of Statutory Agent
   - "Name of Corporation": field18
+    required: False
   - "Name of Statutory Agent": field19
+    required: False
   - "Agent Address - Post office boxes and CMRAs are NOT allowed. See instructions for details": field20
+    required: False
   - City: field21
+    required: False
   - "Zip Code": field23
+    required: False
   - "Incorporator 1 Signature": field24
+    required: False
   - "Incorporator 2 Signature": field25
     required: False
   - "Incorporator 3 Signature": field26
@@ -114,14 +127,19 @@ fields:
 
   - note: Acceptance of Appointment
   - "Name of Statutory Agent": field27
+    required: False
   - "Name of Corporation": field28
+    required: False
   - "Individual Agent's Signature / Signature on Behalf of Business Serving as Agent": field29
+    required: False
 
   - note: Signatures
   - "Incorporator 1 Signature": field30
+    required: False
   - "By (if applicable)": field31
     required: False
   - "Incorporator 1 Print Name": field32
+    required: False
   - "Incorporator 2 Signature": field33
     required: False
   - "By (if applicable)": field34

@@ -41,12 +41,9 @@ export default function AuthProvider({ children }) {
   const [expiresSoon, setExpiresSoon] = useState(false)
   const [isRenewing, setIsRenewing] = useState(false)
   const [renewalError, setRenewalError] = useState('')
-  const [requiresReauthentication, setRequiresReauthentication] = useState(false)
-  const [reauthenticationMessage, setReauthenticationMessage] = useState('')
   const tokenRef = useRef(getAuthToken())
   const userRef = useRef(null)
   const refreshRequestRef = useRef(null)
-  const requiresReauthenticationRef = useRef(false)
   const lastActivityRef = useRef(null)
 
   const setCurrentUser = useCallback((nextUser) => {
@@ -60,35 +57,9 @@ export default function AuthProvider({ children }) {
     setToken(nextToken)
   }, [])
 
-  const requireReauthentication = useCallback((message, failedToken = tokenRef.current) => {
-    if (failedToken && tokenRef.current !== failedToken) return
-
-    const preservedUser = userRef.current
-    refreshRequestRef.current?.controller.abort()
-    refreshRequestRef.current = null
-    updateToken(null)
-    setIsLoading(false)
-    setError('')
-    setExpiresSoon(false)
-    setIsRenewing(false)
-    setRenewalError('')
-
-    if (preservedUser) {
-      requiresReauthenticationRef.current = true
-      setRequiresReauthentication(true)
-      setReauthenticationMessage(message)
-      setNotice('')
-      return
-    }
-
-    setCurrentUser(null)
-    setNotice(message)
-  }, [setCurrentUser, updateToken])
-
   const signOut = useCallback((message = '') => {
     refreshRequestRef.current?.controller.abort()
     refreshRequestRef.current = null
-    requiresReauthenticationRef.current = false
     updateToken(null)
     setCurrentUser(null)
     setIsLoading(false)
@@ -96,17 +67,23 @@ export default function AuthProvider({ children }) {
     setExpiresSoon(false)
     setIsRenewing(false)
     setRenewalError('')
-    setRequiresReauthentication(false)
-    setReauthenticationMessage('')
     setNotice(message)
   }, [setCurrentUser, updateToken])
+
+  const endSession = useCallback((message, failedToken = tokenRef.current) => {
+    if (failedToken && tokenRef.current !== failedToken) return
+    const inactive = lastActivityRef.current === null
+      || Date.now() - lastActivityRef.current > ACTIVE_SESSION_MS
+    signOut(message || (inactive
+      ? 'You were signed out for inactivity. Please sign in again.'
+      : 'Your session has expired. Please sign in again.'))
+  }, [signOut])
 
   const acceptToken = useCallback((nextToken) => {
     const currentUser = userRef.current
     const nextUserId = readTokenClaims(nextToken)?.sub
     const isCurrentUser = Boolean(currentUser && String(currentUser.id) === String(nextUserId))
 
-    requiresReauthenticationRef.current = false
     updateToken(nextToken)
     if (!isCurrentUser) setCurrentUser(null)
     setIsLoading(!isCurrentUser)
@@ -115,19 +92,17 @@ export default function AuthProvider({ children }) {
     setExpiresSoon(false)
     setIsRenewing(false)
     setRenewalError('')
-    setRequiresReauthentication(false)
-    setReauthenticationMessage('')
   }, [setCurrentUser, updateToken])
 
   const renewSession = useCallback(async () => {
     const currentToken = tokenRef.current
-    if (!currentToken || requiresReauthenticationRef.current) {
+    if (!currentToken) {
       throw sessionRequiredError()
     }
 
     const expiresAt = readTokenExpiry(currentToken)
     if (!expiresAt || expiresAt <= Date.now()) {
-      requireReauthentication('Your session has ended. Sign in again to continue your work.', currentToken)
+      endSession(undefined, currentToken)
       throw sessionRequiredError()
     }
 
@@ -153,7 +128,7 @@ export default function AuthProvider({ children }) {
       .catch((requestError) => {
         if (!controller.signal.aborted && tokenRef.current === currentToken) {
           if (requestError.response?.status === 401) {
-            requireReauthentication('Your session has ended. Sign in again to continue your work.', currentToken)
+            endSession('Your session has ended. Please sign in again.', currentToken)
           } else {
             setRenewalError('We could not renew your session. Check your connection and try again.')
             setExpiresSoon(true)
@@ -170,24 +145,24 @@ export default function AuthProvider({ children }) {
     refreshRequestRef.current = request
     setIsRenewing(true)
     return request.promise
-  }, [requireReauthentication, updateToken])
+  }, [endSession, updateToken])
 
   const ensureSessionForRequest = useCallback(async () => {
     const currentToken = tokenRef.current
-    if (!currentToken || requiresReauthenticationRef.current) {
+    if (!currentToken) {
       throw sessionRequiredError()
     }
 
     const expiresAt = readTokenExpiry(currentToken)
     if (!expiresAt || expiresAt <= Date.now()) {
-      requireReauthentication('Your session has ended. Sign in again to continue your work.', currentToken)
+      endSession(undefined, currentToken)
       throw sessionRequiredError()
     }
 
     if (expiresAt - Date.now() <= RENEWAL_WINDOW_MS) {
       await renewSession()
     }
-  }, [renewSession, requireReauthentication])
+  }, [renewSession, endSession])
 
   useEffect(() => {
     setAuthRequestHandler(ensureSessionForRequest)
@@ -205,13 +180,13 @@ export default function AuthProvider({ children }) {
           && requestToken
           && requestToken === tokenRef.current
         ) {
-          requireReauthentication('Your session has ended. Sign in again to continue your work.', requestToken)
+          endSession('Your session has ended. Please sign in again.', requestToken)
         }
         return Promise.reject(requestError)
       },
     )
     return () => api.interceptors.response.eject(interceptor)
-  }, [requireReauthentication])
+  }, [endSession])
 
   useEffect(() => {
     if (!token) return undefined
@@ -260,7 +235,7 @@ export default function AuthProvider({ children }) {
 
       const expiresAt = readTokenExpiry(currentToken)
       if (!expiresAt || expiresAt <= Date.now()) {
-        requireReauthentication('Your session has ended. Sign in again to continue your work.', currentToken)
+        endSession(undefined, currentToken)
         return
       }
 
@@ -271,14 +246,14 @@ export default function AuthProvider({ children }) {
 
     function recordActivity() {
       if (document.visibilityState !== 'visible' || !document.hasFocus()) return
-      lastActivityRef.current = Date.now()
       checkSessionExpiry(true)
+      lastActivityRef.current = Date.now()
     }
 
     function checkOnFocusReturn() {
       if (document.visibilityState !== 'visible' || !document.hasFocus()) return
-      lastActivityRef.current = Date.now()
       checkSessionExpiry(true)
+      lastActivityRef.current = Date.now()
     }
 
     function checkOnInterval() {
@@ -305,7 +280,7 @@ export default function AuthProvider({ children }) {
       document.removeEventListener('visibilitychange', checkOnFocusReturn)
       window.clearInterval(interval)
     }
-  }, [token, renewSession, requireReauthentication])
+  }, [token, renewSession, endSession])
 
   async function signIn(username, password) {
     const response = await api.post('/api/auth/login', { username, password })
@@ -332,8 +307,6 @@ export default function AuthProvider({ children }) {
       expiresSoon,
       isRenewing,
       renewalError,
-      requiresReauthentication,
-      reauthenticationMessage,
       signIn,
       signOut,
       changePassword,

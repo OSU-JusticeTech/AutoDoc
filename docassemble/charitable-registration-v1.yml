@@ -29,7 +29,7 @@ attachment:
 
     **Date of organization’s formation, incorporation, agreement or constitution (whichever occurred first)**
 
-    ${ format_date(field6, format='MM/dd/yyyy') }
+    ${ format_date(field6, format='MM/dd/yyyy') if field6 else "Not provided" }
 
     **Ohio Secretary of State Entity Number**
 
@@ -37,15 +37,15 @@ attachment:
 
     **In which month does your fiscal year end?**
 
-    ${ field12 }
+    ${ field12 or "Not provided" }
 
     **Organization’s purpose category**
 
-    ${ field13 }
+    ${ field13 or "Not provided" }
 
     **Please state your organization’s charitable purpose**
 
-    ${ field14 }
+    ${ field14 or "Not provided" }
 
     **Chapters included in the group IRS tax return that have assets or solicit in Ohio**
 
@@ -62,11 +62,13 @@ fields:
   - note: Formation
   - "*Date of organization’s formation, incorporation, agreement or constitution (whichever occurred first):": field6
     datatype: date
+    required: False
   - "If your organization is registered with the Ohio Secretary of State, please provide your Ohio Secretary of State Entity Number:": field7
     required: False
 
   - note: Fiscal Year End
   - "*In which month does your fiscal year end?": field12
+    required: False
     choices:
       - January
       - February
@@ -83,6 +85,7 @@ fields:
 
   - note: Step 2. Organization’s Purpose
   - "*Organization’s purpose category:": field13
+    required: False
     choices:
       - Arts, Culture, and Humanities
       - Education
@@ -112,6 +115,7 @@ fields:
       - Unknown
   - "*Please state your organization’s charitable purpose:": field14
     input type: area
+    required: False
 
   - note: Step 3. Chapters
   - note: "Please list the following information for each chapter organization: EIN, chapter name, tax exempt type, primary business address, and mailing address."

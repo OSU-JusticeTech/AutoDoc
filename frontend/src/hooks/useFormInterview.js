@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import api from "../api";
-import { getAutofillValue } from "../components/forms/FieldInput";
-import useAuth from "./useAuth";
+import { getAutofillValue, effectiveFieldValue, fieldValuesMatch } from "../components/forms/formValues";
 
 const lockClaims = new Map();
 
@@ -23,6 +22,7 @@ function createInitialState() {
     saveError: "",
     saveMessage: "",
     syncMessage: "",
+    syncReview: null,
     hasUnmappedFields: false,
   };
 }
@@ -86,6 +86,10 @@ function prepareFields(question) {
         choices.push({ value, label: source.choices[value], selected: false });
       }
     }
+    const isBooleanChoice = source.inputtype === "yesnoradio";
+    if (isBooleanChoice && choices.length === 0) {
+      choices.push({ value: true, label: "Yes" }, { value: false, label: "No" });
+    }
 
     let initialValue;
     if (isCheckboxGroup) {
@@ -112,11 +116,13 @@ function prepareFields(question) {
       isDate:
         kind === "date" ||
         (typeof source.datatype === "string" && source.datatype.toLowerCase() === "date"),
-      isCheckbox:
+      isBooleanChoice,
+      isCheckbox: !isBooleanChoice && (
         kind.indexOf("yesno") !== -1 ||
         kind.indexOf("checkbox") !== -1 ||
         kind.indexOf("boolean") !== -1 ||
-        kind === "yes/no",
+        kind === "yes/no"
+      ),
       isMultiline:
         Boolean(source.multiline) ||
         source.inputtype === "area" ||
@@ -152,6 +158,7 @@ function questionVariables(fields, values) {
     if (value === undefined) {
       value = field.isCheckboxGroup ? {} : field.isCheckbox ? false : "";
     }
+    if (field.isBooleanChoice && value === "") value = null;
     variables[field.variable] = value;
   }
   return variables;
@@ -200,11 +207,6 @@ export default function useFormInterview(formId, projectId) {
   const draftRef = useRef({});
   const recoveryDraftRef = useRef(null);
   const [reloadVersion, setReloadVersion] = useState(0);
-  const { requiresReauthentication = false } = useAuth() || {};
-  const reauthenticationRef = useRef(requiresReauthentication);
-  useEffect(() => {
-    reauthenticationRef.current = requiresReauthentication;
-  }, [requiresReauthentication]);
   useEffect(() => {
     draftRef.current = state.values;
   }, [state.values]);
@@ -286,7 +288,7 @@ export default function useFormInterview(formId, projectId) {
     lockClaims.set(documentId, claim);
 
     async function refreshLock() {
-      if (reauthenticationRef.current || document.visibilityState !== "visible") return;
+      if (document.visibilityState !== "visible") return;
       try {
         await api.put(`/api/projects/${projectId}/documents/${documentId}/lock`, undefined, { skipAuthRenewal: true });
       } catch (error) {
@@ -555,22 +557,26 @@ export default function useFormInterview(formId, projectId) {
       if (!mountedRef.current) return;
 
       setState((current) => {
-        const updates = {};
+        if (!current.lockActive || current.interviewToken !== state.interviewToken) return { ...current, syncing: false };
+        const changes = [];
+        let section = "";
         for (const field of current.fields) {
+          if (field.note) {
+            section = field.note;
+            continue;
+          }
           if (!field.variable) continue;
-          const value = getAutofillValue(field, profileAnswers[field.variable]);
-          if (value !== undefined) updates[field.variable] = value;
+          const profileValue = getAutofillValue(field, profileAnswers[field.variable]);
+          const formValue = effectiveFieldValue(field, current.values[field.variable]);
+          if (profileValue !== undefined && !fieldValuesMatch(field, formValue, profileValue)) {
+            changes.push({ field, section, formValue, profileValue });
+          }
         }
-        const changed = Object.keys(updates).some(
-          (variable) => !valuesMatch(current.values[variable], updates[variable]),
-        );
         return {
           ...current,
-          values: changed ? { ...current.values, ...updates } : current.values,
           syncing: false,
-          syncMessage: Object.keys(updates).length > 0
-            ? "Questionnaire answers synchronized."
-            : "No questionnaire answers apply to this page.",
+          syncReview: changes.length ? { changes, interviewToken: current.interviewToken } : null,
+          syncMessage: changes.length ? "" : "No different questionnaire answers apply to this page.",
         };
       });
     } catch (error) {
@@ -585,6 +591,31 @@ export default function useFormInterview(formId, projectId) {
     }
   }
 
+  function cancelSync() {
+    setState((current) => ({ ...current, syncReview: null }));
+  }
+
+  function confirmSync(selections) {
+    if (busyRef.current) return;
+    setState((current) => {
+      const review = current.syncReview;
+      if (!review) return current;
+      if (!current.lockActive || review.interviewToken !== current.interviewToken ||
+        review.changes.some(({ field, formValue }) => !fieldValuesMatch(field, current.values[field.variable], formValue))) {
+        return { ...current, syncReview: null, syncMessage: "The form changed. Please sync again." };
+      }
+      const values = { ...current.values };
+      let changed = false;
+      for (const { field, profileValue } of review.changes) {
+        if (selections[field.variable]) {
+          values[field.variable] = profileValue;
+          changed = true;
+        }
+      }
+      return { ...current, values, syncReview: null, syncMessage: changed ? "Selected questionnaire answers applied. Save your progress to keep them." : "Original form answers kept." };
+    });
+  }
+
   return {
     state,
     updateValue,
@@ -592,6 +623,8 @@ export default function useFormInterview(formId, projectId) {
     saveProgress,
     resetDocument,
     syncFromQuestionnaire,
+    cancelSync,
+    confirmSync,
     retryLock: () => {
       recoveryDraftRef.current = { ...draftRef.current };
       setReloadVersion((version) => version + 1);

@@ -4,6 +4,7 @@ import FinalQuestion from "../components/forms/FinalQuestion";
 import { RawQuestion, SectionHeading } from "../components/forms/QuestionDisplay";
 import StatusAlert from "../components/forms/StatusAlert";
 import useFormInterview from "../hooks/useFormInterview";
+import QuestionnaireSyncDialog from "../components/forms/QuestionnaireSyncDialog";
 
 function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refreshProfileAnswers }) {
   const {
@@ -13,6 +14,8 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refresh
     saveProgress,
     resetDocument,
     syncFromQuestionnaire,
+    cancelSync,
+    confirmSync,
     hasUnsavedChanges,
     showValidation,
     retryLock,
@@ -63,9 +66,10 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refresh
   }
 
   return (
-    <div className="autodoc-stack">
+    <div className="autodoc-stack autodoc-interview">
       <section className="autodoc-form-save" aria-label="Form actions">
         <div className="autodoc-form-save-actions">
+          {!isFinal && <>
           <button
             className="bux-button"
             disabled={cannotSave}
@@ -82,6 +86,7 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refresh
           >
             {state.syncing ? "Syncing..." : "Sync From Questionaire"}
           </button>
+          </>}
           <button
             className="bux-button autodoc-form-save-secondary autodoc-form-reset"
             disabled={!state.lockActive || isBusy}
@@ -115,13 +120,13 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refresh
         <StatusAlert message="This form contains a field without a Docassemble variable name. Progress cannot be saved." />
       )}
 
-      {isFinal && (
-        <FinalQuestion
-          formId={formId}
-          interviewToken={state.interviewToken}
-          projectId={projectId}
-          disabled={!state.lockActive}
-          question={state.question}
+      {isFinal && <FinalQuestion projectId={projectId} />}
+      {state.syncReview && (
+        <QuestionnaireSyncDialog
+          review={state.syncReview}
+          onCancel={cancelSync}
+          onConfirm={confirmSync}
+          disabled={!state.lockActive || isBusy}
         />
       )}
 

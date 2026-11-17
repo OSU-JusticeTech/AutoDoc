@@ -14,6 +14,7 @@ if ENV_PATH.exists() and load_dotenv is not None:
 DOCASSEMBLE_URL = os.environ.get("DOCASSEMBLE_URL", "http://localhost:8080")
 DOCASSEMBLE_API_KEY = os.environ.get("DOCASSEMBLE_API_KEY", "")
 INTERVIEW_TOKEN_KEY = os.environ.get("INTERVIEW_TOKEN_KEY", "")
+DOCUMENT_STORAGE_DIR = Path(os.environ.get("DOCUMENT_STORAGE_DIR", str(Path(__file__).resolve().parents[2] / "database" / "documents")))
 
 
 def is_enabled(value: str) -> bool:

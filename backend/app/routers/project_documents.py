@@ -1,6 +1,9 @@
 from contextlib import contextmanager
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any, Iterator, Literal
+from io import BytesIO
+from urllib.parse import quote
+from zipfile import ZipFile, ZIP_DEFLATED
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, ConfigDict
@@ -10,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_current_user, get_project
 from app.db import get_db
+from app.document_files import REVIEW_PDF, document_file, finish_document_files, safe_filename, validate_pdf
 from app.routers.profile_answer_helpers import normalize_profile_answer, project_answer_values
 from app.routers.profile_mapping_helpers import (
     profile_mapping_rows,
@@ -132,8 +136,11 @@ def serialized_document_operation(db: Session) -> Iterator[None]:
         yield
         db.commit()
     except BaseException:
+        finish_document_files(db, False)
         db.rollback()
         raise
+    else:
+        finish_document_files(db, True)
 
 
 def set_lock(
@@ -212,6 +219,43 @@ def list_documents(
     if form_id is not None:
         query = query.filter(Document.form_id == form_id)
     return query.order_by(Document.id).all()
+
+
+@router.get("/bundle")
+def download_bundle(
+    project: Project = Depends(get_project),
+    db: Session = Depends(get_db),
+) -> Response:
+    with serialized_document_operation(db):
+        documents = db.query(Document).filter(
+            Document.project_id == project.id,
+            Document.status == "completed",
+        ).order_by(Document.id).all()
+        if not documents:
+            raise HTTPException(status_code=409, detail="There are no completed documents to download.")
+        archive = BytesIO()
+        used_names = {"review-information.pdf"}
+        try:
+            with ZipFile(archive, "w", compression=ZIP_DEFLATED) as bundle:
+                for document in documents:
+                    content = document_file(document).read_bytes()
+                    validate_pdf(content)
+                    filename = safe_filename(document.file_name or "", f"document-{document.id}.pdf")
+                    if filename in used_names:
+                        filename = f"{filename.removesuffix('.pdf')} - {document.id}.pdf"
+                    used_names.add(filename)
+                    bundle.writestr(filename, content)
+                review = REVIEW_PDF.read_bytes()
+                validate_pdf(review)
+                bundle.writestr("review-information.pdf", review)
+        except OSError as exc:
+            raise HTTPException(status_code=409, detail="A saved PDF is unavailable. Open the completed forms to regenerate it, then try again.") from exc
+        filename = f"{safe_filename(project.name, 'project')} - {datetime.now(UTC).date().isoformat()}.zip"
+        return Response(
+            content=archive.getvalue(),
+            media_type="application/zip",
+            headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"},
+        )
 
 
 @router.get("/{doc_id}", response_model=DocumentOut)

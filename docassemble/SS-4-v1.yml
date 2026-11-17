@@ -38,7 +38,7 @@ attachment:
     - "topmostSubform[0].Page1[0].f1_28[0]": ${ (field16 or "") if field15 == "created_a_trust" else "" }
     - "topmostSubform[0].Page1[0].f1_29[0]": ${ (field16 or "") if field15 == "created_pension_plan" else "" }
     - "topmostSubform[0].Page1[0].f1_30[0]": ${ (field16 or "") if field15 == "other_reason" else "" }
-    - "topmostSubform[0].Page1[0].f1_31[0]": ${ format_date(field17, format='MM/dd/yyyy') }
+    - "topmostSubform[0].Page1[0].f1_31[0]": ${ format_date(field17, format='MM/dd/yyyy') if field17 else "" }
     - "topmostSubform[0].Page1[0].f1_32[0]": ${ field18 or "" }
     - "topmostSubform[0].Page1[0].f1_33[0]": ${ field35 }
     - "topmostSubform[0].Page1[0].f1_34[0]": ${ field36 }
@@ -104,6 +104,7 @@ question: IRS Form SS-4 (Application for EIN)
 fields:
   - note: Organization
   - "Legal name of entity (or individual) for whom the EIN is being requested": field1
+    required: False
   - "Trade name of business (if different from the legal name)": field2
     required: False
   - "Executor, administrator, trustee, “care of” name": field33
@@ -112,16 +113,21 @@ fields:
 
   - note: Mailing Address
   - "Mailing address (room, apt., suite no. and street, or P.O. box)": field3
+    required: False
   - "City, state, and ZIP code (if foreign, see instructions)": field4
+    required: False
   - "Street address (if different) (Don’t enter a P.O. box.)": field6
     required: False
   - "City, state, and ZIP code (if foreign, see instructions)": field7
     required: False
   - "County and state where principal business is located": field9
+    required: False
 
   - note: Responsible Party
   - "Name of responsible party": field10
+    required: False
   - "SSN, ITIN, or EIN": field11
+    required: False
 
   - note: Type of Entity
   - "Type of entity": field12
@@ -183,6 +189,7 @@ fields:
   - note: Dates and Employees
   - "Date business started or acquired (month, day, year). See instructions.": field17
     datatype: date
+    required: False
   - "Clsoing month of accounting year": field18
     required: False
   - note: "Highest number of employees expected in the next 12 months (enter 0 if none)."
@@ -226,8 +233,7 @@ fields:
     required: False
   - note: Previous EIN
   - "Has the applicant entity ever applied for and received an EIN?": field22
-    datatype: yesno
-    required: False
+    datatype: yesnoradio
   - "Previous EIN": field23
     required: False
     show if: field22
@@ -258,8 +264,6 @@ fields:
 
 mandatory: True
 code: |
-  if not field17:
-    force_ask('field17')
   json_response({
     "final": True,
     "downloadUrl": generated_document.pdf.url_for(
