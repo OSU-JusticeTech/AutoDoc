@@ -10,6 +10,10 @@ function getProgress(document) {
     return "Exported";
   }
 
+  if (document.status === "completed") {
+    return "Complete";
+  }
+
   return "In progress";
 }
 

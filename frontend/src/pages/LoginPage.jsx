@@ -30,7 +30,7 @@ export default function LoginPage() {
       <section className="autodoc-auth-card" aria-labelledby="login-heading">
         <h1 className="bux-h1" id="login-heading">Sign in</h1>
         <p>Sign in to manage your projects and incorporation forms.</p>
-        {notice && <p role="status">{notice}</p>}
+        {notice && <div className="bux-alert bux-alert--warning" role="alert">{notice}</div>}
         <form className="bux-form" onSubmit={handleSubmit}>
           <div className="bux-form-element">
             <label className="bux-form-element__label" htmlFor="username">Username</label>

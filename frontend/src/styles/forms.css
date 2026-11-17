@@ -3,6 +3,14 @@
   color: var(--color-gray-90, #212325);
 }
 
+.autodoc-completion-heading .bux-h1 {
+  margin: 0 0 0.5rem;
+}
+
+.autodoc-completion-heading p {
+  margin: 0;
+}
+
 .autodoc-version-label,
 .autodoc-form-status {
   color: var(--color-gray-70, #53565a);
@@ -238,6 +246,77 @@
   font: inherit;
   padding: 0;
   text-decoration: underline;
+}
+
+.autodoc-interview {
+  container-type: inline-size;
+}
+
+.autodoc-sync-dialog {
+  background: #fff;
+  color: var(--color-gray-90, #212325);
+  border: 1px solid var(--color-gray-20, #dfe3e6);
+  border-top: 4px solid var(--color-scarlet-60, #ba0c2f);
+  padding: 1.5rem;
+  width: 100cqw;
+  max-height: calc(100dvh - 2rem);
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+.autodoc-sync-dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+.autodoc-sync-dialog h2 {
+  color: inherit;
+  margin-top: 0;
+}
+
+.autodoc-sync-choice {
+  border: 0;
+  margin: 1.5rem 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.autodoc-sync-choice legend {
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 0.75rem;
+}
+
+.autodoc-sync-choice label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--color-gray-20, #dfe3e6);
+  background: #fff;
+  cursor: pointer;
+}
+
+.autodoc-sync-choice label + label {
+  border-top: 0;
+}
+
+.autodoc-sync-choice input {
+  flex: none;
+  accent-color: var(--color-scarlet-60, #ba0c2f);
+}
+
+.autodoc-sync-answer {
+  display: block;
+  margin-top: 0.25rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.autodoc-sync-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
 }
 
 @media (max-width: 700px) {
