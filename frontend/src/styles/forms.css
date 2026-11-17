@@ -54,6 +54,20 @@
   margin-top: var(--spacing-sp-24, 1.5rem);
 }
 
+.autodoc-lock-alert,
+.autodoc-lock-alert .bux-alert__message {
+  align-items: center;
+}
+
+.autodoc-lock-alert .bux-alert__message {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.autodoc-lock-alert .bux-alert__message-title {
+  margin-bottom: 0;
+}
+
 .autodoc-section-heading {
   border-bottom: 1px solid var(--color-gray-20, #dfe3e6);
   margin-top: var(--spacing-sp-24, 1.5rem);
