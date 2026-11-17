@@ -10,3 +10,4 @@ required_forms/
 .env.docker
 test.py
 database/documents/
+.coverage
