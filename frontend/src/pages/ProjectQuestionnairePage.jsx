@@ -241,6 +241,7 @@ function ProjectQuestionnaire({ projectId }) {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
+  const [saveError, setSaveError] = useState("");
   const sectionRequestId = useRef(0);
   const tabRefs = useRef({});
 
@@ -382,6 +383,7 @@ function ProjectQuestionnaire({ projectId }) {
     setValues((currentValues) => ({ ...currentValues, [questionId]: nextValue }));
     setError("");
     setSaveMessage("");
+    setSaveError("");
   }
 
   function selectSection(sectionName) {
@@ -392,6 +394,7 @@ function ProjectQuestionnaire({ projectId }) {
       setIsSectionLoading(true);
       setError("");
       setSaveMessage("");
+      setSaveError("");
       setSelectedSection(sectionName);
     }
   }
@@ -420,6 +423,8 @@ function ProjectQuestionnaire({ projectId }) {
 
   async function handleSave(event) {
     event.preventDefault();
+    if (isSaving) return;
+    setSaveError("");
 
     const visibleQuestionIds = new Set(subsections.flatMap((subsection) => subsection.questions.map((question) => question.id)));
     const selectedQuestionsById = new Map(questions.map((question) => [question.id, question]));
@@ -467,7 +472,7 @@ function ProjectQuestionnaire({ projectId }) {
       setConditionAnswers(response.data.condition_answers || {});
       setSaveMessage("Your visible changes have been saved.");
     } catch (requestError) {
-      setError(getRequestErrorMessage(requestError, "We could not save your changes."));
+      setSaveError(getRequestErrorMessage(requestError, "We could not save your changes."));
     } finally {
       setIsSaving(false);
     }
@@ -497,9 +502,7 @@ function ProjectQuestionnaire({ projectId }) {
               <h1 className="bux-h1">Organization questionnaire</h1>
               <p>Questionnaire that helps organize repetitive fields across incorporation forms</p>
             </div>
-            <p aria-live="polite" className="autodoc-questionnaire-save-state">
-              {isSaving ? "Saving changes..." : hasUnsavedChanges ? "You have unsaved changes." : saveMessage}
-            </p>
+            {hasUnsavedChanges && <p className="autodoc-questionnaire-save-state">You have unsaved changes.</p>}
           </div>
           {sectionNames.length === 0 ? (
             <p>There are no organization questions available right now.</p>
@@ -542,7 +545,7 @@ function ProjectQuestionnaire({ projectId }) {
                   <p>There are no questions in this section right now.</p>
                 )}
                 {!isSectionLoading && questions.length > 0 && (
-                  <form className="autodoc-form autodoc-questionnaire" onSubmit={handleSave}>
+                  <form aria-busy={isSaving} className="autodoc-form autodoc-questionnaire" onSubmit={handleSave}>
                     {subsections.length === 0 ? (
                       <p>There are no questions available for the answers provided.</p>
                     ) : (
@@ -567,9 +570,13 @@ function ProjectQuestionnaire({ projectId }) {
                       })
                     )}
                     <div className="autodoc-form-actions">
-                      <button className="bux-button bux-button--primary" disabled={isSaving || dirtySelectedQuestionIds.length === 0} type="submit">
+                      <button className="bux-button bux-button--primary" disabled={isSaving} type="submit">
                         {isSaving ? "Saving..." : "Save questionnaire"}
                       </button>
+                      <p aria-atomic="true" className="autodoc-questionnaire-save-feedback" role="status">
+                        {isSaving ? "Saving your changes..." : saveMessage}
+                      </p>
+                      {saveError && <div className="bux-alert bux-alert--error" role="alert">{saveError}</div>}
                     </div>
                   </form>
                 )}

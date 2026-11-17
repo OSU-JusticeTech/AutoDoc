@@ -10,7 +10,7 @@ database_folder = os.path.dirname(os.path.abspath(__file__))
 default_database_path = os.path.join(database_folder, "autodoc.db")
 DATABASE_URL = os.environ.get("DATABASE_URL", f"sqlite:///{default_database_path}")
 
-engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False, "timeout": 120})
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 

@@ -23,7 +23,13 @@ from app.routers.forms import (
     start_session,
 )
 from app.routers.profile_mapping_helpers import resolved_profile_mapping_answers
-from app.routers.project_documents import DocumentOut, ProfileAnswerOut, require_edit_lock
+from app.routers.project_documents import (
+    DocumentOut,
+    ProfileAnswerOut,
+    acquire_edit_lock,
+    require_edit_lock,
+    serialized_document_operation,
+)
 from models import Document, Form, Project, ProjectAssignedForm, User, utcnow
 
 router = APIRouter(prefix="/api/projects/{project_id}/forms", tags=["project forms"])
@@ -254,14 +260,6 @@ def get_or_create_document(project: Project, form: Form, db: Session) -> Documen
     return document
 
 
-def stale_interview(db: Session, document_id: int) -> None:
-    """Always raises 409: the document was exported, or the session or token no
-    longer matches."""
-    current = db.get(Document, document_id)
-    if current is not None and current.status == "exported":
-        raise HTTPException(status_code=409, detail="Document has already been exported")
-    raise HTTPException(status_code=409, detail="Document interview session is missing")
-
 
 def advance_document_revision(
     db: Session,
@@ -287,16 +285,11 @@ def advance_document_revision(
     try:
         result = db.execute(statement)
     except SQLAlchemyError as exc:
-        db.rollback()
         raise HTTPException(status_code=500, detail="Could not save document progress") from exc
     if result.rowcount != 1:
-        db.rollback()
-        stale_interview(db, document.id)
-    try:
-        db.commit()
-    except SQLAlchemyError as exc:
-        db.rollback()
-        raise HTTPException(status_code=500, detail="Could not save document progress") from exc
+        if document.status == "exported":
+            raise HTTPException(status_code=409, detail="Document has already been exported")
+        raise HTTPException(status_code=409, detail="Document interview session is missing")
     db.refresh(document)
     return document.updated_at
 
@@ -326,18 +319,12 @@ def clear_document_interview(db: Session, document: Document) -> None:
     try:
         result = db.execute(statement)
     except SQLAlchemyError as exc:
-        db.rollback()
         raise HTTPException(status_code=500, detail="Could not reset document interview") from exc
     if result.rowcount != 1:
-        db.rollback()
-        stale_interview(db, document.id)
-    try:
-        db.commit()
-    except SQLAlchemyError as exc:
-        db.rollback()
-        raise HTTPException(status_code=500, detail="Could not reset document interview") from exc
+        if document.status == "exported":
+            raise HTTPException(status_code=409, detail="Document has already been exported")
+        raise HTTPException(status_code=409, detail="Document interview session is missing")
     db.refresh(document)
-
 
 def token_document_interview(
     value: str,
@@ -579,6 +566,7 @@ def interview_response(
 def open_interview(
     form_id: str,
     project: Project = Depends(get_project),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Resume the saved session, or start a new one that is not stored until the
@@ -589,22 +577,25 @@ def open_interview(
         if form.interview_path is None:
             raise HTTPException(status_code=409, detail="This form's interview is not available")
         document = get_or_create_document(project, form, db)
-    if document.status == "exported":
-        raise HTTPException(status_code=409, detail="Document has already been exported")
 
-    if has_saved_interview(document):
-        interview, session, secret = document_interview(document)
-        return interview_response(document, interview, session, secret, True)
-    if form.interview_path is None:
-        raise HTTPException(status_code=409, detail="This form's interview is not available")
-    session_data = start_session(form.interview_path)
-    return interview_response(
-        document,
-        form.interview_path,
-        session_data.session,
-        session_data.secret,
-        False,
-    )
+    with serialized_document_operation(db):
+        db.refresh(document)
+        if document.status == "exported":
+            raise HTTPException(status_code=409, detail="Document has already been exported")
+        acquire_edit_lock(db, document, user)
+        if has_saved_interview(document):
+            interview, session, secret = document_interview(document)
+            return interview_response(document, interview, session, secret, True)
+        if form.interview_path is None:
+            raise HTTPException(status_code=409, detail="This form's interview is not available")
+        session_data = start_session(form.interview_path)
+        return interview_response(
+            document,
+            form.interview_path,
+            session_data.session,
+            session_data.secret,
+            False,
+        )
 
 
 @router.put("/{form_id}/interview")
@@ -622,46 +613,48 @@ def save_interview(
     document = form_document(project.id, form_id, db)
     if document is None:
         raise HTTPException(status_code=409, detail="Document interview session is missing")
-    if document.status == "exported":
-        raise HTTPException(status_code=409, detail="Document has already been exported")
-    require_edit_lock(document, user)
 
-    token, _ = token_document_interview(body.interview_token, document, project, form_id)
-    question = current_question(token.interview_path, token.session, token.secret)
-    draft = {
-        "question_name": interview_question_name(question),
-        "variables": body.variables,
-    }
-    post_session(
-        token.interview_path,
-        token.session,
-        token.secret,
-        {INTERVIEW_DRAFT_VARIABLE: draft},
-        evaluate_question=False,
-        response_json=False,
-    )
-    updated_at = advance_document_revision(
-        db,
-        document,
-        {
-            "docassemble_session": token.session,
-            "docassemble_secret": token.secret,
-            "interview_path": token.interview_path,
-        },
-    )
-    return {
-        "updated_at": updated_at,
-        "interview_token": token_for_interview(
-            document.id,
-            document.project_id,
-            document.form_id,
-            document_revision(document),
+    with serialized_document_operation(db):
+        db.refresh(document)
+        if document.status == "exported":
+            raise HTTPException(status_code=409, detail="Document has already been exported")
+        require_edit_lock(document, user)
+        token, _ = token_document_interview(body.interview_token, document, project, form_id)
+        question = current_question(token.interview_path, token.session, token.secret)
+        draft = {
+            "question_name": interview_question_name(question),
+            "variables": body.variables,
+        }
+        post_session(
             token.interview_path,
             token.session,
             token.secret,
-        ),
-        "saved_session": True,
-    }
+            {INTERVIEW_DRAFT_VARIABLE: draft},
+            evaluate_question=False,
+            response_json=False,
+        )
+        updated_at = advance_document_revision(
+            db,
+            document,
+            {
+                "docassemble_session": token.session,
+                "docassemble_secret": token.secret,
+                "interview_path": token.interview_path,
+            },
+        )
+        return {
+            "updated_at": updated_at,
+            "interview_token": token_for_interview(
+                document.id,
+                document.project_id,
+                document.form_id,
+                document_revision(document),
+                token.interview_path,
+                token.session,
+                token.secret,
+            ),
+            "saved_session": True,
+        }
 
 
 @router.post("/{form_id}/interview/download")
@@ -669,6 +662,7 @@ def download_interview(
     form_id: str,
     body: InterviewDownload,
     project: Project = Depends(get_project),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Response:
     """Fetch the finished PDF from Docassemble and stream it through the
@@ -677,31 +671,34 @@ def download_interview(
     document = form_document(project.id, form_id, db)
     if document is None:
         raise HTTPException(status_code=409, detail="Document interview session is missing")
-    if document.status == "exported":
-        raise HTTPException(status_code=409, detail="Document has already been exported")
 
-    token, _ = token_document_interview(body.interview_token, document, project, form_id)
-    question = current_question(token.interview_path, token.session, token.secret)
-    download_url = docassemble_download_url(question)
-    try:
-        download_response = requests.get(
-            download_url,
-            headers=DOCASSEMBLE_HEADERS,
-            timeout=30,
-            allow_redirects=False,
+    with serialized_document_operation(db):
+        db.refresh(document)
+        if document.status == "exported":
+            raise HTTPException(status_code=409, detail="Document has already been exported")
+        require_edit_lock(document, user)
+        token, _ = token_document_interview(body.interview_token, document, project, form_id)
+        question = current_question(token.interview_path, token.session, token.secret)
+        download_url = docassemble_download_url(question)
+        try:
+            download_response = requests.get(
+                download_url,
+                headers=DOCASSEMBLE_HEADERS,
+                timeout=30,
+                allow_redirects=False,
+            )
+            download_response.raise_for_status()
+        except requests.RequestException as exc:
+            raise HTTPException(status_code=502, detail="Could not reach Docassemble") from exc
+        if not 200 <= download_response.status_code < 300:
+            raise HTTPException(status_code=502, detail="Unexpected response from Docassemble")
+
+        filename = download_filename(form, project)
+        return Response(
+            content=download_response.content,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"},
         )
-        download_response.raise_for_status()
-    except requests.RequestException as exc:
-        raise HTTPException(status_code=502, detail="Could not reach Docassemble") from exc
-    if not 200 <= download_response.status_code < 300:
-        raise HTTPException(status_code=502, detail="Unexpected response from Docassemble")
-
-    filename = download_filename(form, project)
-    return Response(
-        content=download_response.content,
-        media_type="application/pdf",
-        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"},
-    )
 
 
 @router.post("/{form_id}/interview/answer")
@@ -718,53 +715,55 @@ def answer_interview(
     document = form_document(project.id, form_id, db)
     if document is None:
         raise HTTPException(status_code=409, detail="Document interview session is missing")
-    if document.status == "exported":
-        raise HTTPException(status_code=409, detail="Document has already been exported")
-    require_edit_lock(document, user)
 
-    token, saved_session = token_document_interview(
-        body.interview_token,
-        document,
-        project,
-        form_id,
-    )
-    current_question_response = current_question(
-        token.interview_path,
-        token.session,
-        token.secret,
-    )
-    question = post_session(
-        token.interview_path,
-        token.session,
-        token.secret,
-        {
-            **checkbox_variables(current_question_response, body.variables),
-            INTERVIEW_DRAFT_VARIABLE: None,
-        },
-        question_name=body.questionName,
-        event_list=body.eventList,
-    )
-    values = interview_values(
-        question,
-        current_variables(token.interview_path, token.session, token.secret),
-    )
-    if saved_session:
-        advance_document_revision(db, document, {})
-    return {
-        "question": question,
-        "updated_at": document.updated_at,
-        "values": values,
-        "interview_token": token_for_interview(
-            document.id,
-            document.project_id,
-            document.form_id,
-            document_revision(document),
+    with serialized_document_operation(db):
+        db.refresh(document)
+        if document.status == "exported":
+            raise HTTPException(status_code=409, detail="Document has already been exported")
+        require_edit_lock(document, user)
+        token, saved_session = token_document_interview(
+            body.interview_token,
+            document,
+            project,
+            form_id,
+        )
+        current_question_response = current_question(
             token.interview_path,
             token.session,
             token.secret,
-        ),
-        "saved_session": saved_session,
-    }
+        )
+        question = post_session(
+            token.interview_path,
+            token.session,
+            token.secret,
+            {
+                **checkbox_variables(current_question_response, body.variables),
+                INTERVIEW_DRAFT_VARIABLE: None,
+            },
+            question_name=body.questionName,
+            event_list=body.eventList,
+        )
+        values = interview_values(
+            question,
+            current_variables(token.interview_path, token.session, token.secret),
+        )
+        if saved_session:
+            advance_document_revision(db, document, {})
+        return {
+            "question": question,
+            "updated_at": document.updated_at,
+            "values": values,
+            "interview_token": token_for_interview(
+                document.id,
+                document.project_id,
+                document.form_id,
+                document_revision(document),
+                token.interview_path,
+                token.session,
+                token.secret,
+            ),
+            "saved_session": saved_session,
+        }
 
 
 @router.delete("/{form_id}/interview")
@@ -777,22 +776,28 @@ def reset_interview(
     """Discard saved progress and start a new session. Needs the edit lock."""
     form = assigned_form(form_id, project, db, require_interview=False)
     document = form_document(project.id, form_id, db)
+    created = document is None
     if document is None:
         if form.interview_path is None:
             raise HTTPException(status_code=409, detail="This form's interview is not available")
         document = get_or_create_document(project, form, db)
-    if document.status == "exported":
-        raise HTTPException(status_code=409, detail="Document has already been exported")
-    require_edit_lock(document, user)
-    if form.interview_path is None:
-        raise HTTPException(status_code=409, detail="This form's interview is not available")
 
-    clear_document_interview(db, document)
-    session_data = start_session(form.interview_path)
-    return interview_response(
-        document,
-        form.interview_path,
-        session_data.session,
-        session_data.secret,
-        False,
-    )
+    with serialized_document_operation(db):
+        db.refresh(document)
+        if document.status == "exported":
+            raise HTTPException(status_code=409, detail="Document has already been exported")
+        if created:
+            acquire_edit_lock(db, document, user)
+        else:
+            require_edit_lock(document, user)
+        if form.interview_path is None:
+            raise HTTPException(status_code=409, detail="This form's interview is not available")
+        clear_document_interview(db, document)
+        session_data = start_session(form.interview_path)
+        return interview_response(
+            document,
+            form.interview_path,
+            session_data.session,
+            session_data.secret,
+            False,
+        )

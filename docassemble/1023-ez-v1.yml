@@ -9,6 +9,7 @@ attachment:
   valid formats:
     - pdf
   pdftk: True
+  editable: True
   pdf template file: 1023-ez-v1.pdf
   fields:
     - "Eligibility_attestation": ${ field1 }
