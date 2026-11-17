@@ -74,6 +74,13 @@
   margin: 0;
 }
 
+.autodoc-questionnaire-save-feedback {
+  color: var(--color-gray-90, #212325);
+  font-weight: 600;
+  min-height: 1.5em;
+  margin: var(--spacing-sp-8, 0.5rem) 0 0;
+}
+
 .autodoc-form-save {
   display: grid;
   gap: var(--spacing-sp-8, 0.5rem);

@@ -10,6 +10,7 @@ attachment:
   valid formats:
     - pdf
   pdftk: True
+  editable: True
   pdf template file: ss4-v1.pdf
 
   fields:

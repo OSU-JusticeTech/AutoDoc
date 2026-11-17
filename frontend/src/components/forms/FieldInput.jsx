@@ -70,7 +70,7 @@ export default function FieldInput({ field, index, value, onChange, showValidati
     if (field.isCheckboxGroup) {
       isMissing = !Object.values(valueToShow).some((selected) => selected === true);
     } else if (field.isCheckbox) {
-      isMissing = !valueToShow;
+      isMissing = typeof valueToShow !== "boolean";
     } else {
       isMissing = valueToShow === "";
     }
