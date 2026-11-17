@@ -36,6 +36,8 @@ def create_project(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Project:
+    """New project owned by the caller. Gets a blank answer row for every enabled
+    questionnaire question and an assignment for each default form."""
     enabled_questions = db.query(UserProfileQuestion).filter(UserProfileQuestion.is_enabled.is_(True)).all()
     project = Project(name=body.name, owner_id=user.id, members=[user])
     db.add(project)
@@ -54,6 +56,7 @@ def list_projects(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[Project]:
+    """The caller's projects. Admins see all of them."""
     query = db.query(Project)
     if not user.is_admin:
         query = query.filter(Project.members.any(User.id == user.id))
@@ -62,6 +65,7 @@ def list_projects(
 
 @router.get("/{project_id}", response_model=ProjectOut)
 def read_project(project: Project = Depends(get_project)) -> Project:
+    """One project with its members."""
     return project
 
 
@@ -71,6 +75,8 @@ def invite_member(
     project: Project = Depends(get_project),
     db: Session = Depends(get_db),
 ) -> Project:
+    """Add an existing account to the project by username. Any member can do
+    this, there is no owner check."""
     invited = db.query(User).filter(User.username == body.username).first()
     if invited is None:
         raise HTTPException(status_code=404, detail="No account with that username")

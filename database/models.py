@@ -131,10 +131,15 @@ class Document(Base):
     docassemble_secret = Column(String)
     interview_path = Column(String)
     status = Column(String, nullable=False, default="in_progress", server_default="in_progress")
+    # Edit lock: one user drives the Docassemble session at a time. The holder keeps the
+    # lock after expiry until someone else acquires it.
+    locked_by = Column(String, ForeignKey("users.id"), nullable=True)
+    lock_expires_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=utcnow)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)
 
     project = relationship("Project", back_populates="documents")
+    lock_holder = relationship("User")
 
     __table_args__ = (
         CheckConstraint(

@@ -53,6 +53,7 @@ class UserOut(BaseModel):
 
 
 def save_user(db: Session, user: User) -> User:
+    """Commit a user. 409 if the email is already taken."""
     db.add(user)
     try:
         db.commit()
@@ -65,6 +66,8 @@ def save_user(db: Session, user: User) -> User:
 
 @router.get("/me", response_model=UserOut)
 def get_me(user: User = Depends(get_token_user)) -> User:
+    """The caller's account. Uses get_token_user so an account with a temporary
+    password can still read its own must_reset_password."""
     return user
 
 
@@ -74,6 +77,8 @@ def update_me(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> User:
+    """Change the caller's name or email. The shared dev identity can't change
+    its email."""
     if user.email == DEVELOPMENT_USER_EMAIL:
         if body.email is not None and body.email != DEVELOPMENT_USER_EMAIL:
             raise HTTPException(status_code=409, detail="The shared development identity cannot change email")
