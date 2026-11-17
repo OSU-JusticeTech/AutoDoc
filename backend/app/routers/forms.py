@@ -17,6 +17,7 @@ DOCASSEMBLE_HEADERS = {"X-API-Key": DOCASSEMBLE_API_KEY}
 
 
 def try_docassemble_json(response: requests.Response) -> Any:
+    """Parse a Docassemble response. 502 on an HTTP error or invalid JSON."""
     try:
         response.raise_for_status()
         return response.json()
@@ -27,6 +28,8 @@ def try_docassemble_json(response: requests.Response) -> Any:
 
 
 def start_session(interview: str) -> DocassembleSession:
+    """Start a new Docassemble session. 502 if it can't be reached or answers
+    badly."""
     try:
         response = requests.get(
             f"{DOCASSEMBLE_URL}/api/session/new",
@@ -44,6 +47,7 @@ def start_session(interview: str) -> DocassembleSession:
 
 
 def session_params(interview: str, session: str, secret: str | None) -> dict[str, Any]:
+    """Query parameters that identify a Docassemble session."""
     params: dict[str, Any] = {"i": interview, "session": session}
     if secret is not None:
         params["secret"] = secret
@@ -51,6 +55,7 @@ def session_params(interview: str, session: str, secret: str | None) -> dict[str
 
 
 def current_question(interview: str, session: str, secret: str | None) -> Any:
+    """The question a session is currently on."""
     try:
         response = requests.get(
             f"{DOCASSEMBLE_URL}/api/session/question",
@@ -65,6 +70,7 @@ def current_question(interview: str, session: str, secret: str | None) -> Any:
 
 
 def current_variables(interview: str, session: str, secret: str | None) -> dict[str, Any]:
+    """Every variable saved in a session."""
     try:
         response = requests.get(
             f"{DOCASSEMBLE_URL}/api/session",
@@ -91,6 +97,8 @@ def post_session(
     evaluate_question: bool = True,
     response_json: bool = True,
 ) -> Any:
+    """Send variables to a session. With evaluate_question=False they are saved
+    without advancing."""
     body = session_params(interview, session, secret)
     body["variables"] = variables
     if question_name is not None:

@@ -34,6 +34,7 @@ class DisableUpdate(BaseModel):
 
 
 def admin_user_out(user: User, db: Session) -> AdminUserOut:
+    """One account as the admin view sees it, with its projects."""
     rows = (
         db.query(Project.id, Project.name)
         .join(project_members, Project.id == project_members.c.project_id)
@@ -51,6 +52,8 @@ def admin_user_out(user: User, db: Session) -> AdminUserOut:
 
 @router.post("/users", response_model=TemporaryCredentials, status_code=201)
 def create_account(db: Session = Depends(get_db)) -> TemporaryCredentials:
+    """Invite-only registration: random username and temporary password. The
+    account must change its password before using anything else."""
     username = new_username()
     password = new_temporary_password()
     user = User(
@@ -70,6 +73,8 @@ def create_account(db: Session = Depends(get_db)) -> TemporaryCredentials:
 
 @router.post("/users/{user_id}/reset-password", response_model=TemporaryCredentials)
 def reset_password(user_id: str, db: Session = Depends(get_db)) -> TemporaryCredentials:
+    """New temporary password for an existing login account. Puts it back in the
+    must-reset state and revokes its tokens."""
     user = db.get(User, user_id)
     if user is None or user.username is None:
         raise HTTPException(status_code=404, detail="User not found")
@@ -83,6 +88,7 @@ def reset_password(user_id: str, db: Session = Depends(get_db)) -> TemporaryCred
 
 @router.get("/users", response_model=list[AdminUserOut])
 def list_users(db: Session = Depends(get_db)) -> list[AdminUserOut]:
+    """Every user with their projects and account flags."""
     memberships = (
         db.query(project_members.c.user_id, Project.id, Project.name)
         .join(Project, Project.id == project_members.c.project_id)
@@ -110,6 +116,8 @@ def set_disabled(
     admin: User = Depends(get_admin),
     db: Session = Depends(get_db),
 ) -> AdminUserOut:
+    """Disable or re-enable an account. Changing the state revokes its tokens.
+    An admin can't disable their own account."""
     user = db.get(User, user_id)
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")

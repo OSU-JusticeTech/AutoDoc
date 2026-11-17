@@ -15,4 +15,7 @@ COPY --from=build /app/dist /usr/share/nginx/html
 
 EXPOSE 80
 
+HEALTHCHECK --interval=10s --timeout=5s --start-period=10s --retries=3 \
+    CMD wget -q -O /dev/null http://127.0.0.1/ && wget -q -O /dev/null http://127.0.0.1/api/health
+
 CMD ["nginx", "-g", "daemon off;"]
