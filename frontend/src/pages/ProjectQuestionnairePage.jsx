@@ -169,36 +169,38 @@ function QuestionControl({ question, value, disabled, onChange }) {
     );
   }
 
+  if (question.question_type === "heading") {
+    return (
+      <div className="autodoc-question-heading">
+        <h3 className="bux-h4">{question.question}</h3>
+        {question.help_text && <p className="autodoc-question-help">{question.help_text}</p>}
+      </div>
+    );
+  }
+
   if (question.question_type === "checkbox") {
+    // Yes and No act as one answer: checking one replaces the other, unchecking clears it.
     return (
       <div className="bux-checkbox bux-form-element">
         <fieldset aria-describedby={describedBy} className="bux-checkbox__fieldset">
           <legend className="bux-legend bux-checkbox__legend">{question.question}</legend>
           {question.help_text && <p className="autodoc-question-help" id={helpId}>{question.help_text}</p>}
           <div className="bux-checkbox__input-spacer">
-            <div className="bux-checkbox__option">
-              <input
-                checked={value === "true"}
-                disabled={disabled}
-                id={controlId}
-                name={question.id}
-                onChange={(event) => onChange(question.id, event.target.checked ? "true" : "false")}
-                type="checkbox"
-              />
-              <div className="bux-checkbox__option__content">
-                <label htmlFor={controlId}>Yes</label>
-              </div>
-              {value !== "" && (
-                <button
-                  className="autodoc-clear-answer"
+            {[["Yes", "true"], ["No", "false"]].map(([label, optionValue]) => (
+              <div className="bux-checkbox__option" key={optionValue}>
+                <input
+                  checked={value === optionValue}
                   disabled={disabled}
-                  onClick={() => onChange(question.id, "")}
-                  type="button"
-                >
-                  Clear answer
-                </button>
-              )}
-            </div>
+                  id={`${controlId}-${optionValue}`}
+                  name={question.id}
+                  onChange={(event) => onChange(question.id, event.target.checked ? optionValue : "")}
+                  type="checkbox"
+                />
+                <div className="bux-checkbox__option__content">
+                  <label htmlFor={`${controlId}-${optionValue}`}>{label}</label>
+                </div>
+              </div>
+            ))}
           </div>
         </fieldset>
       </div>
