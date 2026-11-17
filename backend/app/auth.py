@@ -18,6 +18,8 @@ bearer = HTTPBearer(auto_error=False)
 
 
 def get_development_user(db: Session) -> User:
+    """The shared identity used when AUTODOC_DEV_MODE is on and no token is sent.
+    Created on first use."""
     user = db.query(User).filter(User.email == DEVELOPMENT_USER_EMAIL).first()
     if user is None:
         user = User(name="Development workspace", email=DEVELOPMENT_USER_EMAIL)
@@ -31,6 +33,8 @@ def get_development_user(db: Session) -> User:
 
 
 def password_bytes(password: str) -> bytes:
+    """Encode a password for bcrypt. bcrypt reads only 72 bytes, so longer
+    passwords are rejected rather than silently truncated."""
     encoded = password.encode()
     if len(encoded) > 72:
         raise ValueError("Password must be at most 72 UTF-8 bytes")
@@ -38,10 +42,13 @@ def password_bytes(password: str) -> bytes:
 
 
 def hash_password(password: str) -> str:
+    """bcrypt hash of a password, with a frest random salt."""
     return bcrypt.hashpw(password_bytes(password), bcrypt.gensalt()).decode()
 
 
 def verify_password(password: str, password_hash: str | None) -> bool:
+    """True if the password matches. False for no hash, an overlong password,
+    or a hash that isn't bcrypt."""
     if not password_hash:
         return False
     try:
@@ -52,14 +59,19 @@ def verify_password(password: str, password_hash: str | None) -> bool:
 
 
 def new_username() -> str:
+    """Random username for an admin-created account."""
     return "user-" + secrets.token_hex(6)
 
 
 def new_temporary_password() -> str:
+    """Random one-time password, shown to the admin once and never stored."""
     return secrets.token_urlsafe(12)
 
 
 def create_token(user: User) -> str:
+    """Signed JWT holding the user id (sub), their token_version (ver) and an
+    expiry. Role and flags are not in it, they are read from the database.
+    503 if JWT_SECRET is not set."""
     if not JWT_SECRET:
         raise HTTPException(status_code=503, detail="Sign-in is not configured")
     now = datetime.now(UTC)
@@ -73,6 +85,7 @@ def create_token(user: User) -> str:
 
 
 def read_claims(credentials: HTTPAuthorizationCredentials | None) -> dict:
+    """Verify the token's signature and expiry. 401 if missing or invalid."""
     if credentials is None or not JWT_SECRET:
         raise HTTPException(status_code=401, detail="Not signed in")
     try:
@@ -85,6 +98,10 @@ def get_token_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
     db: Session = Depends(get_db),
 ) -> User:
+    """The signed-in user. The token's version must equal users.token_version
+    and the account must not be disabled, so password changes, resets and
+    disabling revoke older tokens. A pending password reset is allowed, so this
+    is what change-password and refresh use."""
     claims = read_claims(credentials)
     user_id = claims.get("sub")
     version = claims.get("ver")
@@ -98,6 +115,8 @@ def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
     db: Session = Depends(get_db),
 ) -> User:
+    """get_token_user plus a 403 while the account still has a temporary
+    password. With AUTODOC_DEV_MODE and no token, returns the shared dev user."""
     if credentials is None and AUTODOC_DEV_MODE:
         return get_development_user(db)
     user = get_token_user(credentials, db)
@@ -107,6 +126,7 @@ def get_current_user(
 
 
 def get_admin(user: User = Depends(get_token_user)) -> User:
+    """An admin without a pending password reset. 403 otherwise."""
     if user.must_reset_password:
         raise HTTPException(status_code=403, detail="Password reset required")
     if not user.is_admin:
@@ -119,6 +139,8 @@ def get_project(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Project:
+    """The project, if the user is a member or an admin. Non-members get 404 so 
+    they can't tell the project exists."""
     project = db.get(Project, project_id)
     # 404 rather than 403 so non-members can't tell the project exists.
     if project is None:

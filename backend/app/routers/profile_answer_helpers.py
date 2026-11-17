@@ -13,6 +13,9 @@ def normalize_profile_answer(
     value: Any,
     choices: list[str] | None = None,
 ) -> str | None:
+    """Turn a submitted value into the text stored for its question type: checkboxes
+    as "true"/"false", dates as YYYY-MM-DD, multiselect as a JSON list in choice
+    order. Empty means clear (None). 422 if it doesn't fit the type or choices."""
     if value is None or (
         isinstance(value, str) and value.strip() == "" and question_type != "multiselect"
     ):
@@ -57,6 +60,8 @@ def conditions_match(
     conditions: dict[str, str] | None,
     answers: dict[str, str | None],
 ) -> bool:
+    """True if every condition holds, counting a multiselect answer as matching
+    when it contains the expected value."""
     if not conditions:
         return True
     for question_id, expected_answer in conditions.items():
@@ -77,9 +82,11 @@ def conditions_match(
 
 
 def answer_is_visible(question: UserProfileQuestion, answers: dict[str, str | None]) -> bool:
+    """Whether the question's show_when conditions are met."""
     return conditions_match(question.show_when, answers)
 
 
 def project_answer_values(project_id: str, db: Session) -> dict[str, str | None]:
+    """All of a project's saved answers as {question_id: answer}."""
     rows = db.query(ProjectProfileAnswer).filter(ProjectProfileAnswer.project_id == project_id).all()
     return {row.question_id: row.answer for row in rows}
