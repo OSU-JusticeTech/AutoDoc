@@ -36,7 +36,6 @@ export default function CheckboxField({ variable, label, valueToShow, autofillVa
               name={variable}
               checked={Boolean(valueToShow)}
               onChange={(event) => onChange(variable, event.target.checked)}
-              required={isRequired}
               disabled={disabled}
             />
             <div className="bux-checkbox__option__content">
