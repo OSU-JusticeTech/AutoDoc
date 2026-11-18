@@ -122,23 +122,23 @@ attachment:
 
     **Does this organization have a parent organization which files a federal tax return with the IRS on behalf of this chapter?**
 
-    ${ "Yes" if field25 else "No" }
+    ${ "Not provided" if field25 is None else "Yes" if field25 else "No" }
 
     **Step 2 - Organization's Presence in Ohio**
 
     **Does the organization have assets in Ohio?**
 
-    ${ "Yes" if field26 else "No" }
+    ${ "Not provided" if field26 is None else "Yes" if field26 else "No" }
 
     **Does the organization conduct program services in Ohio?**
 
-    ${ "Yes" if field27 else "No" }
+    ${ "Not provided" if field27 is None else "Yes" if field27 else "No" }
 
     **Step 3 - Solicitation Intentions**
 
     **Does your organization intend to solicit in Ohio on its own behalf?**
 
-    ${ "Yes" if field28 else "No" }
+    ${ "Not provided" if field28 is None else "Yes" if field28 else "No" }
 
     **Do you intend to have contributions solicited in Ohio by any of the following?**
 
@@ -164,7 +164,9 @@ question: Ohio Charitable Registration - Creating a User Account
 fields:
 - note: Step 1 - Organization Information
 - '*EIN (format: 00-0000000):': field1
+  required: false
 - '*Name:': field2
+  required: false
 - 'DBA Name(s):': field3
   required: false
 - 'Website:': field4
@@ -179,6 +181,7 @@ fields:
     is: Other
 - note: Primary Business Address
 - '*Address1:': field8
+  required: false
 - 'Address2:': field9
   required: false
 - 'Address3:': field10
@@ -186,15 +189,20 @@ fields:
 - 'Address4:': field11
   required: false
 - '*City:': field12
+  required: false
 - '*Zip:': field13
+  required: false
 - '*County:': field14
+  required: false
 - '*Primary Phone Number:': field15
+  required: false
 - 'Fax Number:': field16
   required: false
 - note: Mailing Address
 - Same as primary business address?: field17
-  datatype: yesno
+  datatype: yesnoradio
 - '*Address1:': field18
+  required: false
   show if:
     variable: field17
     is: false
@@ -214,14 +222,17 @@ fields:
     variable: field17
     is: false
 - '*City:': field22
+  required: false
   show if:
     variable: field17
     is: false
 - '*Zip:': field23
+  required: false
   show if:
     variable: field17
     is: false
 - '*County:': field24
+  required: false
   show if:
     variable: field17
     is: false
@@ -229,16 +240,21 @@ fields:
 - ? '*Does this organization have a parent organization which files a federal tax return with the IRS on behalf of this chapter?'
   : field25
   datatype: yesnoradio
+  required: false
 - note: Step 2 - Organization's Presence in Ohio
 - '*Does the organization have assets in Ohio?': field26
   datatype: yesnoradio
+  required: false
 - '*Does the organization conduct program services in Ohio?': field27
   datatype: yesnoradio
+  required: false
 - note: Step 3 - Solicitation Intentions
 - '*Does your organization intend to solicit in Ohio on its own behalf?': field28
   datatype: yesnoradio
+  required: false
 - '*Do you intend to have contributions solicited in Ohio by any of the following?': field29
   datatype: checkboxes
+  required: false
   choices:
   - Professional Solicitor
   - Fund-raising Counsel

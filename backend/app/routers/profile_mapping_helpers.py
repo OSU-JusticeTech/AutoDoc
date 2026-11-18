@@ -28,6 +28,8 @@ def profile_mapping_rows(
     form_id: str,
     db: Session,
 ) -> list[ProfileMappingRow]:
+    """A form's variable mappings joined with the project's answer rows. A question
+    the project has no row for is skipped."""
     query = db.query(UserProfileQuestionField, UserProfileQuestion, ProjectProfileAnswer)
     query = query.join(UserProfileQuestion, UserProfileQuestionField.question_id == UserProfileQuestion.id)
     query = query.join(
@@ -40,6 +42,7 @@ def profile_mapping_rows(
 
 
 def profile_questions_by_id(db: Session) -> dict[str, UserProfileQuestion]:
+    """All questions keyed by id, used to fill answer templates."""
     questions = db.query(UserProfileQuestion).all()
     return {question.id: question for question in questions}
 
@@ -48,6 +51,9 @@ def resolve_profile_mapping_rows(
     rows: list[ProfileMappingRow],
     answers: dict[str, str | None],
 ) -> list[ProfileMappingRow]:
+    """Keep mappings whose question is visible and whose applies_when holds.
+    At most one source may feed a variable, more than one is a 409
+    configuration error."""
     applicable_by_field: dict[str, list[ProfileMappingRow]] = {}
     for row in rows:
         field, question, _ = row
@@ -78,6 +84,9 @@ def mapped_profile_answer_value(
     answers: dict[str, str | None],
     questions_by_id: dict[str, UserProfileQuestion],
 ) -> str | None:
+    """The value for a variable: built from answer_template (placeholders are
+    question ids), looked up in value_map, or the answer itself. None if a
+    template needs a missing or hidden answer, or value_map has no entry."""
     if field.answer_template is not None:
         template_values: dict[str, str] = {}
         try:
@@ -119,6 +128,7 @@ def resolved_profile_mapping_answers(
     form_id: str,
     db: Session,
 ) -> list[ResolvedProfileMappingRow]:
+    """Mappings that apply to this project and form, with their final values."""
     answers = project_answer_values(project_id, db)
     rows = resolve_profile_mapping_rows(profile_mapping_rows(project_id, form_id, db), answers)
     questions_by_id = (
@@ -135,5 +145,3 @@ def resolved_profile_mapping_answers(
         )
         for field, question, answer in rows
     ]
-
-

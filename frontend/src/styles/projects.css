@@ -47,6 +47,56 @@
   color: var(--color-gray-70, #53565a);
 }
 
+.autodoc-step-label {
+  color: var(--color-scarlet-60, #ba0c2f);
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+}
+
+.autodoc-review-step {
+  margin: 2.5rem 0 2rem;
+  scroll-margin-top: 1.5rem;
+}
+
+.autodoc-review-documents {
+  padding: 2rem;
+}
+
+.autodoc-review-documents h2 {
+  color: inherit;
+  margin: 0 0 1rem;
+}
+
+.autodoc-review-disclaimer {
+  max-width: 45rem;
+  color: var(--color-gray-70, #53565a);
+  line-height: 1.6;
+  margin: 0 0 2rem;
+}
+
+.autodoc-review-documents h3 {
+  color: inherit;
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin: 0 0 0.75rem;
+}
+
+.autodoc-review-documents ul {
+  margin: 0 0 2rem;
+  padding-left: 1.5rem;
+}
+
+.autodoc-review-documents li {
+  line-height: 1.5;
+  padding-left: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.autodoc-review-empty {
+  color: var(--color-gray-70, #53565a);
+  margin: 0 0 2rem;
+}
+
 .autodoc-form-list {
   background: #fff;
   border: 1px solid var(--color-gray-20, #dfe3e6);

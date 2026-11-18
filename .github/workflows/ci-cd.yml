@@ -13,6 +13,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: autodoc-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   backend-tests:
     name: Backend Tests
@@ -163,4 +167,81 @@ jobs:
           tags: |
             ghcr.io/jumping-spoon-29/autodoc-${{ matrix.name }}:${{ github.sha }}
 
-  
+
+  deploy:
+    name: Deploy to AWS EC2
+    runs-on: ubuntu-latest
+    needs:
+      - publish
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Check whether this commit is still current
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [ "$current_sha" = "$GITHUB_SHA" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping superseded commit $GITHUB_SHA"
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout deployment configuration
+        if: steps.current.outputs.deploy == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Upload deployment configuration
+        if: steps.current.outputs.deploy == 'true'
+        uses: appleboy/scp-action@v1
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          fingerprint: ${{ secrets.EC2_HOST_FINGERPRINT }}
+          source: AutoDocCompose.yml,AutoDocCompose.release.yml
+          target: autodoc/releases/${{ github.sha }}
+
+      - name: Deploy AutoDoc
+        if: steps.current.outputs.deploy == 'true'
+        uses: appleboy/ssh-action@v1
+        env:
+          AUTODOC_IMAGE_TAG: ${{ github.sha }}
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          fingerprint: ${{ secrets.EC2_HOST_FINGERPRINT }}
+          envs: AUTODOC_IMAGE_TAG
+          command_timeout: 30m
+          script: |
+            set -eu
+            cd ~/autodoc
+            release="$PWD/releases/$AUTODOC_IMAGE_TAG"
+            test -f .env.docker
+            test -f "$release/AutoDocCompose.yml"
+            test -f "$release/AutoDocCompose.release.yml"
+
+            compose() {
+              sudo AUTODOC_IMAGE_TAG="$AUTODOC_IMAGE_TAG" docker compose \
+                --project-directory "$PWD" \
+                --env-file .env.docker \
+                -f "$release/AutoDocCompose.yml" \
+                -f "$release/AutoDocCompose.release.yml" "$@"
+            }
+
+            echo "Deploying AutoDoc commit: $AUTODOC_IMAGE_TAG"
+            compose pull
+            compose up -d --no-build --pull never --wait --wait-timeout 900
+
+            frontend_address=$(compose port frontend 80)
+            frontend_port=${frontend_address##*:}
+            curl --fail --silent --show-error --max-time 10 "http://127.0.0.1:$frontend_port/" > /dev/null
+            curl --fail --silent --show-error --max-time 10 "http://127.0.0.1:$frontend_port/api/health" > /dev/null
+            compose ps -a
+            echo "AutoDoc deployment is healthy."

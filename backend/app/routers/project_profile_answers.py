@@ -43,6 +43,8 @@ def selected_question_rows(
     section: str,
     db: Session,
 ) -> list[tuple[ProjectProfileAnswer, UserProfileQuestion]]:
+    """A project's answer rows and questions for one section, in display order.
+    Disabled questions are included so saved answers are never hidden."""
     query = db.query(ProjectProfileAnswer, UserProfileQuestion)
     query = query.join(UserProfileQuestion, ProjectProfileAnswer.question_id == UserProfileQuestion.id)
     query = query.filter(
@@ -56,6 +58,7 @@ def as_question_out(
     answer: ProjectProfileAnswer,
     question: UserProfileQuestion,
 ) -> ProjectProfileAnswerOut:
+    """One question with its saved answer."""
     return ProjectProfileAnswerOut(
         question_id=question.id,
         question=question.question,
@@ -77,6 +80,8 @@ def section_answers(
     section: str,
     db: Session,
 ) -> ProjectProfileAnswersOut:
+    """A section's questions and answers, plus the saved answers that its
+    show_when conditions depend on. 404 if the project has no rows for it."""
     rows = selected_question_rows(project, section, db)
     if not rows:
         raise HTTPException(status_code=404, detail="Profile section is not assigned to this project")
@@ -103,6 +108,7 @@ def list_project_profile_answer_sections(
     project: Project = Depends(get_project),
     db: Session = Depends(get_db),
 ) -> list[str]:
+    """Section names this project has, in display order."""
     query = db.query(
         UserProfileQuestion.section,
         func.min(UserProfileQuestion.sort_order),
@@ -125,6 +131,7 @@ def read_project_profile_answers(
     project: Project = Depends(get_project),
     db: Session = Depends(get_db),
 ) -> ProjectProfileAnswersOut:
+    """Read one section."""
     return section_answers(project, section, db)
 
 
@@ -135,6 +142,9 @@ def save_project_profile_answers(
     project: Project = Depends(get_project),
     db: Session = Depends(get_db),
 ) -> ProjectProfileAnswersOut:
+    """Sparse update of one section: omitted questions stay as they are, and an
+    empty value clears the answer. Ids from another section return 404. Nothing
+    is saved if any value is invalid."""
     rows = selected_question_rows(project, section, db)
     if not rows:
         raise HTTPException(status_code=404, detail="Profile section is not assigned to this project")

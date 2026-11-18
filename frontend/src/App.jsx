@@ -20,14 +20,39 @@ function AccountLoading() {
   return <main id="main-content" className="autodoc-main bux-container" aria-busy="true">{showMessage && <p role="status">Loading your account...</p>}</main>
 }
 
+function SessionRenewalNotice() {
+  const { expiresSoon, isRenewing, renewalError, renewSession } = useAuth()
+
+  async function handleRenewal() {
+    try {
+      await renewSession()
+    } catch {
+      return undefined
+    }
+  }
+
+  if (!expiresSoon) return null
+
+  return (
+    <aside aria-live="polite" className="autodoc-session-notice" role="status" aria-labelledby="session-renewal-heading">
+      <h2 className="bux-h3" id="session-renewal-heading">Your session is expiring soon</h2>
+      <p>Save your work and stay signed in to continue.</p>
+      <button className="bux-button bux-button--primary" disabled={isRenewing} onClick={handleRenewal} type="button">
+        {isRenewing ? 'Staying signed in...' : 'Stay signed in'}
+      </button>
+      {renewalError && <div className="bux-alert bux-alert--error" role="alert">{renewalError}</div>}
+    </aside>
+  )
+}
+
 function AppContent() {
   const location = useLocation()
   const { user, isLoading, error, retry, signOut } = useAuth()
 
-  if (isLoading) {
+  if (isLoading && !user) {
     return <AccountLoading />
   }
-  if (error) {
+  if (error && !user) {
     return (
       <main id="main-content" className="autodoc-main bux-container">
         <div className="bux-alert bux-alert--error" role="alert">{error}</div>
@@ -49,25 +74,34 @@ function AppContent() {
   }
 
   return (
-    <Routes key={location.pathname}>
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/change-password" element={<ChangePasswordPage />} />
-      <Route path="/" element={<ProjectListPage />} />
-      <Route path="/projects/:projectId" element={<ProjectPage />} />
-      <Route path="/projects/:projectId/questionnaire" element={<ProjectQuestionnairePage />} />
-      <Route path="/projects/:projectId/forms/:formId" element={<ProjectFormPage />} />
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+    <>
+      {user && <SessionRenewalNotice />}
+      <Routes key={location.pathname}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/change-password" element={<ChangePasswordPage />} />
+        <Route path="/" element={<ProjectListPage />} />
+        <Route path="/projects/:projectId" element={<ProjectPage />} />
+        <Route path="/projects/:projectId/questionnaire" element={<ProjectQuestionnairePage />} />
+        <Route path="/projects/:projectId/forms/:formId" element={<ProjectFormPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </>
+  )
+}
+
+function ApplicationShell() {
+  return (
+    <div className="autodoc-app">
+      <SiteHeader />
+      <AppContent />
+    </div>
   )
 }
 
 function App() {
   return (
     <AuthProvider>
-      <div className="autodoc-app">
-        <SiteHeader />
-        <AppContent />
-      </div>
+      <ApplicationShell />
     </AuthProvider>
   )
 }

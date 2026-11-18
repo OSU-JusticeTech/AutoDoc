@@ -103,7 +103,6 @@ def test_interview_mutations_require_matching_user_and_token(client, interview_s
     body = {"variables": {"org_name": "X"}, "interview_token": opened["interview_token"]}
     assert client.put(f"{base}/interview", headers=bob, json=body).status_code == 404
     assert client.post(f"{base}/interview/answer", headers=bob, json=body).status_code == 404
-    assert client.post(f"{base}/interview/download", headers=bob, json={"interview_token": opened["interview_token"]}).status_code == 404
     assert client.put(f"{base}/interview", headers=alice, json={**body, "interview_token": "invalid"}).status_code == 409
     assert client.post(f"{base}/interview/answer", headers=alice, json={**body, "interview_token": "invalid"}).status_code == 409
 
@@ -151,40 +150,50 @@ def test_exported_document_cannot_be_modified(client, sessions, interview_setup,
     assert client.put(f"{base}/interview", headers=alice, json=body).status_code == 409
     assert client.post(f"{base}/interview/answer", headers=alice, json=body).status_code == 409
     assert client.delete(f"{base}/interview", headers=alice).status_code == 409
-    assert client.post(f"{base}/interview/download", headers=alice, json={"interview_token": opened["interview_token"]}).status_code == 409
 
 
 @pytest.mark.parametrize("question,status", [
-    ({"final": False, "downloadUrl": "http://docassemble/files/1"}, 409),
     ({"final": True, "downloadUrl": "https://evil.example/file.pdf"}, 502),
     ({"final": True, "downloadUrl": "http://docassemble.evil.example/file.pdf"}, 502),
     ({"final": True, "downloadUrl": None}, 502),
 ])
-def test_download_rejects_unsafe_or_unready_url(client, interview_setup, docassemble_stub, monkeypatch, question, status):
+def test_completion_rejects_unsafe_url(client, interview_setup, docassemble_stub, monkeypatch, question, status):
     base, alice = interview_setup["base"], interview_setup["alice"]
     opened = client.post(f"{base}/interview", headers=alice).json()
     monkeypatch.setattr(routes, "current_question", lambda *args: question)
     unexpected_get = Mock(side_effect=AssertionError("must not download untrusted URL"))
     monkeypatch.setattr(routes.requests, "get", unexpected_get)
-    resp = client.post(f"{base}/interview/download", headers=alice, json={"interview_token": opened["interview_token"]})
+    resp = client.post(f"{base}/interview/answer", headers=alice, json={"variables": {}, "interview_token": opened["interview_token"]})
     assert resp.status_code == status, resp.text
     unexpected_get.assert_not_called()
 
 
-def test_download_proxies_valid_pdf_without_redirects(client, interview_setup, docassemble_stub, monkeypatch):
+def test_completion_saves_pdf_for_bundle(client, sessions, interview_setup, docassemble_stub, monkeypatch, tmp_path):
+    from io import BytesIO
+    from zipfile import ZipFile
+    from app import document_files
+    monkeypatch.setattr(document_files, "DOCUMENT_STORAGE_DIR", tmp_path)
+    content = document_files.REVIEW_PDF.read_bytes()
     base, alice = interview_setup["base"], interview_setup["alice"]
     opened = client.post(f"{base}/interview", headers=alice).json()
     url = f"{routes.DOCASSEMBLE_URL}/files/42.pdf"
     monkeypatch.setattr(routes, "current_question", lambda *args: {"final": True, "downloadUrl": url})
-    response = Mock(status_code=200, content=b"%PDF-1.4\nmock")
+    response = Mock(status_code=200, content=content)
     response.raise_for_status.return_value = None
     fake_get = Mock(return_value=response)
     monkeypatch.setattr(routes.requests, "get", fake_get)
-    result = client.post(f"{base}/interview/download", headers=alice, json={"interview_token": opened["interview_token"]})
+    result = client.post(f"{base}/interview/answer", headers=alice, json={"variables": {}, "interview_token": opened["interview_token"]})
     assert result.status_code == 200, result.text
-    assert result.content == b"%PDF-1.4\nmock"
-    assert result.headers["content-type"] == "application/pdf"
-    assert "attachment;" in result.headers["content-disposition"]
-    assert "Helping" in result.headers["content-disposition"]
+    assert result.json()["saved_session"] is True
+    with sessions() as db:
+        document = db.get(Document, opened["document_id"])
+        assert document.status == "completed"
+        assert document_files.document_file(document).read_bytes() == content
+        project_id = document.project_id
+        filename = document.file_name
+    bundle = client.get(f"/api/projects/{project_id}/documents/bundle", headers=alice)
+    assert bundle.status_code == 200, bundle.text
+    with ZipFile(BytesIO(bundle.content)) as archive:
+        assert set(archive.namelist()) == {filename, "review-information.pdf"}
+        assert archive.read(filename) == content
     assert fake_get.call_args.kwargs["allow_redirects"] is False
-    assert fake_get.call_args.kwargs["timeout"] == 30

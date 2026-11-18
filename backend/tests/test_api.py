@@ -97,6 +97,8 @@ def test_project_documents_are_isolated_and_export_protected(
     assert client.get(f"{url}/{document_id}", headers=bob).status_code == 404
     assert client.get(f"/api/projects/{project_b}/documents/{document_id}", headers=bob).status_code == 404
 
+    assert client.post(f"{url}/{document_id}/lock", headers=alice).status_code == 200
+
     patched = client.patch(f"{url}/{document_id}", headers=alice, json={"title": "Ready"})
     assert patched.status_code == 200
     assert patched.json()["title"] == "Ready"
@@ -140,6 +142,10 @@ def test_document_profile_answers_use_assigned_mappings(
         "has_ein": None,
     }
     assert client.get(answers_url, headers=bob).status_code == 404
+
+    assert client.post(
+        f"/api/projects/{project_a}/documents/{document_id}/lock", headers=alice
+    ).status_code == 200
 
     updated = client.put(
         answers_url,

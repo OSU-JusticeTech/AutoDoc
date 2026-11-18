@@ -9,3 +9,4 @@ required_forms/
 **/.env
 .env.docker
 test.py
+database/documents/
