@@ -768,7 +768,7 @@
       "section": "Purposes & Activities",
       "subsection": "Entity Type",
       "sort_order": 60,
-      "help_text": "",
+      "help_text": "An NTEE (National Taxonomy of Exempt Entities) code is a three-digit code that generally summarizes an organization’s purpose. Refer to the list of NTEE codes starting on page 23 of the Form 1023-EZ instructions: https://www.irs.gov/pub/irs-pdf/i1023ez.pdf.",
       "show_when": null,
       "is_enabled": true
     },
@@ -780,7 +780,7 @@
       "section": "Purposes & Activities",
       "subsection": "Entity Type",
       "sort_order": 61,
-      "help_text": "",
+      "help_text": "E.g., 501(c)(3) public charity.",
       "show_when": {
         "entity_type": "Other nonprofit organization (specify)"
       },
@@ -1139,7 +1139,7 @@
       "section": "Tax & Financial",
       "subsection": "Tax Information",
       "sort_order": 85,
-      "help_text": "",
+      "help_text": "An organization may use a standard calendar year, which ends on the last day of December, or a custom fiscal year, which ends on the last day of another month besides December. When determining which option to use, organizations should consider how the tax/fiscal year affects filing deadlines. Filings are generally due on the 15th day of the fifth month following the end of the tax year.",
       "show_when": null,
       "is_enabled": true
     },
@@ -1184,7 +1184,7 @@
       "section": "Tax & Financial",
       "subsection": "Compensation & Transactions",
       "sort_order": 88,
-      "help_text": "",
+      "help_text": "E.g., will the organization rent office space owned by one of the officers?",
       "show_when": null,
       "is_enabled": true
     },
@@ -1199,7 +1199,7 @@
       "section": "Tax & Financial",
       "subsection": "Compensation & Transactions",
       "sort_order": 89,
-      "help_text": "",
+      "help_text": "This does not include contractors.",
       "show_when": null,
       "is_enabled": true
     },
