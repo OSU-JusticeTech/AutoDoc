@@ -81,6 +81,29 @@
   margin: 0 0 0.75rem;
 }
 
+.autodoc-review-disclaimer h2,
+.autodoc-review-disclaimer h3,
+.autodoc-review-disclaimer h4 {
+  color: var(--color-gray-90, #212325);
+}
+
+.autodoc-review-disclaimer h3 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin: 1.5rem 0 0.75rem;
+}
+
+.autodoc-review-disclaimer h4 {
+  font-size: 1rem;
+  font-style: italic;
+  font-weight: 500;
+  margin: 1.25rem 0 0.5rem;
+}
+
+.autodoc-review-disclaimer p {
+  margin: 0 0 1rem;
+}
+
 .autodoc-review-documents ul {
   margin: 0 0 2rem;
   padding-left: 1.5rem;

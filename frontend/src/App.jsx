@@ -10,6 +10,7 @@ import AuthProvider from './components/auth/AuthProvider'
 import useAuth from './hooks/useAuth'
 import LoginPage from './pages/LoginPage'
 import ChangePasswordPage from './pages/ChangePasswordPage'
+import ReviewDisclaimer from './components/projects/ReviewDisclaimer'
 
 function AccountLoading() {
   const [showMessage, setShowMessage] = useState(false)
@@ -48,6 +49,11 @@ function SessionRenewalNotice() {
 function AppContent() {
   const location = useLocation()
   const { user, isLoading, error, retry, signOut } = useAuth()
+  const [acceptedUserId, setAcceptedUserId] = useState(null)
+
+  useEffect(() => {
+    if (!user) setAcceptedUserId(null)
+  }, [user])
 
   if (isLoading && !user) {
     return <AccountLoading />
@@ -71,6 +77,17 @@ function AppContent() {
   }
   if (user && !user.must_reset_password && ['/login', '/change-password'].includes(location.pathname)) {
     return <Navigate to="/" replace />
+  }
+  if (user && !user.must_reset_password && acceptedUserId !== user.id) {
+    return (
+      <main id="main-content" className="autodoc-main bux-container">
+        <SessionRenewalNotice />
+        <ReviewDisclaimer />
+        <button className="bux-button bux-button--primary" type="button" onClick={() => setAcceptedUserId(user.id)}>
+          I accept
+        </button>
+      </main>
+    )
   }
 
   return (
