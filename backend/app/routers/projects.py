@@ -44,7 +44,9 @@ def create_project(
     db.flush()
     for question in enabled_questions:
         db.add(ProjectProfileAnswer(project_id=project.id, question_id=question.id, answer=None))
-    default_forms = db.query(Form).filter(Form.is_default.is_(True)).order_by(Form.priority, Form.id).all()
+    default_forms = db.query(Form).filter(
+        Form.is_default.is_(True), Form.is_enabled.is_(True)
+    ).order_by(Form.priority, Form.id).all()
     for form in default_forms:
         db.add(ProjectAssignedForm(project_id=project.id, form_id=form.id))
     db.commit()

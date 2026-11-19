@@ -83,6 +83,7 @@ class Form(Base):
     description = Column(String, nullable=False, default="", server_default="")
     interview_path = Column(String, nullable=True)
     is_default = Column(Boolean, nullable=False, default=False, server_default=false())
+    is_enabled = Column(Boolean, nullable=False, default=True, server_default=true())
     priority = Column(Integer, nullable=False, default=1000, server_default="1000")
 
     __table_args__ = (
@@ -161,7 +162,8 @@ class Document(Base):
     )
 
 
-ProfileQuestionType = Literal["text", "textarea", "date", "checkbox", "select", "multiselect"]
+# "heading" is display-only: it shows its question and help text above the questions that follow it.
+ProfileQuestionType = Literal["text", "textarea", "date", "checkbox", "select", "multiselect", "heading"]
 PROFILE_QUESTION_TYPES = get_args(ProfileQuestionType)
 
 

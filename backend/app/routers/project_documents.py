@@ -23,6 +23,7 @@ from app.routers.profile_mapping_helpers import (
 from app.routers.users import Name
 from models import (
     Document,
+    Form,
     ProfileQuestionType,
     Project,
     User,
@@ -227,7 +228,8 @@ def download_bundle(
     db: Session = Depends(get_db),
 ) -> Response:
     with serialized_document_operation(db):
-        documents = db.query(Document).filter(
+        documents = db.query(Document).join(Form, Form.id == Document.form_id).filter(
+            Form.is_enabled.is_(True),
             Document.project_id == project.id,
             Document.status == "completed",
         ).order_by(Document.id).all()
@@ -254,6 +256,33 @@ def download_bundle(
         return Response(
             content=archive.getvalue(),
             media_type="application/zip",
+            headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"},
+        )
+
+
+@router.get("/{doc_id}/download")
+def download_document(
+    doc_id: int,
+    project: Project = Depends(get_project),
+    db: Session = Depends(get_db),
+) -> Response:
+    with serialized_document_operation(db):
+        document = get_document(doc_id, project, db)
+        if document.status != "completed":
+            raise HTTPException(status_code=409, detail="Complete the form before generating this document.")
+        try:
+            content = document_file(document).read_bytes()
+        except OSError as exc:
+            raise HTTPException(status_code=409, detail="The saved PDF is unavailable. Open the form to regenerate it.") from exc
+        validate_pdf(content)
+        form = db.get(Form, document.form_id)
+        filename = (
+            f"{safe_filename(form.name, 'document')} - "
+            f"{safe_filename(project.name, 'project')} - {datetime.now(UTC).date().isoformat()}.pdf"
+        )
+        return Response(
+            content=content,
+            media_type="application/pdf",
             headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"},
         )
 

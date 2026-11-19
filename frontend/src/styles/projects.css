@@ -27,6 +27,33 @@
   color: var(--color-gray-90, #212325);
 }
 
+.autodoc-project-page h2 {
+  color: var(--color-gray-90, #212325);
+  margin: 0 0 1rem;
+}
+
+.autodoc-project-instructions,
+.autodoc-project-next-steps {
+  margin-bottom: 2rem;
+  line-height: 1.6;
+}
+
+.autodoc-project-instructions ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.autodoc-project-next-steps li {
+  margin-bottom: 0.75rem;
+}
+
+.autodoc-project-next-steps a {
+  color: var(--color-scarlet-60, #ba0c2f);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
 .autodoc-questionnaire-card {
   display: flex;
   align-items: center;
@@ -37,20 +64,10 @@
   padding: 2rem;
 }
 
-.autodoc-questionnaire-card h2 {
-  margin: 0 0 0.75rem;
-}
-
 .autodoc-questionnaire-card p {
   margin: 0;
   max-width: 38rem;
   color: var(--color-gray-70, #53565a);
-}
-
-.autodoc-step-label {
-  color: var(--color-scarlet-60, #ba0c2f);
-  font-weight: 600;
-  margin: 0 0 0.5rem;
 }
 
 .autodoc-review-step {
@@ -58,13 +75,43 @@
   scroll-margin-top: 1.5rem;
 }
 
-.autodoc-review-documents {
+.autodoc-review-documents,
+.autodoc-project-next-steps .autodoc-project-card {
   padding: 2rem;
 }
 
-.autodoc-review-documents h2 {
-  color: inherit;
+.autodoc-review-documents > p {
   margin: 0 0 1rem;
+  line-height: 1.6;
+}
+
+.autodoc-review-documents .autodoc-review-warnings {
+  margin: 0 0 2rem;
+  padding-left: 0;
+}
+
+.autodoc-review-warnings li {
+  line-height: 1.6;
+  margin-bottom: 0.75rem;
+}
+
+.autodoc-review-documents .autodoc-generation-list {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  border: 1px solid var(--color-gray-20, #dfe3e6);
+}
+
+.autodoc-generation-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.autodoc-generation-list li + li {
+  border-top: 1px solid var(--color-gray-20, #dfe3e6);
 }
 
 .autodoc-review-disclaimer {
@@ -72,13 +119,6 @@
   color: var(--color-gray-70, #53565a);
   line-height: 1.6;
   margin: 0 0 2rem;
-}
-
-.autodoc-review-documents h3 {
-  color: inherit;
-  font-size: 1.125rem;
-  font-weight: 600;
-  margin: 0 0 0.75rem;
 }
 
 .autodoc-review-disclaimer h2,
@@ -104,20 +144,22 @@
   margin: 0 0 1rem;
 }
 
-.autodoc-review-documents ul {
-  margin: 0 0 2rem;
-  padding-left: 1.5rem;
-}
-
-.autodoc-review-documents li {
+.autodoc-generation-list h3 {
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 600;
   line-height: 1.5;
-  padding-left: 0.25rem;
-  margin-bottom: 0.25rem;
+  margin: 0;
 }
 
-.autodoc-review-empty {
+.autodoc-generation-list p {
+  margin: 0.25rem 0 0;
   color: var(--color-gray-70, #53565a);
-  margin: 0 0 2rem;
+  font-size: 0.875rem;
+}
+
+.autodoc-generation-list button {
+  flex-shrink: 0;
 }
 
 .autodoc-form-list {
@@ -233,6 +275,17 @@
 }
 
 @media (max-width: 700px) {
+  .autodoc-generation-list li {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .autodoc-review-documents,
+  .autodoc-project-next-steps .autodoc-project-card,
+  .autodoc-questionnaire-card {
+    padding: 1rem;
+  }
+
   .autodoc-assigned-form-card {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;
