@@ -10,7 +10,7 @@ function ProjectPage() {
   const [assignments, setAssignments] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
-  const [downloading, setDownloading] = useState(false);
+  const [downloading, setDownloading] = useState("");
   const [downloadError, setDownloadError] = useState("");
   const location = useLocation();
   const reviewRef = useRef(null);
@@ -23,15 +23,16 @@ function ProjectPage() {
     }
   }, [isLoading, project, projectId, location.hash]);
 
-  async function downloadBundle() {
-    setDownloading(true);
+  async function downloadDocuments(documentId = null) {
+    setDownloading(documentId || "bundle");
     setDownloadError("");
     try {
-      const response = await api.get(`/api/projects/${projectId}/documents/bundle`, { responseType: "blob" });
+      const path = documentId ? `${documentId}/download` : "bundle";
+      const response = await api.get(`/api/projects/${projectId}/documents/${path}`, { responseType: "blob" });
       const match = response.headers["content-disposition"]?.match(/filename\*=UTF-8''([^;]+)/i);
       if (!match) throw new Error("Download filename is missing.");
       const filename = decodeURIComponent(match[1]);
-      const file = new File([response.data], filename, { type: "application/zip" });
+      const file = new File([response.data], filename, { type: documentId ? "application/pdf" : "application/zip" });
       const url = URL.createObjectURL(file);
       const link = document.createElement("a");
       link.href = url;
@@ -53,7 +54,7 @@ function ProjectPage() {
       }
       setDownloadError(message);
     } finally {
-      setDownloading(false);
+      setDownloading("");
     }
   }
 
@@ -107,7 +108,7 @@ function ProjectPage() {
   }, [projectId]);
 
   return (
-    <main id="main-content" className="autodoc-main bux-container">
+    <main id="main-content" className="autodoc-main bux-container autodoc-project-page">
       <Link className="bux-text-link" to="/"><span className="bux-text-link__text">Back to Service Recipient projects</span></Link>
       {isLoading && <p aria-live="polite">Loading Service Recipient project...</p>}
       {error && <div className="bux-alert bux-alert--error" role="alert">{error}</div>}
@@ -116,19 +117,25 @@ function ProjectPage() {
           <div className="autodoc-page-heading">
             <h1 className="bux-h1">{project.name}</h1>
           </div>
-          <p className="autodoc-step-label">Step 1</p>
-          <section className="autodoc-project-card autodoc-questionnaire-card" aria-labelledby="questionnaire-heading">
-            <div>
-              <h2 className="bux-h2" id="questionnaire-heading">Organization questionnaire</h2>
-              <p>Questionnaire that helps organize repetitive fields across incorporation forms</p>
+          <section className="autodoc-project-instructions" aria-labelledby="project-instructions-heading">
+            <h2 className="bux-h2" id="project-instructions-heading">How to use this tool</h2>
+            <ol>
+              <li>Step 1: Fill out the organization questionnaire</li>
+              <li>Step 2: Sync and preview the formation documents</li>
+              <li>Step 3: Generate the formation documents</li>
+            </ol>
+          </section>
+          <section aria-labelledby="questionnaire-heading">
+            <h2 className="bux-h2" id="questionnaire-heading">1. Organization questionnaire</h2>
+            <div className="autodoc-project-card autodoc-questionnaire-card">
+              <p>Complete this guided questionnaire to provide the information for the nonprofit formation documents.</p>
+              <Link className="bux-button bux-button--primary" to={`/projects/${projectId}/questionnaire`}>
+                Open questionnaire
+              </Link>
             </div>
-            <Link className="bux-button bux-button--primary" to={`/projects/${projectId}/questionnaire`}>
-              Open questionnaire
-            </Link>
           </section>
           <section aria-labelledby="project-forms-heading">
-            <p className="autodoc-step-label">Step 2</p>
-            <h2 className="bux-h2" id="project-forms-heading">Project forms</h2>
+            <h2 className="bux-h2" id="project-forms-heading">2. Sync and preview formation documents</h2>
             {assignments.length === 0 ? (
               <p>This project has no forms yet.</p>
             ) : (
@@ -138,23 +145,51 @@ function ProjectPage() {
             )}
           </section>
           <section id="review-documents" className="autodoc-review-step" aria-labelledby="review-documents-heading" tabIndex={-1} ref={reviewRef}>
-            <p className="autodoc-step-label">Step 3</p>
+            <h2 className="bux-h2" id="review-documents-heading">3. Generate formation documents</h2>
             <div className="autodoc-project-card autodoc-review-documents">
-            <h2 className="bux-h2" id="review-documents-heading">Review and download documents</h2>
-            <p className="autodoc-review-disclaimer">TODO</p>
-            <h3>Completed documents</h3>
-            {completedAssignments.length ? (
-              <ul>
-                {completedAssignments.map((assignment) => <li key={assignment.id}>{assignment.form.name}</li>)}
+              <p>These documents must be thoroughly reviewed by you and an EBLC professor. Pay close attention to the following:</p>
+              <ul className="autodoc-review-warnings">
+                <li><strong>Name:</strong> Check that the organization’s name does not infringe on any trademarks.</li>
+                <li><strong>Purpose:</strong> Ensure that the organization’s purpose statement is specific to its charitable mission and avoids commercial activity that could prevent the IRS from granting tax-exempt status.</li>
+                <li><strong>Relationship with another entity:</strong> Examine any entities related to the organization, including the entities’ purpose, leadership, location, and for-profit/nonprofit status. Nonprofits can run into challenges if they are too related to other entities, especially for-profit entities.</li>
+                <li><strong>Attestation check boxes:</strong> Form 1023-EZ includes several boxes that must be checked to attest that the organization meets certain requirements. Review Form 1023-EZ to ensure that the organization meets these requirements and that the attestation check boxes are completed.</li>
               </ul>
-            ) : (
-              <p className="autodoc-review-empty">No completed documents yet.</p>
-            )}
-            <button className="bux-button bux-button--primary" type="button" onClick={downloadBundle} disabled={downloading || !completedAssignments.length}>
-              {downloading ? "Preparing download..." : "Download document bundle"}
-            </button>
-            <p role="status">{downloading ? "Preparing completed documents and review information..." : ""}</p>
-            {downloadError && <p className="bux-error" role="alert">{downloadError}</p>}
+              <ul className="autodoc-generation-list">
+                {completedAssignments.map((assignment) => (
+                  <li key={assignment.id}>
+                    <div>
+                      <h3>{assignment.form.name}</h3>
+                    </div>
+                    <button
+                      className="bux-button bux-button--small"
+                      type="button"
+                      aria-label={`Download ${assignment.form.name}`}
+                      onClick={() => downloadDocuments(assignment.document.id)}
+                      disabled={Boolean(downloading)}
+                    >
+                      {downloading === assignment.document.id ? "Preparing..." : "Download"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {!completedAssignments.length && <p>No completed documents yet.</p>}
+              <button className="bux-button bux-button--primary" type="button" onClick={() => downloadDocuments()} disabled={Boolean(downloading) || !completedAssignments.length}>
+                {downloading === "bundle" ? "Preparing download..." : "Download document bundle"}
+              </button>
+              <p role="status">{downloading ? "Preparing download..." : ""}</p>
+              {downloadError && <p className="bux-error" role="alert">{downloadError}</p>}
+            </div>
+          </section>
+          <section className="autodoc-project-next-steps" aria-labelledby="next-steps-heading">
+            <h2 className="bux-h2" id="next-steps-heading">4. Next steps</h2>
+            <div className="autodoc-project-card">
+              <p>The generated documents must be reviewed thoroughly by you and an EBLC professor. Once the formation documents have been reviewed, edited, and finalized, the next step is to file them.</p>
+              <ul>
+                <li>Form 532B can be filed via mail or online at <a href="https://bsportal.ohiosos.gov/">https://bsportal.ohiosos.gov/</a>.</li>
+                <li>Form SS-4 can be filed via mail or fax. Alternatively, you can use the generated Form SS-4 as reference to complete an online application: <a href="https://www.irs.gov/ein">https://www.irs.gov/ein</a>.</li>
+                <li>Form 1023-EZ can only be filed online at <a href="https://www.pay.gov/public/login">https://www.pay.gov/public/login</a> (type “1023-EZ” into the search box). Please use the generated Form 1023-EZ as reference to complete the online form.</li>
+                <li>Charitable registration with the Ohio Attorney General can only be done online at <a href="https://charitableregistration.ohioattorneygeneral.gov/Default.asp">https://charitableregistration.ohioattorneygeneral.gov/Default.asp</a>. Please use the generated documents as reference to create an account and answer the registration questions.</li>
+              </ul>
             </div>
           </section>
           <ProjectAccess project={project} onUpdated={setProject} />

@@ -78,7 +78,7 @@ def list_project_forms(
     assigned_forms = (
         db.query(ProjectAssignedForm, Form)
         .join(Form, ProjectAssignedForm.form_id == Form.id)
-        .filter(ProjectAssignedForm.project_id == project.id)
+        .filter(ProjectAssignedForm.project_id == project.id, Form.is_enabled.is_(True))
         .order_by(Form.priority, Form.id)
         .all()
     )

@@ -83,6 +83,7 @@ class Form(Base):
     description = Column(String, nullable=False, default="", server_default="")
     interview_path = Column(String, nullable=True)
     is_default = Column(Boolean, nullable=False, default=False, server_default=false())
+    is_enabled = Column(Boolean, nullable=False, default=True, server_default=true())
     priority = Column(Integer, nullable=False, default=1000, server_default="1000")
 
     __table_args__ = (
