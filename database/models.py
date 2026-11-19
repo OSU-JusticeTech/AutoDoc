@@ -161,7 +161,8 @@ class Document(Base):
     )
 
 
-ProfileQuestionType = Literal["text", "textarea", "date", "checkbox", "select", "multiselect"]
+# "heading" is display-only: it shows its question and help text above the questions that follow it.
+ProfileQuestionType = Literal["text", "textarea", "date", "checkbox", "select", "multiselect", "heading"]
 PROFILE_QUESTION_TYPES = get_args(ProfileQuestionType)
 
 
