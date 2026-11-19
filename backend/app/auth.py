@@ -58,9 +58,14 @@ def verify_password(password: str, password_hash: str | None) -> bool:
         return False
 
 
-def new_username() -> str:
-    """Random username for an admin-created account."""
-    return "user-" + secrets.token_hex(6)
+def new_username(db: Session) -> str:
+    prefix = "eblc.student."
+    highest_number = 0
+    for (username,) in db.query(User.username).filter(User.username.startswith(prefix)):
+        suffix = username[len(prefix):]
+        if suffix.isascii() and suffix.isdigit():
+            highest_number = max(highest_number, int(suffix))
+    return f"{prefix}{highest_number + 1}"
 
 
 def new_temporary_password() -> str:

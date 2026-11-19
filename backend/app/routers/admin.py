@@ -52,9 +52,7 @@ def admin_user_out(user: User, db: Session) -> AdminUserOut:
 
 @router.post("/users", response_model=TemporaryCredentials, status_code=201)
 def create_account(db: Session = Depends(get_db)) -> TemporaryCredentials:
-    """Invite-only registration: random username and temporary password. The
-    account must change its password before using anything else."""
-    username = new_username()
+    username = new_username(db)
     password = new_temporary_password()
     user = User(
         name=username,

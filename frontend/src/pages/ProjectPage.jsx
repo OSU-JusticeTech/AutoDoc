@@ -166,17 +166,17 @@ function ProjectPage() {
                       aria-label={`Download ${assignment.form.name}`}
                       onClick={() => downloadDocuments(assignment.document.id)}
                       disabled={Boolean(downloading)}
+                      aria-busy={downloading === assignment.document.id}
                     >
-                      {downloading === assignment.document.id ? "Preparing..." : "Download"}
+                      {downloading === assignment.document.id ? "Downloading..." : "Download"}
                     </button>
                   </li>
                 ))}
               </ul>
               {!completedAssignments.length && <p>No completed documents yet.</p>}
-              <button className="bux-button bux-button--primary" type="button" onClick={() => downloadDocuments()} disabled={Boolean(downloading) || !completedAssignments.length}>
-                {downloading === "bundle" ? "Preparing download..." : "Download document bundle"}
+              <button className="bux-button bux-button--primary" type="button" onClick={() => downloadDocuments()} disabled={Boolean(downloading) || !completedAssignments.length} aria-busy={downloading === "bundle"}>
+                {downloading === "bundle" ? "Downloading..." : "Download document bundle"}
               </button>
-              <p role="status">{downloading ? "Preparing download..." : ""}</p>
               {downloadError && <p className="bux-error" role="alert">{downloadError}</p>}
             </div>
           </section>

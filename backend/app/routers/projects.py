@@ -62,7 +62,7 @@ def list_projects(
     query = db.query(Project)
     if not user.is_admin:
         query = query.filter(Project.members.any(User.id == user.id))
-    return query.order_by(Project.id).all()
+    return query.order_by(Project.created_at.desc(), Project.id).all()
 
 
 @router.get("/{project_id}", response_model=ProjectOut)

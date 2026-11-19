@@ -10,6 +10,7 @@ export default function AssistantsSection() {
   const [accounts, setAccounts] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
+  const otherAccounts = accounts.filter((account) => account.id !== user.id)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -100,27 +101,25 @@ export default function AssistantsSection() {
       )}
       {isLoading && <p role="status">Loading accounts...</p>}
       {error && <div className="bux-alert bux-alert--error" role="alert">{error}</div>}
-      {!isLoading && !error && accounts.length === 0 && <p>No accounts found.</p>}
-      {!isLoading && !error && accounts.length > 0 && (
+      {!isLoading && !error && otherAccounts.length === 0 && <p>No accounts found.</p>}
+      {!isLoading && !error && otherAccounts.length > 0 && (
         <div className="autodoc-assistant-table-scroll" role="region" aria-labelledby="assistants-heading" tabIndex={0}>
         <table className="autodoc-assistant-table" aria-labelledby="assistants-heading">
           <thead>
             <tr><th scope="col">Username</th><th scope="col">Status</th><th scope="col">Actions</th></tr>
           </thead>
           <tbody>
-            {accounts.map((account) => (
+            {otherAccounts.map((account) => (
               <tr key={account.id}>
                 <th scope="row">{account.username || 'No username'}</th>
                 <td>{account.is_disabled ? 'Disabled' : account.must_reset_password ? 'Password change required' : 'Active'}</td>
                 <td>
-                  {account.id !== user.id && (
-                    <div className="autodoc-assistant-actions">
-                      <button className="bux-button bux-button--small" type="button" disabled={Boolean(busy)} onClick={() => setDisabled(account)} aria-label={`${account.is_disabled ? 'Enable' : 'Disable'} ${account.username || 'account'}`}>
-                        {busy === account.id ? 'Saving...' : account.is_disabled ? 'Enable' : 'Disable'}
-                      </button>
-                      {account.username && <button className="bux-button bux-button--small" type="button" disabled={Boolean(busy)} onClick={() => resetPassword(account)} aria-label={`Reset password for ${account.username}`}>Reset password</button>}
-                    </div>
-                  )}
+                  <div className="autodoc-assistant-actions">
+                    <button className="bux-button bux-button--small" type="button" disabled={Boolean(busy)} onClick={() => setDisabled(account)} aria-label={`${account.is_disabled ? 'Enable' : 'Disable'} ${account.username || 'account'}`}>
+                      {busy === account.id ? 'Saving...' : account.is_disabled ? 'Enable' : 'Disable'}
+                    </button>
+                    {account.username && <button className="bux-button bux-button--small" type="button" disabled={Boolean(busy)} onClick={() => resetPassword(account)} aria-label={`Reset password for ${account.username}`}>Reset password</button>}
+                  </div>
                 </td>
               </tr>
             ))}
