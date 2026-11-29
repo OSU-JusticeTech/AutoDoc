@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import api from "../api";
 import AssignedFormCard from "../components/projects/AssignedFormCard";
 import ProjectAccess from "../components/projects/ProjectAccess";
+import ProjectDeactivation from "../components/projects/ProjectDeactivation";
 
 function ProjectPage() {
   const { projectId } = useParams();
@@ -12,6 +13,8 @@ function ProjectPage() {
   const [error, setError] = useState("");
   const [downloading, setDownloading] = useState("");
   const [downloadError, setDownloadError] = useState("");
+  const [revision, setRevision] = useState(0);
+  const [notice, setNotice] = useState(null);
   const location = useLocation();
   const reviewRef = useRef(null);
   const completedAssignments = assignments.filter((assignment) => assignment.document?.status === "completed");
@@ -52,7 +55,11 @@ function ProjectPage() {
       } catch {
         message = "We could not download the documents. Please try again.";
       }
-      setDownloadError(message);
+      if ([410, 503].includes(requestError.response?.status)) {
+        refreshAfterFailure(message);
+      } else {
+        setDownloadError(message);
+      }
     } finally {
       setDownloading("");
     }
@@ -67,17 +74,18 @@ function ProjectPage() {
 
     async function loadProject() {
       try {
-        const [projectResponse, assignmentsResponse] = await Promise.all([
-          api.get(`/api/projects/${projectId}`),
-          api.get(`/api/projects/${projectId}/forms`),
-        ]);
+        const projectResponse = await api.get(`/api/projects/${projectId}`);
+        if (!isCurrent) return;
+        const forms = projectResponse.data.deactivated_at
+          ? []
+          : (await api.get(`/api/projects/${projectId}/forms`)).data;
 
         if (!isCurrent) {
           return;
         }
 
         setProject(projectResponse.data);
-        setAssignments(assignmentsResponse.data);
+        setAssignments(forms);
         window.document.title = `AutoDoc - ${projectResponse.data.name}`;
       } catch (requestError) {
         if (!isCurrent) {
@@ -105,18 +113,59 @@ function ProjectPage() {
     return () => {
       isCurrent = false;
     };
-  }, [projectId]);
+  }, [projectId, revision]);
+
+  function refreshProject() {
+    setRevision((value) => value + 1);
+  }
+
+  function refreshCleanupStatus() {
+    setNotice(null);
+    refreshProject();
+  }
+
+  function refreshAfterFailure(message) {
+    setNotice({ projectId, message });
+    refreshProject();
+  }
+
+  const projectReady = project && project.id === projectId && !isLoading && !error;
 
   return (
     <main id="main-content" className="autodoc-main bux-container autodoc-project-page">
-      <Link className="bux-text-link" to="/"><span className="bux-text-link__text">Back to Service Recipient projects</span></Link>
+      <Link className="bux-text-link" to="/">
+        <span className="bux-text-link__text">Back to Service Recipient projects</span>
+      </Link>
       {isLoading && <p aria-live="polite">Loading Service Recipient project...</p>}
-      {error && <div className="bux-alert bux-alert--error" role="alert">{error}</div>}
-      {project && project.id === projectId && !error && (
+      {notice?.projectId === projectId && <p role="alert">{notice.message}</p>}
+      {error && (
+        <div className="bux-alert bux-alert--error" role="alert">
+          <div className="autodoc-project-error">
+            <span>{error}</span>
+            <button className="bux-button bux-button--small" type="button" onClick={refreshProject}>
+              Refresh project
+            </button>
+          </div>
+        </div>
+      )}
+      {projectReady && (
         <>
           <div className="autodoc-page-heading">
-            <h1 className="bux-h1">{project.name}</h1>
+            <div>
+              <h1 className="bux-h1">{project.name}</h1>
+              <p><ProjectDeactivation project={project} /></p>
+            </div>
           </div>
+          {project.cleanup_action && (
+            <p role="status">
+              Cleanup is pending. Access to project content is closed. The application will retry automatically.{" "}
+              <button type="button" onClick={refreshCleanupStatus}>Refresh project</button>
+            </p>
+          )}
+        </>
+      )}
+      {projectReady && !project.deactivated_at && (
+        <>
           <section className="autodoc-project-instructions" aria-labelledby="project-instructions-heading">
             <h2 className="bux-h2" id="project-instructions-heading">How to use this tool</h2>
             <ol>
@@ -140,11 +189,19 @@ function ProjectPage() {
               <p>This project has no forms yet.</p>
             ) : (
               <ul className="autodoc-form-list">
-                {assignments.map((assignment) => <AssignedFormCard key={assignment.id} assignment={assignment} />)}
+                {assignments.map((assignment) => (
+                  <AssignedFormCard key={assignment.id} assignment={assignment} />
+                ))}
               </ul>
             )}
           </section>
-          <section id="review-documents" className="autodoc-review-step" aria-labelledby="review-documents-heading" tabIndex={-1} ref={reviewRef}>
+          <section
+            id="review-documents"
+            className="autodoc-review-step"
+            aria-labelledby="review-documents-heading"
+            tabIndex={-1}
+            ref={reviewRef}
+          >
             <h2 className="bux-h2" id="review-documents-heading">3. Generate formation documents</h2>
             <div className="autodoc-project-card autodoc-review-documents">
               <p>These documents must be thoroughly reviewed by you and an EBLC professor. Pay close attention to the following:</p>
@@ -174,7 +231,13 @@ function ProjectPage() {
                 ))}
               </ul>
               {!completedAssignments.length && <p>No completed documents yet.</p>}
-              <button className="bux-button bux-button--primary" type="button" onClick={() => downloadDocuments()} disabled={Boolean(downloading) || !completedAssignments.length} aria-busy={downloading === "bundle"}>
+              <button
+                className="bux-button bux-button--primary"
+                type="button"
+                onClick={() => downloadDocuments()}
+                disabled={Boolean(downloading) || !completedAssignments.length}
+                aria-busy={downloading === "bundle"}
+              >
                 {downloading === "bundle" ? "Downloading..." : "Download document bundle"}
               </button>
               {downloadError && <p className="bux-error" role="alert">{downloadError}</p>}
@@ -184,16 +247,29 @@ function ProjectPage() {
             <h2 className="bux-h2" id="next-steps-heading">4. Next steps</h2>
             <div className="autodoc-project-card">
               <p>The generated documents must be reviewed thoroughly by you and an EBLC professor. Once the formation documents have been reviewed, edited, and finalized, the next step is to file them.</p>
-              <ul>
-                <li>Form 532B can be filed via mail or online at <a href="https://bsportal.ohiosos.gov/">https://bsportal.ohiosos.gov/</a>.</li>
-                <li>Form SS-4 can be filed via mail or fax. Alternatively, you can use the generated Form SS-4 as reference to complete an online application: <a href="https://www.irs.gov/ein">https://www.irs.gov/ein</a>.</li>
-                <li>Form 1023-EZ can only be filed online at <a href="https://www.pay.gov/public/login">https://www.pay.gov/public/login</a> (type “1023-EZ” into the search box). Please use the generated Form 1023-EZ as reference to complete the online form.</li>
-                <li>Charitable registration with the Ohio Attorney General can only be done online at <a href="https://charitableregistration.ohioattorneygeneral.gov/Default.asp">https://charitableregistration.ohioattorneygeneral.gov/Default.asp</a>. Please use the generated documents as reference to create an account and answer the registration questions.</li>
-              </ul>
+              <p>
+                <strong>Form 532B:</strong> File by mail or online at <a href="https://bsportal.ohiosos.gov/">https://bsportal.ohiosos.gov/</a>.
+              </p>
+              <p>
+                <strong>Form SS-4:</strong> File by mail or fax. Alternatively, use the generated Form SS-4 as a reference to complete the online application at <a href="https://www.irs.gov/ein">https://www.irs.gov/ein</a>.
+              </p>
+              <p>
+                <strong>Form 1023-EZ:</strong> File online only at <a href="https://www.pay.gov/public/login">https://www.pay.gov/public/login</a> (type “1023-EZ” into the search box). Use the generated Form 1023-EZ as a reference to complete the online form.
+              </p>
+              <p>
+                <strong>Charitable registration with the Ohio Attorney General:</strong> Register online only at <a href="https://charitableregistration.ohioattorneygeneral.gov/Default.asp">https://charitableregistration.ohioattorneygeneral.gov/Default.asp</a>. Use the generated documents as a reference to create an account and answer the registration questions.
+              </p>
             </div>
           </section>
-          <ProjectAccess project={project} onUpdated={setProject} />
         </>
+      )}
+      {projectReady && (
+        <ProjectAccess
+          key={project.id}
+          project={project}
+          onUpdated={setProject}
+          onUnavailable={refreshAfterFailure}
+        />
       )}
     </main>
   );

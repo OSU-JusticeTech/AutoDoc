@@ -14,11 +14,14 @@ from app.auth import get_current_user, get_project
 from app.config import DOCASSEMBLE_URL
 from app.db import get_db
 from app.document_files import document_file, queue_document_file_removal, safe_filename, store_document_pdf
+from app.interview_cleanup import purge_project_sessions
 from app.interview_tokens import InterviewToken, read_interview_token, token_for_interview
+from app.project_activity import touch_project
 from app.routers.forms import (
     DOCASSEMBLE_HEADERS,
     current_question,
     current_variables,
+    delete_session,
     post_session,
     start_session,
 )
@@ -30,7 +33,7 @@ from app.routers.project_documents import (
     require_edit_lock,
     serialized_document_operation,
 )
-from models import Document, Form, Project, ProjectAssignedForm, User, utcnow
+from models import Document, Form, InterviewSession, Project, ProjectAssignedForm, User, utcnow
 
 router = APIRouter(prefix="/api/projects/{project_id}/forms", tags=["project forms"])
 
@@ -232,29 +235,26 @@ def next_document_revision(previous: datetime | None) -> datetime:
     return current
 
 
-def get_or_create_document(project: Project, form: Form, db: Session) -> Document:
-    """The project's document for a form, created on first use. Safe if two
-    requests create it at once."""
+def locked_form_document(
+    project: Project, form: Form, user: User, db: Session, *, create: bool = False, acquire: bool = False,
+) -> Document:
     document = form_document(project.id, form.id, db)
-    if document is not None:
-        return document
-
-    document = Document(project_id=project.id, form_id=form.id, title=form.name)
-    db.add(document)
-    try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        document = form_document(project.id, form.id, db)
-        if document is not None:
-            return document
-        raise HTTPException(status_code=500, detail="Could not create document interview")
-    except SQLAlchemyError as exc:
-        db.rollback()
-        raise HTTPException(status_code=500, detail="Could not create document interview") from exc
-    db.refresh(document)
+    if document is None:
+        if not create:
+            raise HTTPException(status_code=409, detail="Document interview session is missing")
+        if form.interview_path is None:
+            raise HTTPException(status_code=409, detail="This form's interview is not available")
+        document = Document(project_id=project.id, form_id=form.id, title=form.name)
+        db.add(document)
+        db.flush()
+        acquire = True
+    if document.status == "exported":
+        raise HTTPException(status_code=409, detail="Document has already been exported")
+    if acquire:
+        acquire_edit_lock(db, document, user)
+    else:
+        require_edit_lock(document, user)
     return document
-
 
 
 def advance_document_revision(
@@ -328,6 +328,7 @@ def token_document_interview(
     document: Document,
     project: Project,
     form_id: str,
+    db: Session,
 ) -> tuple[InterviewToken, bool]:
     """Check an interview token against the document: same ids, same revision,
     same session. Returns the token and whether the session is saved. 409 on any
@@ -355,6 +356,10 @@ def token_document_interview(
         document.docassemble_session is not None
         or document.docassemble_secret is not None
         or document.interview_path is not None
+        or not db.query(InterviewSession.id).filter_by(
+            project_id=document.project_id, form_id=form_id,
+            interview_path=token.interview_path, session_id=token.session,
+        ).first()
     ):
         raise HTTPException(status_code=409, detail="Document interview session is missing")
     return token, saved_session
@@ -593,34 +598,42 @@ def open_interview(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Resume the saved session, or start a new one that is not stored until the
-    first save. 409 if the document is exported."""
-    form = assigned_form(form_id, project, db, require_interview=False)
-    document = form_document(project.id, form_id, db)
-    if document is None:
-        if form.interview_path is None:
-            raise HTTPException(status_code=409, detail="This form's interview is not available")
-        document = get_or_create_document(project, form, db)
+    new_identity = None
+    try:
+        with serialized_document_operation(db):
+            form = assigned_form(form_id, project, db, require_interview=False)
+            document = locked_form_document(project, form, user, db, create=True, acquire=True)
+            if has_saved_interview(document):
+                return interview_response(db, document, *document_interview(document), True)
+            interview = form.interview_path
+            if not interview:
+                raise HTTPException(status_code=409, detail="This form's interview is not available")
+            revision = document_revision(document)
+            session_data = start_session(interview)
+            identity = {"interview_path": interview, "session_id": session_data.session}
+            known = db.query(InterviewSession.id).filter_by(**identity).union_all(
+                db.query(Document.id).filter_by(interview_path=interview, docassemble_session=session_data.session)
+            )
+            if known.first() is not None:
+                raise HTTPException(status_code=502, detail="Docassemble returned an existing session")
+            new_identity = (interview, session_data.session)
+            db.add(InterviewSession(
+                project_id=project.id, form_id=form_id,
+                **identity,
+            ))
+    except IntegrityError as exc:
+        raise HTTPException(status_code=502, detail="Could not register the Docassemble session") from exc
+    except SQLAlchemyError as exc:
+        if new_identity is not None:
+            delete_session(*new_identity)
+        raise HTTPException(status_code=500, detail="Could not register the Docassemble session") from exc
 
     with serialized_document_operation(db):
-        db.refresh(document)
-        if document.status == "exported":
-            raise HTTPException(status_code=409, detail="Document has already been exported")
-        acquire_edit_lock(db, document, user)
-        if has_saved_interview(document):
-            interview, session, secret = document_interview(document)
-            return interview_response(db, document, interview, session, secret, True)
-        if form.interview_path is None:
-            raise HTTPException(status_code=409, detail="This form's interview is not available")
-        session_data = start_session(form.interview_path)
-        return interview_response(
-            db,
-            document,
-            form.interview_path,
-            session_data.session,
-            session_data.secret,
-            False,
-        )
+        form = assigned_form(form_id, project, db, require_interview=False)
+        document = locked_form_document(project, form, user, db)
+        if document_revision(document) != revision:
+            raise HTTPException(status_code=409, detail="Document interview changed. Reopen the form.")
+        return interview_response(db, document, interview, session_data.session, session_data.secret, False)
 
 
 @router.put("/{form_id}/interview")
@@ -634,20 +647,15 @@ def save_interview(
     """Store unsent answers on the current screen as a draft in Docassemble
     without advancing, then save the session on the document. Needs the edit
     lock."""
-    assigned_form(form_id, project, db, require_interview=False)
-    document = form_document(project.id, form_id, db)
-    if document is None:
-        raise HTTPException(status_code=409, detail="Document interview session is missing")
-
     with serialized_document_operation(db):
-        db.refresh(document)
-        if document.status == "exported":
-            raise HTTPException(status_code=409, detail="Document has already been exported")
-        require_edit_lock(document, user)
-        token, _ = token_document_interview(body.interview_token, document, project, form_id)
+        form = assigned_form(form_id, project, db, require_interview=False)
+        document = locked_form_document(project, form, user, db)
+        token, _ = token_document_interview(body.interview_token, document, project, form_id, db)
         question = current_question(token.interview_path, token.session, token.secret)
         if question.get("final"):
-            return interview_response(db, document, token.interview_path, token.session, token.secret, True)
+            result = interview_response(db, document, token.interview_path, token.session, token.secret, True)
+            touch_project(db, project.id)
+            return result
         draft = {
             "question_name": interview_question_name(question),
             "variables": body.variables,
@@ -673,6 +681,7 @@ def save_interview(
                 "status": "in_progress",
             },
         )
+        touch_project(db, project.id)
         return {
             "updated_at": updated_at,
             "interview_token": token_for_interview(
@@ -698,21 +707,15 @@ def answer_interview(
 ) -> dict[str, Any]:
     """Submit the current screen and return the next question. Needs the edit
     lock."""
-    assigned_form(form_id, project, db, require_interview=False)
-    document = form_document(project.id, form_id, db)
-    if document is None:
-        raise HTTPException(status_code=409, detail="Document interview session is missing")
-
     with serialized_document_operation(db):
-        db.refresh(document)
-        if document.status == "exported":
-            raise HTTPException(status_code=409, detail="Document has already been exported")
-        require_edit_lock(document, user)
+        form = assigned_form(form_id, project, db, require_interview=False)
+        document = locked_form_document(project, form, user, db)
         token, saved_session = token_document_interview(
             body.interview_token,
             document,
             project,
             form_id,
+            db,
         )
         current_question_response = current_question(
             token.interview_path,
@@ -747,6 +750,7 @@ def answer_interview(
                 "file_path": None,
                 "status": "in_progress",
             })
+        touch_project(db, project.id)
         return {
             "question": question,
             "updated_at": document.updated_at,
@@ -772,31 +776,9 @@ def reset_interview(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Discard saved progress and start a new session. Needs the edit lock."""
-    form = assigned_form(form_id, project, db, require_interview=False)
-    document = form_document(project.id, form_id, db)
-    created = document is None
-    if document is None:
-        if form.interview_path is None:
-            raise HTTPException(status_code=409, detail="This form's interview is not available")
-        document = get_or_create_document(project, form, db)
-
     with serialized_document_operation(db):
-        db.refresh(document)
-        if document.status == "exported":
-            raise HTTPException(status_code=409, detail="Document has already been exported")
-        if created:
-            acquire_edit_lock(db, document, user)
-        else:
-            require_edit_lock(document, user)
-        if form.interview_path is None:
-            raise HTTPException(status_code=409, detail="This form's interview is not available")
+        form = assigned_form(form_id, project, db)
+        document = locked_form_document(project, form, user, db, create=True)
+        purge_project_sessions(db, project.id, form_id)
         clear_document_interview(db, document)
-        session_data = start_session(form.interview_path)
-        return interview_response(
-            db,
-            document,
-            form.interview_path,
-            session_data.session,
-            session_data.secret,
-            False,
-        )
+    return open_interview(form_id, project, user, db)

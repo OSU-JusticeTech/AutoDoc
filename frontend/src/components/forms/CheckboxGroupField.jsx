@@ -6,11 +6,11 @@ export default function CheckboxGroupField({ field, value, autofillValue, onChan
   const selected = value && typeof value === "object" ? value : {};
 
   return (
-    <fieldset className="autodoc-checkbox-group bux-form-element" disabled={disabled} aria-describedby={isMissing ? `${id}-error` : undefined}>
+    <fieldset className="autodoc-checkbox-group bux-form-element" disabled={disabled} aria-invalid={isMissing} aria-describedby={isMissing ? `${id}-error` : undefined}>
       <legend className="autodoc-field-label bux-descriptor">
         <span>{field.label}{field.required && <RequiredMarker className="bux-required" />}</span>
-        {autofillValue !== undefined && <AutofillButton label={field.label} disabled={disabled} onAutofill={() => onChange(field.variable, autofillValue)} />}
       </legend>
+      {autofillValue !== undefined && <AutofillButton label={field.label} disabled={disabled} onAutofill={() => onChange(field.variable, autofillValue)} />}
       {isMissing && <FieldError id={`${id}-error`} className="bux-error" />}
       {field.choices.map((choice, choiceIndex) => (
         <label className="autodoc-checkbox-option" key={choice.label} htmlFor={`${id}-${choiceIndex}`}>

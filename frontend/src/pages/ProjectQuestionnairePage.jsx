@@ -68,11 +68,36 @@ function getSubsections(questions, values, conditionAnswers) {
   }));
 }
 
+function QuestionnaireSubsection({ subsection, index, values, disabled, onChange }) {
+  const headingId = `questionnaire-subsection-${index}`;
+  return (
+    <section aria-labelledby={headingId} className="autodoc-form-panel">
+      <h2 className="bux-h2" id={headingId}>{subsection.name}</h2>
+      <div className="autodoc-panel-content">
+        {subsection.questions.map((question) => (
+          <QuestionControl
+            key={question.id}
+            question={question}
+            value={values[question.id] ?? ""}
+            disabled={disabled}
+            onChange={onChange}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function QuestionControl({ question, value, disabled, onChange }) {
   const safeQuestionId = question.id.replace(/[^a-zA-Z0-9_-]/g, "-");
   const controlId = `profile-question-${safeQuestionId}`;
   const helpId = `${controlId}-help`;
   const describedBy = question.help_text ? helpId : undefined;
+
+  function clearAnswer(event) {
+    event.currentTarget.closest("fieldset").querySelector("input")?.focus();
+    onChange(question.id, "");
+  }
 
   if (question.question_type === "textarea") {
     return (
@@ -157,7 +182,8 @@ function QuestionControl({ question, value, disabled, onChange }) {
               <button
                 className="autodoc-clear-answer"
                 disabled={disabled}
-                onClick={() => onChange(question.id, "")}
+                aria-label={`Clear answer for ${question.question}`}
+                onClick={clearAnswer}
                 type="button"
               >
                 Clear answer
@@ -179,28 +205,30 @@ function QuestionControl({ question, value, disabled, onChange }) {
   }
 
   if (question.question_type === "checkbox") {
-    // Yes and No act as one answer: checking one replaces the other, unchecking clears it.
     return (
       <div className="bux-checkbox bux-form-element">
         <fieldset aria-describedby={describedBy} className="bux-checkbox__fieldset">
           <legend className="bux-legend bux-checkbox__legend">{question.question}</legend>
           {question.help_text && <p className="autodoc-question-help" id={helpId}>{question.help_text}</p>}
-          <div className="bux-checkbox__input-spacer">
+          <div>
             {[["Yes", "true"], ["No", "false"]].map(([label, optionValue]) => (
-              <div className="bux-checkbox__option" key={optionValue}>
+              <label className="autodoc-radio-option" key={optionValue}>
                 <input
                   checked={value === optionValue}
                   disabled={disabled}
                   id={`${controlId}-${optionValue}`}
                   name={question.id}
-                  onChange={(event) => onChange(question.id, event.target.checked ? optionValue : "")}
-                  type="checkbox"
+                  onChange={() => onChange(question.id, optionValue)}
+                  type="radio"
                 />
-                <div className="bux-checkbox__option__content">
-                  <label htmlFor={`${controlId}-${optionValue}`}>{label}</label>
-                </div>
-              </div>
+                {label}
+              </label>
             ))}
+            {value !== "" && (
+              <button className="autodoc-clear-answer" type="button" disabled={disabled} aria-label={`Clear answer for ${question.question}`} onClick={clearAnswer}>
+                Clear answer
+              </button>
+            )}
           </div>
         </fieldset>
       </div>
@@ -481,7 +509,7 @@ function ProjectQuestionnaire({ projectId }) {
   }
 
   function handleBackNavigation(event) {
-    if (!hasUnsavedChanges || window.confirm("You have unsaved questionnaire changes. Leave without saving them?")) {
+    if (!hasUnsavedChanges || window.confirm("Leave without saving your changes?")) {
       return;
     }
 
@@ -489,7 +517,7 @@ function ProjectQuestionnaire({ projectId }) {
   }
 
   return (
-    <main id="main-content" className="autodoc-main bux-container">
+    <main id="main-content" tabIndex={-1} className="autodoc-main bux-container">
       {project && (
         <Link className="bux-text-link" onClick={handleBackNavigation} to={`/projects/${projectId}`}>
           <span className="bux-text-link__text">Back to {project.name}</span>
@@ -502,9 +530,9 @@ function ProjectQuestionnaire({ projectId }) {
           <div className="autodoc-page-heading">
             <div>
               <h1 className="bux-h1">Organization questionnaire</h1>
-              <p>Questionnaire that helps organize repetitive fields across incorporation forms</p>
+              <p>Save answers here to reuse them across your incorporation forms.</p>
             </div>
-            {hasUnsavedChanges && <p className="autodoc-questionnaire-save-state">You have unsaved changes.</p>}
+            <p role="status" className="autodoc-questionnaire-save-state">{hasUnsavedChanges ? "You have unsaved changes." : ""}</p>
           </div>
           {sectionNames.length === 0 ? (
             <p>There are no organization questions available right now.</p>
@@ -514,11 +542,10 @@ function ProjectQuestionnaire({ projectId }) {
                 {sectionNames.map((sectionName, index) => {
                   const isSelected = sectionName === selectedSection;
                   const tabId = `questionnaire-tab-${index}`;
-                  const panelId = `questionnaire-panel-${index}`;
 
                   return (
                     <button
-                      aria-controls={panelId}
+                      aria-controls="questionnaire-panel"
                       aria-selected={isSelected}
                       className="autodoc-questionnaire-tab"
                       disabled={isSaving}
@@ -539,7 +566,8 @@ function ProjectQuestionnaire({ projectId }) {
               <div
                 aria-labelledby={`questionnaire-tab-${sectionNames.indexOf(selectedSection)}`}
                 className="autodoc-questionnaire-tab-panel"
-                id={`questionnaire-panel-${sectionNames.indexOf(selectedSection)}`}
+                id="questionnaire-panel"
+                tabIndex={0}
                 role="tabpanel"
               >
                 {isSectionLoading && <p aria-live="polite">Loading {selectedSection} questions...</p>}
@@ -551,28 +579,19 @@ function ProjectQuestionnaire({ projectId }) {
                     {subsections.length === 0 ? (
                       <p>There are no questions available for the answers provided.</p>
                     ) : (
-                      subsections.map((subsection, index) => {
-                        const subsectionId = `questionnaire-subsection-${index}`;
-                        return (
-                          <section aria-labelledby={subsectionId} className="autodoc-form-panel" key={subsection.name}>
-                            <h2 className="bux-h2" id={subsectionId}>{subsection.name}</h2>
-                            <div className="autodoc-panel-content">
-                              {subsection.questions.map((question) => (
-                                <QuestionControl
-                                  disabled={isSaving}
-                                  key={question.id}
-                                  onChange={handleAnswerChange}
-                                  question={question}
-                                  value={values[question.id] ?? ""}
-                                />
-                              ))}
-                            </div>
-                          </section>
-                        );
-                      })
+                      subsections.map((subsection, index) => (
+                        <QuestionnaireSubsection
+                          key={subsection.name}
+                          subsection={subsection}
+                          index={index}
+                          values={values}
+                          disabled={isSaving}
+                          onChange={handleAnswerChange}
+                        />
+                      ))
                     )}
                     <div className="autodoc-form-actions">
-                      <button className="bux-button bux-button--primary" disabled={isSaving} type="submit">
+                      <button className="bux-button bux-button--primary" aria-disabled={isSaving} type="submit">
                         {isSaving ? "Saving..." : "Save questionnaire"}
                       </button>
                       <p aria-atomic="true" className="autodoc-questionnaire-save-feedback" role="status">

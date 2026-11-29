@@ -27,9 +27,20 @@
   color: var(--color-gray-90, #212325);
 }
 
+.autodoc-project-page > .autodoc-page-heading {
+  margin-top: 1rem;
+}
+
 .autodoc-project-page h2 {
   color: var(--color-gray-90, #212325);
   margin: 0 0 1rem;
+}
+
+.autodoc-project-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
 }
 
 .autodoc-project-instructions,
@@ -44,8 +55,8 @@
   margin: 0;
 }
 
-.autodoc-project-next-steps li {
-  margin-bottom: 0.75rem;
+.autodoc-project-next-steps .autodoc-project-card p + p {
+  margin: 0.75rem 0 0;
 }
 
 .autodoc-project-next-steps a {
@@ -262,7 +273,16 @@
   padding: 0;
 }
 
+.autodoc-project-actions,
 .autodoc-project-members li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+.autodoc-project-members li {
+  justify-content: space-between;
   padding: .75rem 0;
   border-top: 1px solid var(--color-gray-20, #dfe3e6);
   overflow-wrap: anywhere;

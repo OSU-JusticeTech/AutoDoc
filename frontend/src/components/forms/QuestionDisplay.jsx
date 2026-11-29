@@ -1,7 +1,7 @@
 export function SectionHeading({ title }) {
   if (!title) return null;
 
-  return <h2 className="bux-h2 autodoc-section-heading">{title}</h2>;
+  return <h3 className="bux-h2 autodoc-section-heading">{title}</h3>;
 }
 
 export function RawQuestion({ question }) {

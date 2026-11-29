@@ -15,7 +15,6 @@ COPY database/alembic.ini /app/database/alembic.ini
 COPY database/database.py /app/database/database.py
 COPY database/models.py /app/database/models.py
 COPY database/migrations /app/database/migrations
-COPY database/*.json /app/database/
 
 RUN chmod +x /app/backend/entrypoint.sh && mkdir -p /data
 

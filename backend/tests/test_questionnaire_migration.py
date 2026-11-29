@@ -3,9 +3,6 @@ from pathlib import Path
 import sqlite3
 import subprocess
 import sys
-from uuid import UUID
-
-import pytest
 
 
 DATABASE_DIR = Path(__file__).resolve().parents[2] / "database"
@@ -22,71 +19,58 @@ def migrate(path: Path, revision: str) -> None:
     assert result.returncode == 0, result.stderr
 
 
-@pytest.mark.parametrize(
-    ("starting_revision", "existing_id"),
-    [
-        ("e8c7a619f042", 1),
-        ("d8e3b7f1a259", "2600b863-15a5-4273-bd4d-20482fe1f50c"),
-    ],
-)
-def test_questionnaire_migration_preserves_project_and_answers(
-    tmp_path: Path,
-    starting_revision: str,
-    existing_id: int | str,
-) -> None:
-    path = tmp_path / f"{starting_revision}.db"
-    migrate(path, starting_revision)
+def test_retention_upgrade_preserves_project_and_answers(tmp_path: Path) -> None:
+    path = tmp_path / "existing.db"
+    user_id = "5a59a56f-17fd-48cc-9477-923add72207e"
+    project_id = "2600b863-15a5-4273-bd4d-20482fe1f50c"
+    migrate(path, "b7a4e0d32c81")
     with sqlite3.connect(path) as db:
         db.execute("PRAGMA foreign_keys=ON")
         db.execute(
             "INSERT INTO users(id,name,email,is_admin) VALUES(?,?,?,0)",
-            (existing_id, "Owner", "owner@example.com"),
+            (user_id, "Owner", "owner@example.com"),
         )
         db.execute(
             "INSERT INTO projects(id,name,owner_id) VALUES(?,?,?)",
-            (existing_id, "Existing project", existing_id),
+            (project_id, "Existing project", user_id),
         )
         db.execute(
             "INSERT INTO project_members(project_id,user_id) VALUES(?,?)",
-            (existing_id, existing_id),
+            (project_id, user_id),
         )
         db.execute(
             "INSERT INTO project_assigned_forms(project_id,form_id) VALUES(?,'532b-v1')",
-            (existing_id,),
+            (project_id,),
         )
         db.execute(
-            "INSERT INTO documents(project_id,form_id,title,answers,status) VALUES(?,'532b-v1','Existing draft','{}','in_progress')",
-            (existing_id,),
+            "INSERT INTO documents(project_id,form_id,title,status) VALUES(?,'532b-v1','Existing draft','in_progress')",
+            (project_id,),
         )
-        db.execute(
-            "INSERT INTO user_profile_questions(id,question,question_type,is_enabled) VALUES('existing','Existing question','text',1)"
-        )
-        db.execute(
-            "INSERT INTO project_profile_answers(project_id,question_id,answer) VALUES(?,'existing','Keep me')",
-            (existing_id,),
+        db.executemany(
+            "INSERT INTO project_profile_answers(project_id,question_id,answer) VALUES(?,?,?)",
+            [
+                (project_id, "date_legally_formed", "2025-05-01"),
+                (project_id, "entity_type", "Chuch or church-controlled organization"),
+            ],
         )
     migrate(path, "head")
     migrate(path, "head")
     with sqlite3.connect(path) as db:
-        user_id, project_id = db.execute(
-            "SELECT users.id, projects.id FROM users "
-            "JOIN projects ON projects.owner_id = users.id "
-            "WHERE users.email = 'owner@example.com'"
-        ).fetchone()
-        assert UUID(user_id).version == 4
-        assert UUID(project_id).version == 4
+        assert db.execute("SELECT version_num FROM alembic_version").fetchall() == [("c8b5f1e43d92",)]
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
-        assert db.execute("SELECT owner_id FROM projects").fetchall() == [(user_id,)]
-        assert db.execute("SELECT user_id FROM project_members").fetchall() == [(user_id,)]
-        assert db.execute("SELECT project_id FROM project_members").fetchall() == [(project_id,)]
         assert db.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name='needed_documents'"
-        ).fetchall() == []
-        assert db.execute("SELECT project_id FROM documents").fetchall() == [(project_id,)]
-        assert db.execute("SELECT title FROM documents").fetchall() == [("Existing draft",)]
+            "SELECT id, owner_id, last_activity_at IS NOT NULL, deactivated_at, cleanup_action FROM projects"
+        ).fetchall() == [(project_id, user_id, 1, None, None)]
+        assert db.execute("SELECT project_id, user_id FROM project_members").fetchall() == [(project_id, user_id)]
+        assert db.execute("SELECT project_id, title FROM documents").fetchall() == [(project_id, "Existing draft")]
+        assert db.execute("SELECT COUNT(*) FROM interview_sessions").fetchone() == (0,)
         assert db.execute(
-            "SELECT project_id, answer FROM project_profile_answers WHERE question_id='existing'"
-        ).fetchall() == [(project_id, "Keep me")]
+            "SELECT question_id, answer FROM project_profile_answers WHERE project_id=? ORDER BY question_id",
+            (project_id,),
+        ).fetchall() == [
+            ("date_legally_formed", "2025-05-01"),
+            ("entity_type", "Church or church-controlled organization"),
+        ]
         assert db.execute(
             "SELECT form_id FROM project_assigned_forms WHERE project_id=? AND form_id='532b-v1'",
             (project_id,),
@@ -97,38 +81,16 @@ def test_questionnaire_migration_preserves_project_and_answers(
         ).fetchone() == (0, 0, 0)
 
 
-def test_migration_refuses_to_discard_legacy_documents(tmp_path: Path) -> None:
-    path = tmp_path / "legacy.db"
-    migrate(path, "a1c5f082d946")
+def test_fresh_baseline_contains_questionnaire_without_demo_projects(tmp_path: Path) -> None:
+    path = tmp_path / "fresh.db"
+    migrate(path, "b7a4e0d32c81")
     with sqlite3.connect(path) as db:
-        db.execute(
-            "INSERT INTO users(id,name,email,is_admin) VALUES('owner','Owner','owner@example.com',0)"
-        )
-        db.execute(
-            "INSERT INTO needed_documents(id,user_id,template_name,status) "
-            "VALUES(1,'owner','template','pending')"
-        )
-    with pytest.raises(AssertionError):
-        migrate(path, "b2d6f193e057")
-    with sqlite3.connect(path) as db:
+        assert db.execute("SELECT version_num FROM alembic_version").fetchall() == [("b7a4e0d32c81",)]
+        assert db.execute("SELECT count(*) FROM projects").fetchone() == (0,)
         assert db.execute(
-            "SELECT id,user_id,template_name,status FROM needed_documents"
-        ).fetchall() == [(1, "owner", "template", "pending")]
-        assert db.execute("SELECT version_num FROM alembic_version").fetchall() == [("a1c5f082d946",)]
-
-
-def test_law_team_revisions_restructure_leadership(tmp_path: Path) -> None:
-    path = tmp_path / "leadership.db"
-    migrate(path, "6c7d8e9f0a12")
-    with sqlite3.connect(path) as db:
-        db.execute("INSERT INTO users(id,name,email,is_admin) VALUES('owner','Owner','owner@example.com',0)")
-        db.execute("INSERT INTO projects(id,name,owner_id) VALUES('project','Existing project','owner')")
-        db.execute(
-            "INSERT INTO project_profile_answers(project_id,question_id,answer) "
-            "SELECT 'project', id, NULL FROM user_profile_questions WHERE is_enabled = 1"
-        )
-    migrate(path, "head")
-    with sqlite3.connect(path) as db:
+            "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('needed_documents','interview_sessions')"
+        ).fetchall() == []
+        assert db.execute("PRAGMA foreign_key_check").fetchall() == []
         assert db.execute(
             "SELECT count(*) FROM user_profile_questions WHERE id IN "
             "('principal_officer_name','director_5_name','business_started_or_acquired_date')"
@@ -144,8 +106,8 @@ def test_law_team_revisions_restructure_leadership(tmp_path: Path) -> None:
             "SELECT question_id FROM user_profile_question_fields WHERE form_id='ss-4-v1' AND field_name='field17'"
         ).fetchall() == [("date_legally_formed",)]
         assert db.execute(
-            "SELECT count(*) FROM project_profile_answers WHERE project_id='project' AND question_id='has_related_entity'"
-        ).fetchone() == (1,)
+            "SELECT is_default, is_enabled FROM forms WHERE code='bylaws'"
+        ).fetchall() == [(0, 0)]
         order = [row[0] for row in db.execute(
             "SELECT id FROM user_profile_questions WHERE section='User Profile' ORDER BY sort_order"
         )]

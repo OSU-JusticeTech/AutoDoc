@@ -1,0 +1,13 @@
+--- a/interview/helpers.py
++++ b/interview/helpers.py
+@@ -370,6 +370,10 @@
+             if something_added:
+                 db.session.commit()
+     if do_delete:
++        uploads = select(Uploads.indexno).filter_by(key=user_code, yamlfile=filename, persistent=False)
++        for number in db.session.execute(uploads).scalars():
++            SavedFile(number).delete()
++        db.session.execute(delete(Uploads).filter_by(key=user_code, yamlfile=filename, persistent=False))
+         db.session.execute(delete(UserDict).filter_by(key=user_code, filename=filename))
+         db.session.commit()
+         manage_tts_objects(1, user_code=user_code, filename=filename)

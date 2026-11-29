@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.config import AUTODOC_DEV_MODE, JWT_EXPIRE_MINUTES, JWT_SECRET
 from app.db import get_db
+from app.project_activity import require_active_project
 from models import Project, User
 
 DEVELOPMENT_USER_EMAIL = "development@autodoc.invalid"
@@ -139,7 +140,7 @@ def get_admin(user: User = Depends(get_token_user)) -> User:
     return user
 
 
-def get_project(
+def get_accessible_project(
     project_id: str,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -153,3 +154,25 @@ def get_project(
     if not user.is_admin and user not in project.members:
         raise HTTPException(status_code=404, detail="Project not found")
     return project
+
+
+def get_project(
+    project_id: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Project:
+    project = get_accessible_project(project_id, user, db)
+    require_active_project(project)
+    db.info["project_access"] = (project.id, user.id, user.token_version)
+    return project
+
+
+def recheck_project_access(db: Session) -> None:
+    access = db.info.get("project_access")
+    if access is None:
+        return
+    project_id, user_id, version = access
+    user = db.get(User, user_id)
+    if user is None or user.is_disabled or user.token_version != version or user.must_reset_password:
+        raise HTTPException(status_code=401, detail="Not signed in")
+    require_active_project(get_accessible_project(project_id, user, db))

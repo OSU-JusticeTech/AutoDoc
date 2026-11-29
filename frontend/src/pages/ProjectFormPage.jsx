@@ -98,7 +98,7 @@ function ProjectFormPage() {
   }
 
   function handleBackNavigation(event) {
-    const shouldLeave = !hasUnsavedChanges || window.confirm("You have unsaved form changes. Leave without saving them?");
+    const shouldLeave = !hasUnsavedChanges || window.confirm("Leave without saving your changes?");
     if (!shouldLeave) {
       event.preventDefault();
     }

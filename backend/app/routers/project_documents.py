@@ -11,9 +11,10 @@ from sqlalchemy import ColumnElement, or_, update
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from app.auth import get_current_user, get_project
+from app.auth import get_current_user, get_project, recheck_project_access
 from app.db import get_db
 from app.document_files import REVIEW_PDF, document_file, finish_document_files, safe_filename, validate_pdf
+from app.project_activity import touch_project
 from app.routers.profile_answer_helpers import normalize_profile_answer, project_answer_values
 from app.routers.profile_mapping_helpers import (
     profile_mapping_rows,
@@ -134,6 +135,7 @@ def serialized_document_operation(db: Session) -> Iterator[None]:
         db.rollback()
         raise HTTPException(status_code=503, detail="Could not acquire document edit lock") from exc
     try:
+        recheck_project_access(db)
         yield
         db.commit()
     except BaseException:
@@ -352,6 +354,7 @@ def update_profile_answers(
             )
 
         answers_by_question = {answer.question_id: answer for _, _, answer in all_rows}
+        touch_project(db, doc.project_id)
         for question_id, answer in normalized.items():
             answers_by_question[question_id].answer = answer
 

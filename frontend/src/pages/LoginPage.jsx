@@ -14,6 +14,7 @@ export default function LoginPage() {
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (isSubmitting) return
     setIsSubmitting(true)
     setError('')
     try {
@@ -34,14 +35,34 @@ export default function LoginPage() {
         <form className="bux-form" onSubmit={handleSubmit}>
           <div className="bux-form-element">
             <label className="bux-form-element__label" htmlFor="username">Username</label>
-            <input className="bux-form-element__control" id="username" name="username" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} disabled={isSubmitting} required />
+            <input
+              className="bux-form-element__control"
+              id="username"
+              name="username"
+              autoComplete="username"
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              readOnly={isSubmitting}
+              required
+            />
           </div>
           <div className="bux-form-element">
             <label className="bux-form-element__label" htmlFor="password">Password</label>
-            <input className="bux-form-element__control" id="password" name="password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} disabled={isSubmitting} required />
+            <input
+              className="bux-form-element__control"
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              readOnly={isSubmitting}
+              required
+            />
           </div>
           {error && <div className="bux-alert bux-alert--error" role="alert">{error}</div>}
-          <button className="bux-button bux-button--primary" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Signing in...' : 'Sign in'}</button>
+          <button className="bux-button bux-button--primary" type="submit" aria-disabled={isSubmitting}>{isSubmitting ? 'Signing in...' : 'Sign in'}</button>
+          <span role="status" className="visually-hidden">{isSubmitting ? 'Signing in...' : ''}</span>
         </form>
       </section>
     </main>

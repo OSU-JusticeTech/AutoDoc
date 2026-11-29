@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Literal, get_args
 from uuid import uuid4
 
@@ -59,6 +59,9 @@ class User(Base):
     created_at = Column(DateTime, default=utcnow)
 
 
+PROJECT_RETENTION = timedelta(days=30)
+
+
 class Project(Base):
     """One service recipient's work, visible only to its members."""
     __tablename__ = "projects"
@@ -66,10 +69,19 @@ class Project(Base):
     name = Column(String, nullable=False)
     owner_id = Column(String, ForeignKey("users.id"), nullable=False)
     created_at = Column(DateTime, default=utcnow)
+    last_activity_at = Column(DateTime, nullable=False, default=utcnow)
+    deactivated_at = Column(DateTime)
+    cleanup_action = Column(String)
 
     members = relationship("User", secondary=project_members, order_by="User.id")
     documents = relationship("Document", back_populates="project")
     assigned_forms = relationship("ProjectAssignedForm", back_populates="project")
+
+    @property
+    def expires_at(self) -> datetime | None:
+        if self.deactivated_at is not None:
+            return None
+        return self.last_activity_at + PROJECT_RETENTION
 
 
 class Form(Base):
@@ -117,6 +129,17 @@ class ProjectAssignedForm(Base):
 
     project = relationship("Project", back_populates="assigned_forms")
     form = relationship("Form")
+
+
+class InterviewSession(Base):
+    __tablename__ = "interview_sessions"
+    __table_args__ = (UniqueConstraint("interview_path", "session_id"),)
+
+    id = Column(Integer, primary_key=True)
+    project_id = Column(String, ForeignKey("projects.id"), nullable=False, index=True)
+    form_id = Column(String, nullable=False)
+    interview_path = Column(String, nullable=False)
+    session_id = Column(String, nullable=False)
 
 
 class Document(Base):

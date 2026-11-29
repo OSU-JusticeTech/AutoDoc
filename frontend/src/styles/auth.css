@@ -14,7 +14,7 @@
   box-sizing: border-box;
   width: 100%;
   background: #fff;
-  border-color: var(--color-gray-40, #8d969e);
+  border-color: #63676b;
   color: var(--color-gray-90, #212325);
 }
 
@@ -67,5 +67,12 @@
 
 .autodoc-session-notice .bux-button {
   justify-self: start;
+}
+
+@media (max-width: 45rem), (max-height: 32rem) {
+  .autodoc-session-notice {
+    margin: 1rem;
+    position: static;
+  }
 }
 

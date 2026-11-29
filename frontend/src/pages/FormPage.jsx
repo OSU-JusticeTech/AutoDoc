@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import FieldInput from "../components/forms/FieldInput";
 import FinalQuestion from "../components/forms/FinalQuestion";
 import { RawQuestion, SectionHeading } from "../components/forms/QuestionDisplay";
@@ -23,7 +23,18 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refresh
   const fields = state.fields;
   const isFinal = Boolean(state.question && state.question.final);
   const isBusy = state.saving || state.submitting || state.resetting || state.syncing;
-  const cannotSave = !state.question || !state.lockActive || isBusy || state.hasUnmappedFields;
+  const cannotSave = !state.question || !state.lockActive || state.hasUnmappedFields;
+  const interviewRef = useRef(null);
+  const previousQuestion = useRef(null);
+  useEffect(() => {
+    if (previousQuestion.current && state.question && previousQuestion.current !== state.question) {
+      const interview = interviewRef.current;
+      const invalid = interview?.querySelector('[aria-invalid="true"]');
+      const target = invalid?.matches("fieldset") ? invalid.querySelector("input") : invalid;
+      (target || interview?.querySelector(".autodoc-panel-content h2"))?.focus();
+    }
+    previousQuestion.current = state.question;
+  }, [state.question]);
   let questionText = "Form question";
   if (state.question) {
     questionText =
@@ -51,8 +62,15 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refresh
     onUnsavedChanges(hasUnsavedChanges);
   }, [hasUnsavedChanges, onUnsavedChanges]);
 
+  const canSync = state.question && state.lockActive && !isBusy;
+
+  function handleSync() {
+    if (canSync) syncFromQuestionnaire(refreshProfileAnswers);
+  }
+
   function handleResetDocument() {
-    if (window.confirm("Reset this document? All saved form progress will be cleared.")) {
+    if (isBusy) return;
+    if (window.confirm("Reset this document and erase its saved progress?")) {
       resetDocument();
     }
   }
@@ -66,30 +84,34 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refresh
   }
 
   return (
-    <div className="autodoc-stack autodoc-interview">
+    <div className="autodoc-stack autodoc-interview" ref={interviewRef}>
       <section className="autodoc-form-save" aria-label="Form actions">
         <div className="autodoc-form-save-actions">
-          {!isFinal && <>
-          <button
-            className="bux-button"
-            disabled={cannotSave}
-            onClick={saveProgress}
-            type="button"
-          >
-            {state.saving ? "Saving..." : "Save form progress"}
-          </button>
-          <button
-            className="bux-button autodoc-form-save-secondary"
-            disabled={!state.question || !state.lockActive || isBusy}
-            onClick={() => syncFromQuestionnaire(refreshProfileAnswers)}
-            type="button"
-          >
-            {state.syncing ? "Syncing..." : "Sync From Questionaire"}
-          </button>
-          </>}
+          {!isFinal && (
+            <>
+              <button
+                className="bux-button"
+                disabled={cannotSave}
+                aria-disabled={cannotSave || isBusy}
+                onClick={saveProgress}
+                type="button"
+              >
+                {state.saving ? "Saving..." : "Save form progress"}
+              </button>
+              <button
+                className="bux-button autodoc-form-save-secondary"
+                aria-disabled={!canSync}
+                onClick={handleSync}
+                type="button"
+              >
+                {state.syncing ? "Syncing..." : "Sync from questionnaire"}
+              </button>
+            </>
+          )}
           <button
             className="bux-button autodoc-form-save-secondary autodoc-form-reset"
-            disabled={!state.lockActive || isBusy}
+            disabled={!state.lockActive}
+            aria-disabled={!state.lockActive || isBusy}
             onClick={handleResetDocument}
             type="button"
           >
@@ -99,7 +121,7 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refresh
         <p aria-live="polite" className="autodoc-questionnaire-save-state">
           {saveStateMessage}
         </p>
-        {state.syncMessage && <p aria-live="polite" className="autodoc-questionnaire-save-state">{state.syncMessage}</p>}
+        <p role="status" className="autodoc-questionnaire-save-state">{state.syncMessage}</p>
       </section>
 
       {state.error && <StatusAlert message={state.error} />}
@@ -131,14 +153,9 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refresh
       )}
 
       {!isFinal && state.question && (
-        <div
-          className="autodoc-form-panel autodoc-form-card"
-          role="group"
-          aria-roledescription="Card"
-          aria-label={questionText}
-        >
+        <section className="autodoc-form-panel autodoc-form-card" aria-labelledby="interview-question">
           <div className="autodoc-panel-content">
-            <h2 className="bux-h1">{questionText}</h2>
+            <h2 id="interview-question" tabIndex={-1} className="bux-h1">{questionText}</h2>
 
             {fields.length > 0 ? (
               <form className="autodoc-form" onSubmit={submitAnswer}>
@@ -165,10 +182,10 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refresh
                   <button
                     className="bux-button"
                     type="submit"
-                    disabled={isBusy || !state.lockActive}
+                    disabled={!state.lockActive}
                     aria-disabled={isBusy || !state.lockActive}
                   >
-                    Continue
+                    {state.submitting ? "Continuing..." : "Continue"}
                   </button>
                 </div>
               </form>
@@ -176,7 +193,7 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refresh
               <RawQuestion question={state.question} />
             )}
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

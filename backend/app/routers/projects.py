@@ -1,13 +1,15 @@
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
-from app.auth import get_current_user, get_project
+from app.auth import get_accessible_project, get_current_user, get_project
 from app.db import get_db
+from app.project_cleanup import finish_requested_cleanup, start_cleanup
+from app.routers.project_documents import serialized_document_operation
 from app.routers.users import Name, UserOut
-from models import Form, Project, ProjectAssignedForm, ProjectProfileAnswer, User, UserProfileQuestion
+from models import Document, Form, Project, ProjectAssignedForm, ProjectProfileAnswer, User, UserProfileQuestion
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 
@@ -27,6 +29,10 @@ class ProjectOut(BaseModel):
     name: str
     owner_id: str
     created_at: datetime | None
+    last_activity_at: datetime
+    expires_at: datetime | None
+    deactivated_at: datetime | None
+    cleanup_action: str | None
     members: list[UserOut]
 
 
@@ -66,7 +72,7 @@ def list_projects(
 
 
 @router.get("/{project_id}", response_model=ProjectOut)
-def read_project(project: Project = Depends(get_project)) -> Project:
+def read_project(project: Project = Depends(get_accessible_project)) -> Project:
     """One project with its members."""
     return project
 
@@ -79,10 +85,60 @@ def invite_member(
 ) -> Project:
     """Add an existing account to the project by username. Any member can do
     this, there is no owner check."""
-    invited = db.query(User).filter(User.username == body.username).first()
-    if invited is None:
-        raise HTTPException(status_code=404, detail="No account with that username")
-    if invited not in project.members:
-        project.members.append(invited)
-        db.commit()
+    with serialized_document_operation(db):
+        invited = db.query(User).filter(User.username == body.username).first()
+        if invited is None:
+            raise HTTPException(status_code=404, detail="No account with that username")
+        if invited not in project.members:
+            project.members.append(invited)
     return project
+
+
+def managed_project(db: Session, project_id: str, user: User) -> Project:
+    if user.is_disabled or user.must_reset_password:
+        raise HTTPException(status_code=401, detail="Not signed in")
+    project = get_accessible_project(project_id, user, db)
+    if not user.is_admin and project.owner_id != user.id:
+        raise HTTPException(status_code=403, detail="Only the project owner or an administrator can do this.")
+    return project
+
+
+@router.delete("/{project_id}/members/{user_id}", response_model=ProjectOut)
+def remove_member(
+    project_id: str, user_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> Project:
+    with serialized_document_operation(db):
+        project = managed_project(db, project_id, user)
+        member = db.get(User, user_id)
+        if member is None or member not in project.members:
+            raise HTTPException(status_code=404, detail="Project member not found.")
+        if member.id == project.owner_id or member.is_admin:
+            raise HTTPException(status_code=409, detail="Owner and administrator access cannot be removed.")
+        project.members.remove(member)
+        db.query(Document).filter_by(project_id=project_id, locked_by=user_id).update(
+            {Document.locked_by: None, Document.lock_expires_at: None}
+        )
+    return project
+
+
+@router.post("/{project_id}/deactivate", response_model=ProjectOut)
+def deactivate_project(
+    project_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> Project:
+    with serialized_document_operation(db):
+        project = managed_project(db, project_id, user)
+        if project.cleanup_action == "delete":
+            raise HTTPException(status_code=409, detail="This project is being deleted.")
+        start_cleanup(db, project, "deactivate")
+    finish_requested_cleanup(db, project_id)
+    return get_accessible_project(project_id, user, db)
+
+
+@router.delete("/{project_id}", status_code=204)
+def delete_project(
+    project_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> Response:
+    with serialized_document_operation(db):
+        start_cleanup(db, managed_project(db, project_id, user), "delete")
+    finish_requested_cleanup(db, project_id)
+    return Response(status_code=204)

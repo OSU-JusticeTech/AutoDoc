@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import ProjectDeactivation from "./ProjectDeactivation";
 
 function formatDate(value) {
   if (!value) {
@@ -22,9 +23,12 @@ function ProjectCard({ project }) {
       <article className="autodoc-project-card">
         <div>
           <h3 className="bux-heading bux-card__heading">{project.name}</h3>
-          {createdDate && <p className="bux-card__body">Created {createdDate}</p>}
+          <p className="bux-card__body">
+            {createdDate && <>Created: {createdDate}<br /></>}
+            <ProjectDeactivation project={project} />
+          </p>
           <Link className="bux-text-link" to={`/projects/${project.id}`}>
-            <span className="bux-text-link__text">Open service recipient's project</span>
+            <span className="bux-text-link__text">{project.deactivated_at ? "View deactivated project" : "Open service recipient's project"}</span>
           </Link>
         </div>
       </article>

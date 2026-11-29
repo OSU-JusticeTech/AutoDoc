@@ -4,12 +4,12 @@ function OhioStateNav() {
       <div className="bux-osu-nav__overlay"></div>
       <div className="bux-osu-nav__wrapper">
         <div className="bux-container">
-          <a className="bux-osu-nav__osu-logo-link" href="https://osu.edu" rel="noopener noreferrer">
+          <a aria-label="The Ohio State University homepage" className="bux-osu-nav__osu-logo-link" href="https://osu.edu">
             <span className="bux-osu-nav__logos">
               <figure className="bux-image logo-light">
                 <img
                   src="https://bux.osu.edu/images/osu-logos/navbar/osu-navbar.svg"
-                  alt="The Ohio State University Homepage"
+                  alt=""
                   height="50"
                 />
               </figure>
@@ -22,18 +22,7 @@ function OhioStateNav() {
               </figure>
             </span>
           </a>
-          <div id="osu-navlinks-block">
-            <button type="button" id="osu-nav-trigger" aria-controls="osu-navlinks" aria-expanded="false">
-              <span className="visually-hidden">Show Links</span>
-            </button>
-            <ul id="osu-navlinks" aria-labelledby="osu-nav-trigger" className="bux-osu-nav__links">
-              <li className="bux-osu-nav__link">
-                <a className="bux-base__link" href="https://www.osu.edu/search" rel="noopener noreferrer">
-                  <span className="bux-base__link__text">Search Ohio State</span>
-                </a>
-              </li>
-            </ul>
-          </div>
+          <a className="autodoc-osu-search" href="https://www.osu.edu/search">Search Ohio State</a>
         </div>
       </div>
     </nav>

@@ -190,7 +190,7 @@ fields:
   - "Date business started or acquired (month, day, year). See instructions.": field17
     datatype: date
     required: False
-  - "Clsoing month of accounting year": field18
+  - "Closing month of accounting year": field18
     required: False
   - note: "Highest number of employees expected in the next 12 months (enter 0 if none)."
   - Agricultural: field35

@@ -26,7 +26,7 @@ function readTokenExpiry(token) {
 }
 
 function sessionRequiredError() {
-  const error = new Error('Sign in is required before continuing.')
+  const error = new Error('Please sign in before continuing.')
   error.code = 'AUTH_REQUIRED'
   return error
 }

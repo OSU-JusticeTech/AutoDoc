@@ -66,7 +66,7 @@ function ProjectListPage() {
       <div className="autodoc-project-layout">
         <section aria-labelledby="project-list-heading">
           <h2 className="bux-h2" id="project-list-heading">Your projects</h2>
-          {isLoading && <p aria-live="polite">Loadingprojects...</p>}
+          {isLoading && <p aria-live="polite">Loading projects...</p>}
           {error && <div className="bux-alert bux-alert--error" role="alert">{error}</div>}
           {!isLoading && !error && projects.length === 0 && <p>No projects yet. Create one to get started.</p>}
           {!isLoading && !error && projects.length > 0 && (

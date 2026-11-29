@@ -47,7 +47,7 @@ services:
     restart: "no"
 
   docassemble:
-    image: jhpyle/docassemble@sha256:aaa4a57e7d06ab6ef3b4ae89bffa3747fa4a7339716b9831af55382537bd5326
+    build: ${AUTODOC_RUNTIME_DIR:-./docassemble-runtime}
     ports:
       - "127.0.0.1:${DOCASSEMBLE_ADMIN_PORT:-8080}:80"
     volumes:

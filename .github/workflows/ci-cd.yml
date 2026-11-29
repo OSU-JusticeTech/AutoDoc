@@ -204,7 +204,7 @@ jobs:
           username: ${{ secrets.EC2_USERNAME }}
           key: ${{ secrets.EC2_SSH_KEY }}
           fingerprint: ${{ secrets.EC2_HOST_FINGERPRINT }}
-          source: AutoDocCompose.yml,AutoDocCompose.release.yml
+          source: AutoDocCompose.yml,AutoDocCompose.release.yml,docassemble-runtime
           target: autodoc/releases/${{ github.sha }}
 
       - name: Deploy AutoDoc
@@ -228,7 +228,7 @@ jobs:
             test -f "$release/AutoDocCompose.release.yml"
 
             compose() {
-              sudo AUTODOC_IMAGE_TAG="$AUTODOC_IMAGE_TAG" docker compose \
+              sudo AUTODOC_IMAGE_TAG="$AUTODOC_IMAGE_TAG" AUTODOC_RUNTIME_DIR="$release/docassemble-runtime" docker compose \
                 --project-directory "$PWD" \
                 --env-file .env.docker \
                 -f "$release/AutoDocCompose.yml" \
@@ -236,7 +236,8 @@ jobs:
             }
 
             echo "Deploying AutoDoc commit: $AUTODOC_IMAGE_TAG"
-            compose pull
+            compose pull frontend backend credentials provisioner
+            compose build docassemble
             compose up -d --no-build --pull never --wait --wait-timeout 900
 
             frontend_address=$(compose port frontend 80)

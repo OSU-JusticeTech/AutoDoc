@@ -1,0 +1,4169 @@
+{
+  "forms": [
+    {
+      "id": "532b-v1",
+      "code": "532b",
+      "version": "v1",
+      "name": "Articles of Incorporation (Form 532B)",
+      "interview_path": "docassemble.autodoc:data/questions/532b-v1.yml",
+      "is_default": true,
+      "description": "Form 532B, Initial Articles of Incorporation, is the filing used to legally create a nonprofit corporation in Ohio. It is filed with the Ohio Secretary of State and requires basic organizational information, including the nonprofit’s name, Ohio principal office location, purpose, and incorporator signature. Because the state purpose defines the purposes for which the corporation may legally operate and can affect eligibility for federal-tax exempt status, the purpose provision should be drafted carefully. The Articles may also include information about initial directors or members, membership qualifications, governance provisions, dissolution of assets, and other provisions permitted under Ohio nonprofit law.",
+      "priority": 0,
+      "is_enabled": true
+    },
+    {
+      "id": "mock-v1",
+      "code": "mock",
+      "version": "v1",
+      "name": "Mock form",
+      "interview_path": "docassemble.playground1:mock-v1.yml",
+      "is_default": false,
+      "description": "Demonstration interview for testing. This is not a legal filing form.",
+      "priority": 1000,
+      "is_enabled": true
+    },
+    {
+      "id": "ss-4-v1",
+      "code": "ss-4",
+      "version": "v1",
+      "name": "IRS EIN Application (Form SS-4)",
+      "interview_path": "docassemble.autodoc:data/questions/SS-4-v1.yml",
+      "is_default": true,
+      "description": "Form SS-4 is used to apply for an Employer Identification Number (EIN), a nine-digit number assigned by the IRS for federal tax filing and reporting purposes. A nonprofit corporation should generally form the organization with the state before applying for an EIN. The EIN is then used for activities such as filing required tax and information returns, opening financial accounts, hiring employees, and completing other federal tax-related obligations. If certain information later changes, including the organization’s responsible party, address, or location, the organization may need to notify the IRS using Form 8822-B.",
+      "priority": 1,
+      "is_enabled": true
+    },
+    {
+      "id": "1023-v1",
+      "code": "1023",
+      "version": "v1",
+      "name": "IRS Streamlined Application for Recognition of Exemption Under Section 501(c)(3) (Form 1023-EZ)",
+      "interview_path": "docassemble.autodoc:data/questions/1023-ez-v1.yml",
+      "is_default": true,
+      "description": "Form 1023 and Form 1023-EZ are used to apply to the IRS for recognition of federal tax-exempt status under Section 501(c)(3). Organizations formed and operated exclusively for qualifying purposes, such as charitable, religious, scientific, or educational purposes, generally must file one of these forms unless an exemption applies. 501(c)(3) recognition generally exempts the organization from federal income tax and allows qualifying contributions to be tax deductible, while subjecting the organization to federal rules governing charitable organizations. Form 1023-EZ is a streamlined application available only to eligible organizations, which must complete the IRS Form 1023-EZ Eligibility Worksheet to determine whether they qualify to use it. Organizations that are not eligible to file Form 1023-EZ may file the full Form 1023. Both applicants are filed electronically.",
+      "priority": 2,
+      "is_enabled": true
+    },
+    {
+      "id": "charitable-registration-v1",
+      "code": "charitable-registration",
+      "version": "v1",
+      "name": "Ohio Attorney General Charitable Registration (Registration Questions)",
+      "interview_path": "docassemble.autodoc:data/questions/charitable-registration-v1.yml",
+      "is_default": true,
+      "description": "Ohio charities generally must complete a one-time charitable registration with the Ohio Attorney General’s Office and then file annual reports. Registration is completed through the Attorney General’s online system and generally must occur within six months of formation and before the organization begins soliciting charitable contributions. The registration requires information about the organization’s tax-exempt status, formation, fiscal year, charitable purpose, organizational structure, and any Ohio chapters, as applicable. The organization must also upload governing documents, including its bylaws or Code of Regulations. After registration, annual reports and any required fees are generally due each year based on the organization’s fiscal year end, typically on the same schedule as its IRS Form 990 filing.",
+      "priority": 4,
+      "is_enabled": true
+    },
+    {
+      "id": "bylaws-v1",
+      "code": "bylaws",
+      "version": "v1",
+      "name": "Code of Regulation/Bylaws",
+      "interview_path": null,
+      "is_default": false,
+      "description": "A Code of Regulations (often called bylaws) is the nonprofit corporation’s internal governing document. It sets the rules for how the organization will operate, including matters such as the composition and responsibilities of the board, officer roles, voting procedures, meetings, and how the governing rules may be amended. Unlike the Articles of Incorporation, it is generally kept with the organization’s internal corporate records rather than filed with the Ohio Secretary of State.",
+      "priority": 5,
+      "is_enabled": false
+    },
+    {
+      "id": "charitable-registration-account-v1",
+      "code": "charitable-registration-account",
+      "version": "v1",
+      "name": "Ohio Attorney General Charitable Registration (Creating a User Account)",
+      "interview_path": "docassemble.autodoc:data/questions/charitable-registration-account-v1.yml",
+      "is_default": true,
+      "description": "This document is to aid with preparation for creating a user account online and should be used for that purpose only. It may not be used as a substitute for the online registration requirement.",
+      "priority": 3,
+      "is_enabled": true
+    }
+  ],
+  "user_profile_questions": [
+    {
+      "id": "organization_legal_name",
+      "question": "What is the name of the organization?",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 1,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Name"
+    },
+    {
+      "id": "uses_trade_name",
+      "question": "Does the organization use or plan to use a DBA or trade name different from its legal name?",
+      "question_type": "select",
+      "choices": [
+        "Yes",
+        "No"
+      ],
+      "is_enabled": false,
+      "section": "Organization Profile",
+      "sort_order": 2,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Organization Profile"
+    },
+    {
+      "id": "trade_names",
+      "question": "Does the organization use or plan to use any \"Doing Business As\" or trade name different from its legal name?",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 2,
+      "help_text": "An organization may use a different DBA/trade name than its official legal entity name. If the organization does use a separate name, enter the DBA/trade name. If the organization does not use a separate name, leave this blank.",
+      "show_when": null,
+      "subsection": "Name"
+    },
+    {
+      "id": "has_ein",
+      "question": "Does the organization have an EIN?",
+      "question_type": "select",
+      "choices": [
+        "Yes",
+        "No"
+      ],
+      "is_enabled": true,
+      "section": "Tax & Financial",
+      "sort_order": 111,
+      "help_text": "If the organization does not yet have an EIN, leave this blank.",
+      "show_when": null,
+      "subsection": "Tax Information"
+    },
+    {
+      "id": "ein",
+      "question": "EIN",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "Tax & Financial",
+      "sort_order": 112,
+      "help_text": "Does the organization have an EIN?",
+      "show_when": {
+        "has_ein": "Yes"
+      },
+      "subsection": "Tax Information"
+    },
+    {
+      "id": "entity_type",
+      "question": "What type of entity is the organization?",
+      "question_type": "select",
+      "choices": [
+        "Chuch or church-controlled organization",
+        "Other nonprofit organization (specify)"
+      ],
+      "is_enabled": true,
+      "section": "Purposes & Activities",
+      "sort_order": 96,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Entity Type"
+    },
+    {
+      "id": "entity_type_other",
+      "question": "Other nonprofit organization (specify)",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "Purposes & Activities",
+      "sort_order": 97,
+      "help_text": "E.g., 501(c)(3) public charity.",
+      "show_when": {
+        "entity_type": "Other nonprofit organization (specify)"
+      },
+      "subsection": "Entity Type"
+    },
+    {
+      "id": "formation_jurisdiction_type",
+      "question": "Where was the organization legally formed?",
+      "question_type": "select",
+      "choices": [
+        "U.S. state or territory",
+        "Foreign country"
+      ],
+      "is_enabled": false,
+      "section": "Organization Profile",
+      "sort_order": 8,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Organization Profile"
+    },
+    {
+      "id": "formation_state",
+      "question": "State or U.S. territory of formation",
+      "question_type": "select",
+      "choices": [
+        "Alabama",
+        "Alaska",
+        "Arizona",
+        "Arkansas",
+        "California",
+        "Colorado",
+        "Connecticut",
+        "Delaware",
+        "District of Columbia",
+        "Florida",
+        "Georgia",
+        "Hawaii",
+        "Idaho",
+        "Illinois",
+        "Indiana",
+        "Iowa",
+        "Kansas",
+        "Kentucky",
+        "Louisiana",
+        "Maine",
+        "Maryland",
+        "Massachusetts",
+        "Michigan",
+        "Minnesota",
+        "Mississippi",
+        "Missouri",
+        "Montana",
+        "Nebraska",
+        "Nevada",
+        "New Hampshire",
+        "New Jersey",
+        "New Mexico",
+        "New York",
+        "North Carolina",
+        "North Dakota",
+        "Ohio",
+        "Oklahoma",
+        "Oregon",
+        "Pennsylvania",
+        "Rhode Island",
+        "South Carolina",
+        "South Dakota",
+        "Tennessee",
+        "Texas",
+        "Utah",
+        "Vermont",
+        "Virginia",
+        "Washington",
+        "West Virginia",
+        "Wisconsin",
+        "Wyoming",
+        "American Samoa",
+        "Guam",
+        "Northern Mariana Islands",
+        "Puerto Rico",
+        "U.S. Virgin Islands"
+      ],
+      "is_enabled": false,
+      "section": "Organization Profile",
+      "sort_order": 45,
+      "help_text": "",
+      "show_when": {
+        "formation_jurisdiction_type": "U.S. state or territory"
+      },
+      "subsection": "Organization Profile"
+    },
+    {
+      "id": "formation_country",
+      "question": "Foreign country of formation",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Organization Profile",
+      "sort_order": 46,
+      "help_text": "",
+      "show_when": {
+        "formation_jurisdiction_type": "Foreign country"
+      },
+      "subsection": "Organization Profile"
+    },
+    {
+      "id": "date_legally_formed",
+      "question": "What is the date of incorporation?",
+      "question_type": "date",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 45,
+      "help_text": "If the organization has already been incorporated, or if the organization's incorporation is scheduled to be effective on a certain date, enter that date. \n\nIf the organization has not yet been incorporated and does not have a scheduled effective date, leave this blank.",
+      "show_when": null,
+      "subsection": "Initial Dates"
+    },
+    {
+      "id": "principal_country",
+      "question": "Country",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Principal / Primary Business Address",
+      "sort_order": 48,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Principal / Primary Business Address"
+    },
+    {
+      "id": "principal_address1",
+      "question": "Street address",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 56,
+      "help_text": "What is the organization's primary address?",
+      "show_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "subsection": "Contact Information / General Contact Information"
+    },
+    {
+      "id": "principal_address2",
+      "question": "Address line 2",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Principal / Primary Business Address",
+      "sort_order": 50,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Principal / Primary Business Address"
+    },
+    {
+      "id": "principal_address3",
+      "question": "Address line 3",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Principal / Primary Business Address",
+      "sort_order": 51,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Principal / Primary Business Address"
+    },
+    {
+      "id": "principal_address4",
+      "question": "Address line 4",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Principal / Primary Business Address",
+      "sort_order": 52,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Principal / Primary Business Address"
+    },
+    {
+      "id": "principal_city",
+      "question": "City",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 57,
+      "help_text": "What is the organization's primary address?",
+      "show_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "subsection": "Contact Information / General Contact Information"
+    },
+    {
+      "id": "principal_state",
+      "question": "State, province, or territory",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Principal / Primary Business Address",
+      "sort_order": 54,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Principal / Primary Business Address"
+    },
+    {
+      "id": "principal_postal_code",
+      "question": "Zip code",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 59,
+      "help_text": "What is the organization's primary address?",
+      "show_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "subsection": "Contact Information / General Contact Information"
+    },
+    {
+      "id": "principal_county",
+      "question": "County",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 58,
+      "help_text": "What is the organization's primary address?",
+      "show_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "subsection": "Contact Information / General Contact Information"
+    },
+    {
+      "id": "mailing_same_as_principal",
+      "question": "Is the organization's primary address the same as its mailing address?",
+      "question_type": "select",
+      "choices": [
+        "Yes",
+        "No"
+      ],
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 51,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Contact Information / General Contact Information"
+    },
+    {
+      "id": "mailing_country",
+      "question": "Country",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Mailing Address",
+      "sort_order": 58,
+      "help_text": "",
+      "show_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "subsection": "Mailing Address"
+    },
+    {
+      "id": "mailing_address1",
+      "question": "Mailing address line 1",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 60,
+      "help_text": "What is the organization's mailing address?",
+      "show_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "subsection": "Contact Information / General Contact Information"
+    },
+    {
+      "id": "mailing_address2",
+      "question": "Address line 2",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Mailing Address",
+      "sort_order": 60,
+      "help_text": "",
+      "show_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "subsection": "Mailing Address"
+    },
+    {
+      "id": "mailing_address3",
+      "question": "Address line 3",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Mailing Address",
+      "sort_order": 61,
+      "help_text": "",
+      "show_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "subsection": "Mailing Address"
+    },
+    {
+      "id": "mailing_address4",
+      "question": "Address line 4",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Mailing Address",
+      "sort_order": 62,
+      "help_text": "",
+      "show_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "subsection": "Mailing Address"
+    },
+    {
+      "id": "mailing_city",
+      "question": "City",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 61,
+      "help_text": "What is the organization's mailing address?",
+      "show_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "subsection": "Contact Information / General Contact Information"
+    },
+    {
+      "id": "mailing_state",
+      "question": "State, province, or territory",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Mailing Address",
+      "sort_order": 64,
+      "help_text": "",
+      "show_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "subsection": "Mailing Address"
+    },
+    {
+      "id": "mailing_postal_code",
+      "question": "Zip code",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 63,
+      "help_text": "What is the organization's mailing address?",
+      "show_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "subsection": "Contact Information / General Contact Information"
+    },
+    {
+      "id": "mailing_county",
+      "question": "County",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 62,
+      "help_text": "What is the organization's mailing address?",
+      "show_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "subsection": "Contact Information / General Contact Information"
+    },
+    {
+      "id": "organization_website",
+      "question": "What is the organization's website?",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 47,
+      "help_text": "If the organization does not have a website, leave this blank.",
+      "show_when": null,
+      "subsection": "Contact Information / General Contact Information"
+    },
+    {
+      "id": "organization_email",
+      "question": "What is the organization's email?",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 48,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Contact Information / General Contact Information"
+    },
+    {
+      "id": "organization_phone",
+      "question": "What is the organization's phone number?",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 49,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Contact Information / General Contact Information"
+    },
+    {
+      "id": "irs_contact_name",
+      "question": "Contact name",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 90,
+      "help_text": "Whom should the IRS contact if more information is needed regarding Form 1023-EZ?",
+      "show_when": null,
+      "subsection": "Contact Information / Form 1023-EZ Contact Information"
+    },
+    {
+      "id": "irs_contact_role",
+      "question": "IRS contact title / role",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": false,
+      "section": "IRS Contact Person",
+      "sort_order": 71,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "IRS Contact Person"
+    },
+    {
+      "id": "irs_contact_phone",
+      "question": "Contact phone",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 91,
+      "help_text": "Whom should the IRS contact if more information is needed regarding Form 1023-EZ?",
+      "show_when": null,
+      "subsection": "Contact Information / Form 1023-EZ Contact Information"
+    },
+    {
+      "id": "irs_contact_fax",
+      "question": "Contact phone",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 92,
+      "help_text": "Whom should the IRS contact if more information is needed regarding Form 1023-EZ?",
+      "show_when": null,
+      "subsection": "Contact Information / Form 1023-EZ Contact Information"
+    },
+    {
+      "id": "filing_contact_name",
+      "question": "Filing / applicant contact name",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Filing / Applicant Contact Information",
+      "sort_order": 74,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Filing / Applicant Contact Information"
+    },
+    {
+      "id": "filing_contact_role",
+      "question": "Filing / applicant contact role",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Filing / Applicant Contact Information",
+      "sort_order": 75,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Filing / Applicant Contact Information"
+    },
+    {
+      "id": "filing_uses_organization_contact",
+      "question": "Use the organization’s phone number and email for the filing / applicant contact?",
+      "question_type": "select",
+      "choices": [
+        "Yes",
+        "No"
+      ],
+      "is_enabled": false,
+      "section": "Filing / Applicant Contact Information",
+      "sort_order": 76,
+      "help_text": "The filing contact’s name and role are still recorded separately.",
+      "show_when": null,
+      "subsection": "Filing / Applicant Contact Information"
+    },
+    {
+      "id": "filing_contact_phone",
+      "question": "Filing / applicant telephone number",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Filing / Applicant Contact Information",
+      "sort_order": 77,
+      "help_text": "",
+      "show_when": {
+        "filing_uses_organization_contact": "No"
+      },
+      "subsection": "Filing / Applicant Contact Information"
+    },
+    {
+      "id": "filing_contact_email",
+      "question": "Filing / applicant email address",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Filing / Applicant Contact Information",
+      "sort_order": 78,
+      "help_text": "",
+      "show_when": {
+        "filing_uses_organization_contact": "No"
+      },
+      "subsection": "Filing / Applicant Contact Information"
+    },
+    {
+      "id": "fiscal_year_end_month",
+      "question": "What month does the tax/fiscal year end?",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "Tax & Financial",
+      "sort_order": 121,
+      "help_text": "An organization may use a standard calendar year, which ends on the last day of December, or a custom fiscal year, which ends on the last day of another month besides December. When determining which option to use, organizations should consider how the tax/fiscal year affects filing deadlines. Filings are generally due on the 15th day of the fifth month following the end of the tax year.",
+      "show_when": null,
+      "subsection": "Tax Information"
+    },
+    {
+      "id": "legal_exempt_purpose",
+      "question": "Please provide the organization's statement of purpose.",
+      "question_type": "textarea",
+      "choices": null,
+      "is_enabled": true,
+      "section": "Purposes & Activities",
+      "sort_order": 98,
+      "help_text": "This statement of purpose defines the only purpose(s) for which the organization may legally operate and also affects the organization's tax-exemption. For example, only activities that fall within this stated purpose are tax-exempt.",
+      "show_when": null,
+      "subsection": "Purposes"
+    },
+    {
+      "id": "organization_mission",
+      "question": "In plain language, what is the organization’s mission?",
+      "question_type": "textarea",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Purpose & Activities",
+      "sort_order": 81,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Purpose & Activities"
+    },
+    {
+      "id": "planned_activities",
+      "question": "Please provide a brief description of the organization's activities.",
+      "question_type": "textarea",
+      "choices": null,
+      "is_enabled": true,
+      "section": "Purposes & Activities",
+      "sort_order": 103,
+      "help_text": "This should include the most significant activity or activities that the organization conducts or will conduct to accomplish its purpose(s).",
+      "show_when": null,
+      "subsection": "Activities"
+    },
+    {
+      "id": "purpose_classification",
+      "question": "Which NTEE Code best describes the organization's activities?",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "Purposes & Activities",
+      "sort_order": 105,
+      "help_text": "An NTEE (National Taxonomy of Exempt Entities) code is a three-digit code that generally summarizes an organization’s purpose. Refer to the list of NTEE codes starting on page 23 of the Form 1023-EZ instructions: https://www.irs.gov/pub/irs-pdf/i1023ez.pdf.",
+      "show_when": null,
+      "subsection": "Activities"
+    },
+    {
+      "id": "gross_receipts_past_1",
+      "question": "Gross receipts — 1 year ago",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Formation & Eligibility Preview",
+      "sort_order": 84,
+      "help_text": "Amount in USD, if any. Enter 0 for no receipts; leave blank if unknown. The workbook notes a $50,000 annual threshold, but this is not an eligibility determination.",
+      "show_when": null,
+      "subsection": "Formation & Eligibility Preview"
+    },
+    {
+      "id": "gross_receipts_past_2",
+      "question": "Gross receipts — 2 years ago",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Formation & Eligibility Preview",
+      "sort_order": 85,
+      "help_text": "Amount in USD, if any. Enter 0 for no receipts; leave blank if unknown. The workbook notes a $50,000 annual threshold, but this is not an eligibility determination.",
+      "show_when": null,
+      "subsection": "Formation & Eligibility Preview"
+    },
+    {
+      "id": "gross_receipts_past_3",
+      "question": "Gross receipts — 3 years ago",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Formation & Eligibility Preview",
+      "sort_order": 86,
+      "help_text": "Amount in USD, if any. Enter 0 for no receipts; leave blank if unknown. The workbook notes a $50,000 annual threshold, but this is not an eligibility determination.",
+      "show_when": null,
+      "subsection": "Formation & Eligibility Preview"
+    },
+    {
+      "id": "gross_receipts_projected_1",
+      "question": "Projected gross receipts — year 1",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Formation & Eligibility Preview",
+      "sort_order": 87,
+      "help_text": "Amount in USD for each of the next three years. Leave blank if unknown.",
+      "show_when": null,
+      "subsection": "Formation & Eligibility Preview"
+    },
+    {
+      "id": "gross_receipts_projected_2",
+      "question": "Projected gross receipts — year 2",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Formation & Eligibility Preview",
+      "sort_order": 88,
+      "help_text": "Amount in USD for each of the next three years. Leave blank if unknown.",
+      "show_when": null,
+      "subsection": "Formation & Eligibility Preview"
+    },
+    {
+      "id": "gross_receipts_projected_3",
+      "question": "Projected gross receipts — year 3",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Formation & Eligibility Preview",
+      "sort_order": 89,
+      "help_text": "Amount in USD for each of the next three years. Leave blank if unknown.",
+      "show_when": null,
+      "subsection": "Formation & Eligibility Preview"
+    },
+    {
+      "id": "total_assets",
+      "question": "Current total fair-market-value assets",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Formation & Eligibility Preview",
+      "sort_order": 90,
+      "help_text": "Amount in USD. The workbook notes a $250,000 asset threshold; completing this preview does not establish eligibility for Form 1023-EZ.",
+      "show_when": null,
+      "subsection": "Formation & Eligibility Preview"
+    },
+    {
+      "id": "is_successor",
+      "question": "Is the organization a successor to another organization?",
+      "question_type": "select",
+      "choices": [
+        "Yes",
+        "No"
+      ],
+      "is_enabled": false,
+      "section": "Formation & Eligibility Preview",
+      "sort_order": 91,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Formation & Eligibility Preview"
+    },
+    {
+      "id": "predecessor_for_profit",
+      "question": "Was the predecessor organization for-profit?",
+      "question_type": "select",
+      "choices": [
+        "Yes",
+        "No"
+      ],
+      "is_enabled": false,
+      "section": "Formation & Eligibility Preview",
+      "sort_order": 92,
+      "help_text": "",
+      "show_when": {
+        "is_successor": "Yes"
+      },
+      "subsection": "Formation & Eligibility Preview"
+    },
+    {
+      "id": "has_exemption_history",
+      "question": "Has the organization previously had tax-exempt status, revocation, denial, or another exemption determination?",
+      "question_type": "select",
+      "choices": [
+        "Yes",
+        "No"
+      ],
+      "is_enabled": false,
+      "section": "Formation & Eligibility Preview",
+      "sort_order": 93,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Formation & Eligibility Preview"
+    },
+    {
+      "id": "exemption_history_details",
+      "question": "Describe the prior exemption determination or history",
+      "question_type": "textarea",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Formation & Eligibility Preview",
+      "sort_order": 94,
+      "help_text": "",
+      "show_when": {
+        "has_exemption_history": "Yes"
+      },
+      "subsection": "Formation & Eligibility Preview"
+    },
+    {
+      "id": "has_parent_or_group",
+      "question": "Is the organization a chapter / subordinate, does it have a parent organization, or is it part of a group exemption?",
+      "question_type": "select",
+      "choices": [
+        "Yes",
+        "No"
+      ],
+      "is_enabled": false,
+      "section": "Formation & Eligibility Preview",
+      "sort_order": 95,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Formation & Eligibility Preview"
+    },
+    {
+      "id": "parent_or_group_details",
+      "question": "Describe the parent organization, chapter relationship, or group exemption",
+      "question_type": "textarea",
+      "choices": null,
+      "is_enabled": false,
+      "section": "Formation & Eligibility Preview",
+      "sort_order": 96,
+      "help_text": "",
+      "show_when": {
+        "has_parent_or_group": "Yes"
+      },
+      "subsection": "Formation & Eligibility Preview"
+    },
+    {
+      "id": "organization_fax",
+      "question": "What is the organization's fax number?",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 50,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Contact Information / General Contact Information"
+    },
+    {
+      "id": "common_address_street",
+      "question": "Street address",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 52,
+      "help_text": "What is the organization's address?",
+      "show_when": {
+        "mailing_same_as_principal": "Yes"
+      },
+      "subsection": "Contact Information / General Contact Information"
+    },
+    {
+      "id": "common_address_city",
+      "question": "City",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 53,
+      "help_text": "What is the organization's address?",
+      "show_when": {
+        "mailing_same_as_principal": "Yes"
+      },
+      "subsection": "Contact Information / General Contact Information"
+    },
+    {
+      "id": "common_address_county",
+      "question": "County",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 54,
+      "help_text": "What is the organization's address?",
+      "show_when": {
+        "mailing_same_as_principal": "Yes"
+      },
+      "subsection": "Contact Information / General Contact Information"
+    },
+    {
+      "id": "common_address_zip_code",
+      "question": "Zip code",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 55,
+      "help_text": "What is the organization's address?",
+      "show_when": {
+        "mailing_same_as_principal": "Yes"
+      },
+      "subsection": "Contact Information / General Contact Information"
+    },
+    {
+      "id": "statutory_agent_name",
+      "question": "Agent name",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 64,
+      "help_text": "The statutory agent is the person or business who receives legal notices on behalf of the organization. If the statutory agent is a person, that person must be an Ohio resident. If the statutory agent is a business entity, that business entity must have an Ohio business address. Note that this information will be public record when Form 532B is filed.",
+      "show_when": null,
+      "subsection": "Contact Information / Form 532B Contact Information"
+    },
+    {
+      "id": "statutory_agent_address",
+      "question": "Agent address",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 65,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Contact Information / Form 532B Contact Information"
+    },
+    {
+      "id": "statutory_agent_city",
+      "question": "Agent city",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 66,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Contact Information / Form 532B Contact Information"
+    },
+    {
+      "id": "statutory_agent_zip_code",
+      "question": "Agent zip code",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 67,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Contact Information / Form 532B Contact Information"
+    },
+    {
+      "id": "return_documents_recipient_type",
+      "question": "Whom should the Form 532B documents be returned to?",
+      "question_type": "select",
+      "choices": [
+        "Return to statutory agent",
+        "Return to another recipient"
+      ],
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 68,
+      "help_text": "The Secretary of State will send this recipient an approval certificate when Form 532B is successfully filed.",
+      "show_when": null,
+      "subsection": "Contact Information / Form 532B Contact Information"
+    },
+    {
+      "id": "statutory_agent_email",
+      "question": "Agent email",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 69,
+      "help_text": "Please provide additional contact information for the statutory agent.",
+      "show_when": {
+        "return_documents_recipient_type": "Return to statutory agent"
+      },
+      "subsection": "Contact Information / Form 532B Contact Information"
+    },
+    {
+      "id": "statutory_agent_phone_number",
+      "question": "Agent phone number",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 70,
+      "help_text": "Please provide additional contact information for the statutory agent.",
+      "show_when": {
+        "return_documents_recipient_type": "Return to statutory agent"
+      },
+      "subsection": "Contact Information / Form 532B Contact Information"
+    },
+    {
+      "id": "statutory_agent_attention",
+      "question": "To the attention of",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 71,
+      "help_text": "Please provide additional contact information for the statutory agent.",
+      "show_when": {
+        "return_documents_recipient_type": "Return to statutory agent"
+      },
+      "subsection": "Contact Information / Form 532B Contact Information"
+    },
+    {
+      "id": "recipient_name",
+      "question": "Recipient name",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 72,
+      "help_text": "What is the contact information for the recipient of the Form 532B documents?",
+      "show_when": {
+        "return_documents_recipient_type": "Return to another recipient"
+      },
+      "subsection": "Contact Information / Form 532B Contact Information"
+    },
+    {
+      "id": "recipient_email",
+      "question": "Recipient email",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 73,
+      "help_text": "What is the contact information for the recipient of the Form 532B documents?",
+      "show_when": {
+        "return_documents_recipient_type": "Return to another recipient"
+      },
+      "subsection": "Contact Information / Form 532B Contact Information"
+    },
+    {
+      "id": "recipient_street_address",
+      "question": "Recipient street address",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 74,
+      "help_text": "What is the contact information for the recipient of the Form 532B documents?",
+      "show_when": {
+        "return_documents_recipient_type": "Return to another recipient"
+      },
+      "subsection": "Contact Information / Form 532B Contact Information"
+    },
+    {
+      "id": "recipient_city",
+      "question": "Recipient city",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 75,
+      "help_text": "What is the contact information for the recipient of the Form 532B documents?",
+      "show_when": {
+        "return_documents_recipient_type": "Return to another recipient"
+      },
+      "subsection": "Contact Information / Form 532B Contact Information"
+    },
+    {
+      "id": "recipient_zip_code",
+      "question": "Recipient zip code",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 76,
+      "help_text": "What is the contact information for the recipient of the Form 532B documents?",
+      "show_when": {
+        "return_documents_recipient_type": "Return to another recipient"
+      },
+      "subsection": "Contact Information / Form 532B Contact Information"
+    },
+    {
+      "id": "recipient_phone",
+      "question": "Recipient phone",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 77,
+      "help_text": "What is the contact information for the recipient of the Form 532B documents?",
+      "show_when": {
+        "return_documents_recipient_type": "Return to another recipient"
+      },
+      "subsection": "Contact Information / Form 532B Contact Information"
+    },
+    {
+      "id": "responsible_party_name",
+      "question": "Responsible party name",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 78,
+      "help_text": "Who is the responsible party for the organization?\n\nThe responsible party is the person who ultimately owns or controls the organization. For tax-exempt organizations, this person is generally the principal officer.",
+      "show_when": null,
+      "subsection": "Contact Information / Form SS-4 Contact Information"
+    },
+    {
+      "id": "responsible_party_ssn_or_itin",
+      "question": "Responsible party SSN or ITIN",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 79,
+      "help_text": "Who is the responsible party for the organization?\n\nThe responsible party is the person who ultimately owns or controls the organization. For tax-exempt organizations, this person is generally the principal officer.",
+      "show_when": null,
+      "subsection": "Contact Information / Form SS-4 Contact Information"
+    },
+    {
+      "id": "ss4_applicant_name",
+      "question": "Applicant name",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 80,
+      "help_text": "Who will sign Form SS-4 on behalf of the organization?",
+      "show_when": null,
+      "subsection": "Contact Information / Form SS-4 Contact Information"
+    },
+    {
+      "id": "ss4_applicant_title",
+      "question": "Applicant title",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 81,
+      "help_text": "Who will sign Form SS-4 on behalf of the organization?",
+      "show_when": null,
+      "subsection": "Contact Information / Form SS-4 Contact Information"
+    },
+    {
+      "id": "ss4_applicant_phone",
+      "question": "Applicant phone",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 82,
+      "help_text": "Who will sign Form SS-4 on behalf of the organization?",
+      "show_when": null,
+      "subsection": "Contact Information / Form SS-4 Contact Information"
+    },
+    {
+      "id": "ss4_applicant_fax",
+      "question": "Applicant fax",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 83,
+      "help_text": "Who will sign Form SS-4 on behalf of the organization?",
+      "show_when": null,
+      "subsection": "Contact Information / Form SS-4 Contact Information"
+    },
+    {
+      "id": "uses_third_party_designee",
+      "question": "Will the organization use a third-party designee?",
+      "question_type": "select",
+      "choices": [
+        "Yes",
+        "No"
+      ],
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 84,
+      "help_text": "Form SS-4 allows an organization to designate a third party to receive the EIN and answer any questions from the IRS regarding the complation of Form SS-4.",
+      "show_when": null,
+      "subsection": "Contact Information / Form SS-4 Contact Information"
+    },
+    {
+      "id": "third_party_designee_name",
+      "question": "Designee name",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 85,
+      "help_text": "Will the organization use a third-party designee?\n\nForm SS-4 allows an organization to designate a third party to receive the EIN and answer any questions from the IRS regarding the complation of Form SS-4.",
+      "show_when": {
+        "uses_third_party_designee": "Yes"
+      },
+      "subsection": "Contact Information / Form SS-4 Contact Information"
+    },
+    {
+      "id": "third_party_designee_address",
+      "question": "Designee address",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 86,
+      "help_text": "Will the organization use a third-party designee?\n\nForm SS-4 allows an organization to designate a third party to receive the EIN and answer any questions from the IRS regarding the complation of Form SS-4.",
+      "show_when": {
+        "uses_third_party_designee": "Yes"
+      },
+      "subsection": "Contact Information / Form SS-4 Contact Information"
+    },
+    {
+      "id": "third_party_designee_zip_code",
+      "question": "Designee zip",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 87,
+      "help_text": "Will the organization use a third-party designee?\n\nForm SS-4 allows an organization to designate a third party to receive the EIN and answer any questions from the IRS regarding the complation of Form SS-4.",
+      "show_when": {
+        "uses_third_party_designee": "Yes"
+      },
+      "subsection": "Contact Information / Form SS-4 Contact Information"
+    },
+    {
+      "id": "third_party_designee_phone",
+      "question": "Designee phone",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 88,
+      "help_text": "Will the organization use a third-party designee?\n\nForm SS-4 allows an organization to designate a third party to receive the EIN and answer any questions from the IRS regarding the complation of Form SS-4.",
+      "show_when": {
+        "uses_third_party_designee": "Yes"
+      },
+      "subsection": "Contact Information / Form SS-4 Contact Information"
+    },
+    {
+      "id": "third_party_designee_fax",
+      "question": "Designee fax",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 89,
+      "help_text": "Will the organization use a third-party designee?\n\nForm SS-4 allows an organization to designate a third party to receive the EIN and answer any questions from the IRS regarding the complation of Form SS-4.",
+      "show_when": {
+        "uses_third_party_designee": "Yes"
+      },
+      "subsection": "Contact Information / Form SS-4 Contact Information"
+    },
+    {
+      "id": "form_1023_ez_signer_name",
+      "question": "Signer name",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 93,
+      "help_text": "Who will sign Form 1023-EZ on behalf of the organization?",
+      "show_when": null,
+      "subsection": "Contact Information / Form 1023-EZ Contact Information"
+    },
+    {
+      "id": "form_1023_ez_signer_title",
+      "question": "Signer title",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 94,
+      "help_text": "Who will sign Form 1023-EZ on behalf of the organization?",
+      "show_when": null,
+      "subsection": "Contact Information / Form 1023-EZ Contact Information"
+    },
+    {
+      "id": "purpose_types",
+      "question": "What is the organization's purpose type?",
+      "question_type": "multiselect",
+      "choices": [
+        "Charitable",
+        "Scientific",
+        "To foster national or international amateur sports competition",
+        "Religious",
+        "Literary",
+        "Educational",
+        "Testing for public safety",
+        "Prevention of cruelty to children or animals"
+      ],
+      "is_enabled": true,
+      "section": "Purposes & Activities",
+      "sort_order": 99,
+      "help_text": "Check all that apply.",
+      "show_when": null,
+      "subsection": "Purposes"
+    },
+    {
+      "id": "economic_development_or_land_reutilization",
+      "question": "Is the organization being formed for the purpose of economic development or land reutilization per Ohio Revised Code 1724?",
+      "question_type": "select",
+      "choices": [
+        "Yes",
+        "No"
+      ],
+      "is_enabled": true,
+      "section": "Purposes & Activities",
+      "sort_order": 100,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Purposes"
+    },
+    {
+      "id": "principal_activity_type",
+      "question": "What is the organization's principal activity type?",
+      "question_type": "select",
+      "choices": [
+        "Construction",
+        "Real estate",
+        "Rental & leasing",
+        "Manufacturing",
+        "Transportation & warehousing",
+        "Finance &insurance",
+        "Health care & social assistance",
+        "Accommodation & food service",
+        "Wholesale--agent/broker",
+        "Wholesale-other",
+        "Retail",
+        "Other (specify)"
+      ],
+      "is_enabled": true,
+      "section": "Purposes & Activities",
+      "sort_order": 101,
+      "help_text": "Select one.",
+      "show_when": null,
+      "subsection": "Activities"
+    },
+    {
+      "id": "principal_activity_type_other",
+      "question": "Other (specify)",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "Purposes & Activities",
+      "sort_order": 102,
+      "help_text": "What is the organization's principal activity type?",
+      "show_when": {
+        "principal_activity_type": "Other (specify)"
+      },
+      "subsection": "Activities"
+    },
+    {
+      "id": "principal_line_of_merchandise_or_services",
+      "question": "What is the principal line of merchandise sold, specific construction work done, products produced, or services provided?",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "Purposes & Activities",
+      "sort_order": 104,
+      "help_text": "This can be a brief description that expands on the principal activity type selected above.",
+      "show_when": null,
+      "subsection": "Activities"
+    },
+    {
+      "id": "attempts_to_influence_legislation",
+      "question": "Does/will the organization attempt to influence legislation?",
+      "question_type": "select",
+      "choices": [
+        "Yes",
+        "No"
+      ],
+      "is_enabled": true,
+      "section": "Purposes & Activities",
+      "sort_order": 106,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Activities"
+    },
+    {
+      "id": "activities_outside_us",
+      "question": "Does/will the organization conduct activities or provide assistance to individual(s) or organization(s) outside the US?",
+      "question_type": "select",
+      "choices": [
+        "Yes",
+        "No"
+      ],
+      "is_enabled": true,
+      "section": "Purposes & Activities",
+      "sort_order": 107,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Activities"
+    },
+    {
+      "id": "operates_bingo_or_gaming",
+      "question": "Does/will the organization operate bingo or other gaming activities?",
+      "question_type": "select",
+      "choices": [
+        "Yes",
+        "No"
+      ],
+      "is_enabled": true,
+      "section": "Purposes & Activities",
+      "sort_order": 108,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Activities"
+    },
+    {
+      "id": "provides_disaster_relief",
+      "question": "Does/will the organization provide disaster relief?",
+      "question_type": "select",
+      "choices": [
+        "Yes",
+        "No"
+      ],
+      "is_enabled": true,
+      "section": "Purposes & Activities",
+      "sort_order": 109,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Activities"
+    },
+    {
+      "id": "conducts_program_services_in_ohio",
+      "question": "Does the organization conduct program services in Ohio?",
+      "question_type": "select",
+      "choices": [
+        "Yes",
+        "No"
+      ],
+      "is_enabled": true,
+      "section": "Purposes & Activities",
+      "sort_order": 110,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Activities"
+    },
+    {
+      "id": "ein_application_reason",
+      "question": "What is the reason for applying for an EIN?",
+      "question_type": "select",
+      "choices": [
+        "Started new business (specify type)",
+        "Hired employees (Check the box and see line 13)",
+        "Compliance with IRS withholding regulations",
+        "Banking purpose (specify purpose)",
+        "Changed type of organization (specify new type)",
+        "Purchased going business",
+        "Created a trust (specify type)",
+        "Created a pension plan (specify type)",
+        "Other (specify)"
+      ],
+      "is_enabled": true,
+      "section": "Tax & Financial",
+      "sort_order": 113,
+      "help_text": "Check one box.",
+      "show_when": null,
+      "subsection": "Tax Information"
+    },
+    {
+      "id": "ein_business_type",
+      "question": "Business type",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "Tax & Financial",
+      "sort_order": 114,
+      "help_text": "What is the reason for applying for an EIN?",
+      "show_when": {
+        "ein_application_reason": "Started new business (specify type)"
+      },
+      "subsection": "Tax Information"
+    },
+    {
+      "id": "ein_banking_purpose",
+      "question": "Banking purpose",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "Tax & Financial",
+      "sort_order": 115,
+      "help_text": "What is the reason for applying for an EIN?",
+      "show_when": {
+        "ein_application_reason": "Banking purpose (specify purpose)"
+      },
+      "subsection": "Tax Information"
+    },
+    {
+      "id": "ein_new_organization_type",
+      "question": "New type",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "Tax & Financial",
+      "sort_order": 116,
+      "help_text": "What is the reason for applying for an EIN?",
+      "show_when": {
+        "ein_application_reason": "Changed type of organization (specify new type)"
+      },
+      "subsection": "Tax Information"
+    },
+    {
+      "id": "ein_trust_type",
+      "question": "Trust type",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "Tax & Financial",
+      "sort_order": 117,
+      "help_text": "What is the reason for applying for an EIN?",
+      "show_when": {
+        "ein_application_reason": "Created a trust (specify type)"
+      },
+      "subsection": "Tax Information"
+    },
+    {
+      "id": "ein_pension_type",
+      "question": "Pension type",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "Tax & Financial",
+      "sort_order": 118,
+      "help_text": "What is the reason for applying for an EIN?",
+      "show_when": {
+        "ein_application_reason": "Created a pension plan (specify type)"
+      },
+      "subsection": "Tax Information"
+    },
+    {
+      "id": "ein_other_type",
+      "question": "Other type",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "Tax & Financial",
+      "sort_order": 119,
+      "help_text": "What is the reason for applying for an EIN?",
+      "show_when": {
+        "ein_application_reason": "Other (specify)"
+      },
+      "subsection": "Tax Information"
+    },
+    {
+      "id": "tax_exemption_date",
+      "question": "What is the tax exemption date?",
+      "question_type": "date",
+      "choices": null,
+      "is_enabled": true,
+      "section": "Tax & Financial",
+      "sort_order": 120,
+      "help_text": "If the organization has not yet been approved for tax exemption, leave this blank.",
+      "show_when": null,
+      "subsection": "Tax Information"
+    },
+    {
+      "id": "pays_officer_compensation",
+      "question": "Does/will the organization pay compensation to any of the officers, directors, or trustees?",
+      "question_type": "select",
+      "choices": [
+        "Yes",
+        "No"
+      ],
+      "is_enabled": true,
+      "section": "Tax & Financial",
+      "sort_order": 122,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Compensation & Transactions"
+    },
+    {
+      "id": "donates_funds_or_pays_expenses",
+      "question": "Does/will the organization donate funds to anyone or pay expenses for anyone?",
+      "question_type": "select",
+      "choices": [
+        "Yes",
+        "No"
+      ],
+      "is_enabled": true,
+      "section": "Tax & Financial",
+      "sort_order": 123,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Compensation & Transactions"
+    },
+    {
+      "id": "financial_transactions_with_insiders",
+      "question": "Does/will the organization engage in financial transactions with any of its officers, directors, trustees, or entities owned or controlled by the organization?",
+      "question_type": "select",
+      "choices": [
+        "Yes",
+        "No"
+      ],
+      "is_enabled": true,
+      "section": "Tax & Financial",
+      "sort_order": 124,
+      "help_text": "E.g., will the organization rent office space owned by one of the officers?",
+      "show_when": null,
+      "subsection": "Compensation & Transactions"
+    },
+    {
+      "id": "will_have_employees",
+      "question": "Will the organization have employees within the next 12 months?",
+      "question_type": "select",
+      "choices": [
+        "Yes",
+        "No"
+      ],
+      "is_enabled": true,
+      "section": "Tax & Financial",
+      "sort_order": 125,
+      "help_text": "This does not include contractors.",
+      "show_when": null,
+      "subsection": "Employees"
+    },
+    {
+      "id": "agricultural_employee_count",
+      "question": "What is the highest number of agricultural employees expected in the next 12 months?",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "Tax & Financial",
+      "sort_order": 126,
+      "help_text": "",
+      "show_when": {
+        "will_have_employees": "Yes"
+      },
+      "subsection": "Employees"
+    },
+    {
+      "id": "household_employee_count",
+      "question": "What is the highest number of household employees expected in the next 12 months?",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "Tax & Financial",
+      "sort_order": 127,
+      "help_text": "",
+      "show_when": {
+        "will_have_employees": "Yes"
+      },
+      "subsection": "Employees"
+    },
+    {
+      "id": "other_employee_count",
+      "question": "What is the highest number of other employees expected in the next 12 months?",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "Tax & Financial",
+      "sort_order": 128,
+      "help_text": "",
+      "show_when": {
+        "will_have_employees": "Yes"
+      },
+      "subsection": "Employees"
+    },
+    {
+      "id": "files_form_944_annually",
+      "question": "Does the organization want to file Form 944 annually instead of Forms 941 quarterly?",
+      "question_type": "select",
+      "choices": [
+        "Yes",
+        "No"
+      ],
+      "is_enabled": true,
+      "section": "Tax & Financial",
+      "sort_order": 129,
+      "help_text": "To file Form 944 annually, the organization's employment tax liability must be $1,000 or less in a full calendar year.",
+      "show_when": {
+        "will_have_employees": "Yes"
+      },
+      "subsection": "Employees"
+    },
+    {
+      "id": "first_wages_or_annuities_paid_date",
+      "question": "When were wages or annuities first paid?",
+      "question_type": "date",
+      "choices": null,
+      "is_enabled": true,
+      "section": "Tax & Financial",
+      "sort_order": 130,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Employees"
+    },
+    {
+      "id": "principal_officer_heading",
+      "question": "Who is the organization's principal officer?",
+      "question_type": "heading",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 3,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "principal_officer_first_name",
+      "question": "First name",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 4,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "principal_officer_last_name",
+      "question": "Last name",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 5,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "principal_officer_title",
+      "question": "Title",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 6,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "principal_officer_street_address",
+      "question": "Street address",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 7,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "principal_officer_city",
+      "question": "City",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 8,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "principal_officer_state",
+      "question": "State",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 9,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "principal_officer_zip_code",
+      "question": "Zip code + 4",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 10,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "directors_heading",
+      "question": "Who are the organization's directors?",
+      "question_type": "heading",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 11,
+      "help_text": "Only list four directors here even if the organization has more directors. When determining which directors to list, prioritize the treasurer, chairperson, and any directors who are substantial contributors.",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_1_heading",
+      "question": "Director 1",
+      "question_type": "heading",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 12,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_1_first_name",
+      "question": "First name",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 13,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_1_last_name",
+      "question": "Last name",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 14,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_1_title",
+      "question": "Title",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 15,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_1_street_address",
+      "question": "Street address",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 16,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_1_city",
+      "question": "City",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 17,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_1_state",
+      "question": "State",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 18,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_1_zip_code",
+      "question": "Zip code + 4",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 19,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_2_heading",
+      "question": "Director 2",
+      "question_type": "heading",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 20,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_2_first_name",
+      "question": "First name",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 21,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_2_last_name",
+      "question": "Last name",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 22,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_2_title",
+      "question": "Title",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 23,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_2_street_address",
+      "question": "Street address",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 24,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_2_city",
+      "question": "City",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 25,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_2_state",
+      "question": "State",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 26,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_2_zip_code",
+      "question": "Zip code + 4",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 27,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_3_heading",
+      "question": "Director 3",
+      "question_type": "heading",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 28,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_3_first_name",
+      "question": "First name",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 29,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_3_last_name",
+      "question": "Last name",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 30,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_3_title",
+      "question": "Title",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 31,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_3_street_address",
+      "question": "Street address",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 32,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_3_city",
+      "question": "City",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 33,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_3_state",
+      "question": "State",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 34,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_3_zip_code",
+      "question": "Zip code + 4",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 35,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_4_heading",
+      "question": "Director 4",
+      "question_type": "heading",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 36,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_4_first_name",
+      "question": "First name",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 37,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_4_last_name",
+      "question": "Last name",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 38,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_4_title",
+      "question": "Title",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 39,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_4_street_address",
+      "question": "Street address",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 40,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_4_city",
+      "question": "City",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 41,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_4_state",
+      "question": "State",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 42,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "director_4_zip_code",
+      "question": "Zip code + 4",
+      "question_type": "text",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 43,
+      "help_text": "",
+      "show_when": null,
+      "subsection": "Leadership"
+    },
+    {
+      "id": "has_related_entity",
+      "question": "Is there any other entity related to the nonprofit?",
+      "question_type": "checkbox",
+      "choices": null,
+      "is_enabled": true,
+      "section": "User Profile",
+      "sort_order": 44,
+      "help_text": "Does the other entity share any directors, physical spaces, etc. with the nonprofit? Relationships with other entities, especially for-profit entities, may pose challenges for nonprofits. For example, a nonprofit may not obtain tax exempt status if it shares multiple directors with a for-profit entity.",
+      "show_when": null,
+      "subsection": "Related Entities"
+    }
+  ],
+  "user_profile_question_fields": [
+    {
+      "id": 1,
+      "question_id": "organization_legal_name",
+      "form_id": "532b-v1",
+      "field_name": "field12",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 2,
+      "question_id": "organization_legal_name",
+      "form_id": "532b-v1",
+      "field_name": "field18",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 3,
+      "question_id": "organization_legal_name",
+      "form_id": "532b-v1",
+      "field_name": "field28",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 4,
+      "question_id": "date_legally_formed",
+      "form_id": "532b-v1",
+      "field_name": "field16",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 5,
+      "question_id": "principal_city",
+      "form_id": "532b-v1",
+      "field_name": "field14",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 6,
+      "question_id": "principal_county",
+      "form_id": "532b-v1",
+      "field_name": "field15",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 7,
+      "question_id": "statutory_agent_name",
+      "form_id": "532b-v1",
+      "field_name": "field19",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 8,
+      "question_id": "statutory_agent_address",
+      "form_id": "532b-v1",
+      "field_name": "field20",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 9,
+      "question_id": "statutory_agent_city",
+      "form_id": "532b-v1",
+      "field_name": "field21",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 10,
+      "question_id": "statutory_agent_zip_code",
+      "form_id": "532b-v1",
+      "field_name": "field23",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 11,
+      "question_id": "statutory_agent_name",
+      "form_id": "532b-v1",
+      "field_name": "field27",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 12,
+      "question_id": "statutory_agent_attention",
+      "form_id": "532b-v1",
+      "field_name": "field3",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to statutory agent"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 13,
+      "question_id": "recipient_name",
+      "form_id": "532b-v1",
+      "field_name": "field1",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to another recipient"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 14,
+      "question_id": "recipient_email",
+      "form_id": "532b-v1",
+      "field_name": "field2",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to another recipient"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 15,
+      "question_id": "recipient_street_address",
+      "form_id": "532b-v1",
+      "field_name": "field4",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to another recipient"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 16,
+      "question_id": "recipient_city",
+      "form_id": "532b-v1",
+      "field_name": "field5",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to another recipient"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 17,
+      "question_id": "recipient_zip_code",
+      "form_id": "532b-v1",
+      "field_name": "field6",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to another recipient"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 18,
+      "question_id": "recipient_phone",
+      "form_id": "532b-v1",
+      "field_name": "field8",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to another recipient"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 19,
+      "question_id": "legal_exempt_purpose",
+      "form_id": "532b-v1",
+      "field_name": "field17",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 20,
+      "question_id": "common_address_city",
+      "form_id": "532b-v1",
+      "field_name": "field14",
+      "applies_when": {
+        "mailing_same_as_principal": "Yes"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 21,
+      "question_id": "common_address_county",
+      "form_id": "532b-v1",
+      "field_name": "field15",
+      "applies_when": {
+        "mailing_same_as_principal": "Yes"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 22,
+      "question_id": "statutory_agent_name",
+      "form_id": "532b-v1",
+      "field_name": "field1",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to statutory agent"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 23,
+      "question_id": "statutory_agent_email",
+      "form_id": "532b-v1",
+      "field_name": "field2",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to statutory agent"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 24,
+      "question_id": "statutory_agent_address",
+      "form_id": "532b-v1",
+      "field_name": "field4",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to statutory agent"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 25,
+      "question_id": "statutory_agent_city",
+      "form_id": "532b-v1",
+      "field_name": "field5",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to statutory agent"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 26,
+      "question_id": "statutory_agent_zip_code",
+      "form_id": "532b-v1",
+      "field_name": "field6",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to statutory agent"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 27,
+      "question_id": "statutory_agent_phone_number",
+      "form_id": "532b-v1",
+      "field_name": "field8",
+      "applies_when": {
+        "return_documents_recipient_type": "Return to statutory agent"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 28,
+      "question_id": "economic_development_or_land_reutilization",
+      "form_id": "532b-v1",
+      "field_name": "field11",
+      "applies_when": null,
+      "value_map": {
+        "Yes": "true",
+        "No": "false"
+      },
+      "answer_template": null
+    },
+    {
+      "id": 29,
+      "question_id": "organization_legal_name",
+      "form_id": "ss-4-v1",
+      "field_name": "field1",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 30,
+      "question_id": "common_address_street",
+      "form_id": "ss-4-v1",
+      "field_name": "field3",
+      "applies_when": {
+        "mailing_same_as_principal": "Yes"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 31,
+      "question_id": "mailing_address1",
+      "form_id": "ss-4-v1",
+      "field_name": "field3",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 32,
+      "question_id": "principal_address1",
+      "form_id": "ss-4-v1",
+      "field_name": "field6",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 33,
+      "question_id": "responsible_party_name",
+      "form_id": "ss-4-v1",
+      "field_name": "field10",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 34,
+      "question_id": "responsible_party_ssn_or_itin",
+      "form_id": "ss-4-v1",
+      "field_name": "field11",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 35,
+      "question_id": "entity_type_other",
+      "form_id": "ss-4-v1",
+      "field_name": "field13",
+      "applies_when": {
+        "entity_type": "Other nonprofit organization (specify)"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 36,
+      "question_id": "ein_business_type",
+      "form_id": "ss-4-v1",
+      "field_name": "field16",
+      "applies_when": {
+        "ein_application_reason": "Started new business (specify type)"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 37,
+      "question_id": "ein_banking_purpose",
+      "form_id": "ss-4-v1",
+      "field_name": "field16",
+      "applies_when": {
+        "ein_application_reason": "Banking purpose (specify purpose)"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 38,
+      "question_id": "ein_new_organization_type",
+      "form_id": "ss-4-v1",
+      "field_name": "field16",
+      "applies_when": {
+        "ein_application_reason": "Changed type of organization (specify new type)"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 39,
+      "question_id": "ein_trust_type",
+      "form_id": "ss-4-v1",
+      "field_name": "field16",
+      "applies_when": {
+        "ein_application_reason": "Created a trust (specify type)"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 40,
+      "question_id": "ein_pension_type",
+      "form_id": "ss-4-v1",
+      "field_name": "field16",
+      "applies_when": {
+        "ein_application_reason": "Created a pension plan (specify type)"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 41,
+      "question_id": "ein_other_type",
+      "form_id": "ss-4-v1",
+      "field_name": "field16",
+      "applies_when": {
+        "ein_application_reason": "Other (specify)"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 43,
+      "question_id": "fiscal_year_end_month",
+      "form_id": "ss-4-v1",
+      "field_name": "field18",
+      "applies_when": null,
+      "value_map": {
+        "1": "January",
+        "JANUARY": "January",
+        "jan": "January",
+        "01": "January",
+        "January": "January",
+        "JAN": "January",
+        "january": "January",
+        "Jan": "January",
+        "02": "February",
+        "February": "February",
+        "FEBRUARY": "February",
+        "Feb": "February",
+        "feb": "February",
+        "FEB": "February",
+        "february": "February",
+        "2": "February",
+        "MAR": "March",
+        "march": "March",
+        "mar": "March",
+        "3": "March",
+        "03": "March",
+        "March": "March",
+        "MARCH": "March",
+        "Mar": "March",
+        "4": "April",
+        "Apr": "April",
+        "apr": "April",
+        "april": "April",
+        "April": "April",
+        "APRIL": "April",
+        "APR": "April",
+        "04": "April",
+        "MAY": "May",
+        "may": "May",
+        "May": "May",
+        "5": "May",
+        "05": "May",
+        "JUN": "June",
+        "Jun": "June",
+        "06": "June",
+        "6": "June",
+        "jun": "June",
+        "June": "June",
+        "JUNE": "June",
+        "june": "June",
+        "July": "July",
+        "07": "July",
+        "Jul": "July",
+        "JUL": "July",
+        "7": "July",
+        "july": "July",
+        "jul": "July",
+        "JULY": "July",
+        "August": "August",
+        "AUG": "August",
+        "8": "August",
+        "august": "August",
+        "aug": "August",
+        "Aug": "August",
+        "AUGUST": "August",
+        "08": "August",
+        "09": "September",
+        "SEP": "September",
+        "sep": "September",
+        "SEPTEMBER": "September",
+        "9": "September",
+        "September": "September",
+        "Sep": "September",
+        "september": "September",
+        "OCT": "October",
+        "October": "October",
+        "oct": "October",
+        "october": "October",
+        "10": "October",
+        "Oct": "October",
+        "OCTOBER": "October",
+        "November": "November",
+        "Nov": "November",
+        "11": "November",
+        "NOVEMBER": "November",
+        "nov": "November",
+        "NOV": "November",
+        "november": "November",
+        "12": "December",
+        "December": "December",
+        "DECEMBER": "December",
+        "dec": "December",
+        "DEC": "December",
+        "december": "December",
+        "Dec": "December"
+      },
+      "answer_template": null
+    },
+    {
+      "id": 44,
+      "question_id": "agricultural_employee_count",
+      "form_id": "ss-4-v1",
+      "field_name": "field35",
+      "applies_when": {
+        "will_have_employees": "Yes"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 45,
+      "question_id": "household_employee_count",
+      "form_id": "ss-4-v1",
+      "field_name": "field36",
+      "applies_when": {
+        "will_have_employees": "Yes"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 46,
+      "question_id": "other_employee_count",
+      "form_id": "ss-4-v1",
+      "field_name": "field37",
+      "applies_when": {
+        "will_have_employees": "Yes"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 47,
+      "question_id": "first_wages_or_annuities_paid_date",
+      "form_id": "ss-4-v1",
+      "field_name": "field39",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 48,
+      "question_id": "principal_activity_type_other",
+      "form_id": "ss-4-v1",
+      "field_name": "field20",
+      "applies_when": {
+        "principal_activity_type": "Other (specify)"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 49,
+      "question_id": "principal_line_of_merchandise_or_services",
+      "form_id": "ss-4-v1",
+      "field_name": "field21",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 50,
+      "question_id": "ein",
+      "form_id": "ss-4-v1",
+      "field_name": "field23",
+      "applies_when": {
+        "has_ein": "Yes"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 51,
+      "question_id": "third_party_designee_name",
+      "form_id": "ss-4-v1",
+      "field_name": "field24",
+      "applies_when": {
+        "uses_third_party_designee": "Yes"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 52,
+      "question_id": "third_party_designee_phone",
+      "form_id": "ss-4-v1",
+      "field_name": "field27",
+      "applies_when": {
+        "uses_third_party_designee": "Yes"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 53,
+      "question_id": "third_party_designee_fax",
+      "form_id": "ss-4-v1",
+      "field_name": "field28",
+      "applies_when": {
+        "uses_third_party_designee": "Yes"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 54,
+      "question_id": "ss4_applicant_phone",
+      "form_id": "ss-4-v1",
+      "field_name": "field30",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 55,
+      "question_id": "ss4_applicant_fax",
+      "form_id": "ss-4-v1",
+      "field_name": "field31",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 56,
+      "question_id": "common_address_city",
+      "form_id": "ss-4-v1",
+      "field_name": "field4",
+      "applies_when": {
+        "mailing_same_as_principal": "Yes"
+      },
+      "value_map": null,
+      "answer_template": "{common_address_city}, OH {common_address_zip_code}"
+    },
+    {
+      "id": 57,
+      "question_id": "mailing_city",
+      "form_id": "ss-4-v1",
+      "field_name": "field4",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "value_map": null,
+      "answer_template": "{mailing_city}, OH {mailing_postal_code}"
+    },
+    {
+      "id": 58,
+      "question_id": "principal_city",
+      "form_id": "ss-4-v1",
+      "field_name": "field7",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "value_map": null,
+      "answer_template": "{principal_city}, OH {principal_postal_code}"
+    },
+    {
+      "id": 59,
+      "question_id": "common_address_county",
+      "form_id": "ss-4-v1",
+      "field_name": "field9",
+      "applies_when": {
+        "mailing_same_as_principal": "Yes"
+      },
+      "value_map": null,
+      "answer_template": "{common_address_county}, OH"
+    },
+    {
+      "id": 60,
+      "question_id": "principal_county",
+      "form_id": "ss-4-v1",
+      "field_name": "field9",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "value_map": null,
+      "answer_template": "{principal_county}, OH"
+    },
+    {
+      "id": 61,
+      "question_id": "entity_type",
+      "form_id": "ss-4-v1",
+      "field_name": "field12",
+      "applies_when": null,
+      "value_map": {
+        "Chuch or church-controlled organization": "church",
+        "Other nonprofit organization (specify)": "other_nonprofit"
+      },
+      "answer_template": null
+    },
+    {
+      "id": 62,
+      "question_id": "ein_application_reason",
+      "form_id": "ss-4-v1",
+      "field_name": "field15",
+      "applies_when": null,
+      "value_map": {
+        "Started new business (specify type)": "started_new_business",
+        "Hired employees (Check the box and see line 13)": "hired_employees",
+        "Compliance with IRS withholding regulations": "compliance_withholding",
+        "Banking purpose (specify purpose)": "banking_purpose",
+        "Changed type of organization (specify new type)": "changed_type_of_organization",
+        "Purchased going business": "purchased_going_business",
+        "Created a trust (specify type)": "created_a_trust",
+        "Created a pension plan (specify type)": "created_pension_plan",
+        "Other (specify)": "other_reason"
+      },
+      "answer_template": null
+    },
+    {
+      "id": 63,
+      "question_id": "will_have_employees",
+      "form_id": "ss-4-v1",
+      "field_name": "field35",
+      "applies_when": {
+        "will_have_employees": "No"
+      },
+      "value_map": {
+        "No": "0"
+      },
+      "answer_template": null
+    },
+    {
+      "id": 64,
+      "question_id": "will_have_employees",
+      "form_id": "ss-4-v1",
+      "field_name": "field36",
+      "applies_when": {
+        "will_have_employees": "No"
+      },
+      "value_map": {
+        "No": "0"
+      },
+      "answer_template": null
+    },
+    {
+      "id": 65,
+      "question_id": "will_have_employees",
+      "form_id": "ss-4-v1",
+      "field_name": "field37",
+      "applies_when": {
+        "will_have_employees": "No"
+      },
+      "value_map": {
+        "No": "0"
+      },
+      "answer_template": null
+    },
+    {
+      "id": 66,
+      "question_id": "files_form_944_annually",
+      "form_id": "ss-4-v1",
+      "field_name": "field38",
+      "applies_when": {
+        "will_have_employees": "Yes"
+      },
+      "value_map": {
+        "Yes": "true",
+        "No": "false"
+      },
+      "answer_template": null
+    },
+    {
+      "id": 67,
+      "question_id": "will_have_employees",
+      "form_id": "ss-4-v1",
+      "field_name": "field38",
+      "applies_when": {
+        "will_have_employees": "No"
+      },
+      "value_map": {
+        "No": "false"
+      },
+      "answer_template": null
+    },
+    {
+      "id": 68,
+      "question_id": "principal_activity_type",
+      "form_id": "ss-4-v1",
+      "field_name": "field19",
+      "applies_when": null,
+      "value_map": {
+        "Construction": "construction",
+        "Real estate": "real_estate",
+        "Rental & leasing": "rental_leasing",
+        "Manufacturing": "manufacturing",
+        "Transportation & warehousing": "transportation",
+        "Finance &insurance": "finance_insurance",
+        "Health care & social assistance": "health_care",
+        "Accommodation & food service": "accommodation_food",
+        "Wholesale--agent/broker": "wholesale_agent",
+        "Wholesale-other": "wholesale_other",
+        "Retail": "retail",
+        "Other (specify)": "other_activity"
+      },
+      "answer_template": null
+    },
+    {
+      "id": 69,
+      "question_id": "has_ein",
+      "form_id": "ss-4-v1",
+      "field_name": "field22",
+      "applies_when": null,
+      "value_map": {
+        "Yes": "true",
+        "No": "false"
+      },
+      "answer_template": null
+    },
+    {
+      "id": 70,
+      "question_id": "third_party_designee_address",
+      "form_id": "ss-4-v1",
+      "field_name": "field25",
+      "applies_when": {
+        "uses_third_party_designee": "Yes"
+      },
+      "value_map": null,
+      "answer_template": "{third_party_designee_address}, {third_party_designee_zip_code}"
+    },
+    {
+      "id": 71,
+      "question_id": "ss4_applicant_name",
+      "form_id": "ss-4-v1",
+      "field_name": "field29",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": "{ss4_applicant_name}, {ss4_applicant_title}"
+    },
+    {
+      "id": 72,
+      "question_id": "trade_names",
+      "form_id": "ss-4-v1",
+      "field_name": "field2",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 73,
+      "question_id": "organization_legal_name",
+      "form_id": "1023-v1",
+      "field_name": "field4",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 74,
+      "question_id": "common_address_street",
+      "form_id": "1023-v1",
+      "field_name": "field6",
+      "applies_when": {
+        "mailing_same_as_principal": "Yes"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 75,
+      "question_id": "mailing_address1",
+      "form_id": "1023-v1",
+      "field_name": "field6",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 76,
+      "question_id": "common_address_city",
+      "form_id": "1023-v1",
+      "field_name": "field7",
+      "applies_when": {
+        "mailing_same_as_principal": "Yes"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 77,
+      "question_id": "mailing_city",
+      "form_id": "1023-v1",
+      "field_name": "field7",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 78,
+      "question_id": "common_address_zip_code",
+      "form_id": "1023-v1",
+      "field_name": "field8",
+      "applies_when": {
+        "mailing_same_as_principal": "Yes"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 79,
+      "question_id": "mailing_postal_code",
+      "form_id": "1023-v1",
+      "field_name": "field8",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 80,
+      "question_id": "ein",
+      "form_id": "1023-v1",
+      "field_name": "field9",
+      "applies_when": {
+        "has_ein": "Yes"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 81,
+      "question_id": "irs_contact_name",
+      "form_id": "1023-v1",
+      "field_name": "field11",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 82,
+      "question_id": "irs_contact_phone",
+      "form_id": "1023-v1",
+      "field_name": "field12",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 83,
+      "question_id": "irs_contact_fax",
+      "form_id": "1023-v1",
+      "field_name": "field13",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 84,
+      "question_id": "organization_website",
+      "form_id": "1023-v1",
+      "field_name": "field49",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 85,
+      "question_id": "organization_email",
+      "form_id": "1023-v1",
+      "field_name": "field50",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 86,
+      "question_id": "date_legally_formed",
+      "form_id": "1023-v1",
+      "field_name": "field53",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 87,
+      "question_id": "planned_activities",
+      "form_id": "1023-v1",
+      "field_name": "field57",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 88,
+      "question_id": "purpose_classification",
+      "form_id": "1023-v1",
+      "field_name": "field58",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 89,
+      "question_id": "attempts_to_influence_legislation",
+      "form_id": "1023-v1",
+      "field_name": "field61",
+      "applies_when": null,
+      "value_map": {
+        "Yes": "true",
+        "No": "false"
+      },
+      "answer_template": null
+    },
+    {
+      "id": 90,
+      "question_id": "pays_officer_compensation",
+      "form_id": "1023-v1",
+      "field_name": "field62",
+      "applies_when": null,
+      "value_map": {
+        "Yes": "true",
+        "No": "false"
+      },
+      "answer_template": null
+    },
+    {
+      "id": 91,
+      "question_id": "activities_outside_us",
+      "form_id": "1023-v1",
+      "field_name": "field64",
+      "applies_when": null,
+      "value_map": {
+        "Yes": "true",
+        "No": "false"
+      },
+      "answer_template": null
+    },
+    {
+      "id": 92,
+      "question_id": "operates_bingo_or_gaming",
+      "form_id": "1023-v1",
+      "field_name": "field67",
+      "applies_when": null,
+      "value_map": {
+        "Yes": "true",
+        "No": "false"
+      },
+      "answer_template": null
+    },
+    {
+      "id": 93,
+      "question_id": "provides_disaster_relief",
+      "form_id": "1023-v1",
+      "field_name": "field68",
+      "applies_when": null,
+      "value_map": {
+        "Yes": "true",
+        "No": "false"
+      },
+      "answer_template": null
+    },
+    {
+      "id": 94,
+      "question_id": "form_1023_ez_signer_name",
+      "form_id": "1023-v1",
+      "field_name": "field73",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 95,
+      "question_id": "form_1023_ez_signer_title",
+      "form_id": "1023-v1",
+      "field_name": "field74",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 96,
+      "question_id": "fiscal_year_end_month",
+      "form_id": "1023-v1",
+      "field_name": "field10",
+      "applies_when": null,
+      "value_map": {
+        "1": "01",
+        "JANUARY": "01",
+        "jan": "01",
+        "01": "01",
+        "January": "01",
+        "JAN": "01",
+        "january": "01",
+        "Jan": "01",
+        "02": "02",
+        "February": "02",
+        "FEBRUARY": "02",
+        "Feb": "02",
+        "feb": "02",
+        "FEB": "02",
+        "february": "02",
+        "2": "02",
+        "MAR": "03",
+        "march": "03",
+        "mar": "03",
+        "3": "03",
+        "03": "03",
+        "March": "03",
+        "MARCH": "03",
+        "Mar": "03",
+        "4": "04",
+        "Apr": "04",
+        "apr": "04",
+        "april": "04",
+        "April": "04",
+        "APRIL": "04",
+        "APR": "04",
+        "04": "04",
+        "MAY": "05",
+        "may": "05",
+        "May": "05",
+        "5": "05",
+        "05": "05",
+        "JUN": "06",
+        "Jun": "06",
+        "06": "06",
+        "6": "06",
+        "jun": "06",
+        "June": "06",
+        "JUNE": "06",
+        "june": "06",
+        "July": "07",
+        "07": "07",
+        "Jul": "07",
+        "JUL": "07",
+        "7": "07",
+        "july": "07",
+        "jul": "07",
+        "JULY": "07",
+        "August": "08",
+        "AUG": "08",
+        "8": "08",
+        "august": "08",
+        "aug": "08",
+        "Aug": "08",
+        "AUGUST": "08",
+        "08": "08",
+        "09": "09",
+        "SEP": "09",
+        "sep": "09",
+        "SEPTEMBER": "09",
+        "9": "09",
+        "September": "09",
+        "Sep": "09",
+        "september": "09",
+        "OCT": "10",
+        "October": "10",
+        "oct": "10",
+        "october": "10",
+        "10": "10",
+        "Oct": "10",
+        "OCTOBER": "10",
+        "November": "11",
+        "Nov": "11",
+        "11": "11",
+        "NOVEMBER": "11",
+        "nov": "11",
+        "NOV": "11",
+        "november": "11",
+        "12": "12",
+        "December": "12",
+        "DECEMBER": "12",
+        "dec": "12",
+        "DEC": "12",
+        "december": "12",
+        "Dec": "12"
+      },
+      "answer_template": null
+    },
+    {
+      "id": 97,
+      "question_id": "purpose_types",
+      "form_id": "1023-v1",
+      "field_name": "field59",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 98,
+      "question_id": "ein",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field1",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 99,
+      "question_id": "organization_legal_name",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field2",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 100,
+      "question_id": "trade_names",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field3",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 101,
+      "question_id": "organization_website",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field4",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 102,
+      "question_id": "organization_email",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field5",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 103,
+      "question_id": "organization_phone",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field15",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 104,
+      "question_id": "organization_fax",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field16",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 105,
+      "question_id": "common_address_street",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field8",
+      "applies_when": {
+        "mailing_same_as_principal": "Yes"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 106,
+      "question_id": "common_address_city",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field12",
+      "applies_when": {
+        "mailing_same_as_principal": "Yes"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 107,
+      "question_id": "common_address_zip_code",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field13",
+      "applies_when": {
+        "mailing_same_as_principal": "Yes"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 108,
+      "question_id": "common_address_county",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field14",
+      "applies_when": {
+        "mailing_same_as_principal": "Yes"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 109,
+      "question_id": "principal_address1",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field8",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 110,
+      "question_id": "principal_city",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field12",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 111,
+      "question_id": "principal_postal_code",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field13",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 112,
+      "question_id": "principal_county",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field14",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 113,
+      "question_id": "mailing_address1",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field18",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 114,
+      "question_id": "mailing_city",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field22",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 115,
+      "question_id": "mailing_postal_code",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field23",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 116,
+      "question_id": "mailing_county",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field24",
+      "applies_when": {
+        "mailing_same_as_principal": "No"
+      },
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 117,
+      "question_id": "mailing_same_as_principal",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field17",
+      "applies_when": null,
+      "value_map": {
+        "Yes": "true",
+        "No": "false"
+      },
+      "answer_template": null
+    },
+    {
+      "id": 118,
+      "question_id": "conducts_program_services_in_ohio",
+      "form_id": "charitable-registration-account-v1",
+      "field_name": "field27",
+      "applies_when": null,
+      "value_map": {
+        "Yes": "true",
+        "No": "false"
+      },
+      "answer_template": null
+    },
+    {
+      "id": 119,
+      "question_id": "tax_exemption_date",
+      "form_id": "charitable-registration-v1",
+      "field_name": "field4",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 120,
+      "question_id": "date_legally_formed",
+      "form_id": "charitable-registration-v1",
+      "field_name": "field6",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 121,
+      "question_id": "legal_exempt_purpose",
+      "form_id": "charitable-registration-v1",
+      "field_name": "field14",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 122,
+      "question_id": "fiscal_year_end_month",
+      "form_id": "charitable-registration-v1",
+      "field_name": "field12",
+      "applies_when": null,
+      "value_map": {
+        "1": "January",
+        "JANUARY": "January",
+        "jan": "January",
+        "01": "January",
+        "January": "January",
+        "JAN": "January",
+        "january": "January",
+        "Jan": "January",
+        "02": "February",
+        "February": "February",
+        "FEBRUARY": "February",
+        "Feb": "February",
+        "feb": "February",
+        "FEB": "February",
+        "february": "February",
+        "2": "February",
+        "MAR": "March",
+        "march": "March",
+        "mar": "March",
+        "3": "March",
+        "03": "March",
+        "March": "March",
+        "MARCH": "March",
+        "Mar": "March",
+        "4": "April",
+        "Apr": "April",
+        "apr": "April",
+        "april": "April",
+        "April": "April",
+        "APRIL": "April",
+        "APR": "April",
+        "04": "April",
+        "MAY": "May",
+        "may": "May",
+        "May": "May",
+        "5": "May",
+        "05": "May",
+        "JUN": "June",
+        "Jun": "June",
+        "06": "June",
+        "6": "June",
+        "jun": "June",
+        "June": "June",
+        "JUNE": "June",
+        "june": "June",
+        "July": "July",
+        "07": "July",
+        "Jul": "July",
+        "JUL": "July",
+        "7": "July",
+        "july": "July",
+        "jul": "July",
+        "JULY": "July",
+        "August": "August",
+        "AUG": "August",
+        "8": "August",
+        "august": "August",
+        "aug": "August",
+        "Aug": "August",
+        "AUGUST": "August",
+        "08": "August",
+        "09": "September",
+        "SEP": "September",
+        "sep": "September",
+        "SEPTEMBER": "September",
+        "9": "September",
+        "September": "September",
+        "Sep": "September",
+        "september": "September",
+        "OCT": "October",
+        "October": "October",
+        "oct": "October",
+        "october": "October",
+        "10": "October",
+        "Oct": "October",
+        "OCTOBER": "October",
+        "November": "November",
+        "Nov": "November",
+        "11": "November",
+        "NOVEMBER": "November",
+        "nov": "November",
+        "NOV": "November",
+        "november": "November",
+        "12": "December",
+        "December": "December",
+        "DECEMBER": "December",
+        "dec": "December",
+        "DEC": "December",
+        "december": "December",
+        "Dec": "December"
+      },
+      "answer_template": null
+    },
+    {
+      "id": 123,
+      "question_id": "principal_officer_first_name",
+      "form_id": "1023-v1",
+      "field_name": "field14",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 124,
+      "question_id": "principal_officer_last_name",
+      "form_id": "1023-v1",
+      "field_name": "field15",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 125,
+      "question_id": "principal_officer_title",
+      "form_id": "1023-v1",
+      "field_name": "field16",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 126,
+      "question_id": "principal_officer_street_address",
+      "form_id": "1023-v1",
+      "field_name": "field17",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 127,
+      "question_id": "principal_officer_city",
+      "form_id": "1023-v1",
+      "field_name": "field18",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 128,
+      "question_id": "principal_officer_state",
+      "form_id": "1023-v1",
+      "field_name": "field19",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 129,
+      "question_id": "principal_officer_zip_code",
+      "form_id": "1023-v1",
+      "field_name": "field20",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 130,
+      "question_id": "director_1_first_name",
+      "form_id": "1023-v1",
+      "field_name": "field21",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 131,
+      "question_id": "director_1_last_name",
+      "form_id": "1023-v1",
+      "field_name": "field22",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 132,
+      "question_id": "director_1_title",
+      "form_id": "1023-v1",
+      "field_name": "field23",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 133,
+      "question_id": "director_1_street_address",
+      "form_id": "1023-v1",
+      "field_name": "field24",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 134,
+      "question_id": "director_1_city",
+      "form_id": "1023-v1",
+      "field_name": "field25",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 135,
+      "question_id": "director_1_state",
+      "form_id": "1023-v1",
+      "field_name": "field26",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 136,
+      "question_id": "director_1_zip_code",
+      "form_id": "1023-v1",
+      "field_name": "field27",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 137,
+      "question_id": "director_2_first_name",
+      "form_id": "1023-v1",
+      "field_name": "field28",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 138,
+      "question_id": "director_2_last_name",
+      "form_id": "1023-v1",
+      "field_name": "field29",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 139,
+      "question_id": "director_2_title",
+      "form_id": "1023-v1",
+      "field_name": "field30",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 140,
+      "question_id": "director_2_street_address",
+      "form_id": "1023-v1",
+      "field_name": "field31",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 141,
+      "question_id": "director_2_city",
+      "form_id": "1023-v1",
+      "field_name": "field32",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 142,
+      "question_id": "director_2_state",
+      "form_id": "1023-v1",
+      "field_name": "field33",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 143,
+      "question_id": "director_2_zip_code",
+      "form_id": "1023-v1",
+      "field_name": "field34",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 144,
+      "question_id": "director_3_first_name",
+      "form_id": "1023-v1",
+      "field_name": "field35",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 145,
+      "question_id": "director_3_last_name",
+      "form_id": "1023-v1",
+      "field_name": "field36",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 146,
+      "question_id": "director_3_title",
+      "form_id": "1023-v1",
+      "field_name": "field37",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 147,
+      "question_id": "director_3_street_address",
+      "form_id": "1023-v1",
+      "field_name": "field38",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 148,
+      "question_id": "director_3_city",
+      "form_id": "1023-v1",
+      "field_name": "field39",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 149,
+      "question_id": "director_3_state",
+      "form_id": "1023-v1",
+      "field_name": "field40",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 150,
+      "question_id": "director_3_zip_code",
+      "form_id": "1023-v1",
+      "field_name": "field41",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 151,
+      "question_id": "director_4_first_name",
+      "form_id": "1023-v1",
+      "field_name": "field42",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 152,
+      "question_id": "director_4_last_name",
+      "form_id": "1023-v1",
+      "field_name": "field43",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 153,
+      "question_id": "director_4_title",
+      "form_id": "1023-v1",
+      "field_name": "field44",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 154,
+      "question_id": "director_4_street_address",
+      "form_id": "1023-v1",
+      "field_name": "field45",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 155,
+      "question_id": "director_4_city",
+      "form_id": "1023-v1",
+      "field_name": "field46",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 156,
+      "question_id": "director_4_state",
+      "form_id": "1023-v1",
+      "field_name": "field47",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 157,
+      "question_id": "director_4_zip_code",
+      "form_id": "1023-v1",
+      "field_name": "field48",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    },
+    {
+      "id": 158,
+      "question_id": "date_legally_formed",
+      "form_id": "ss-4-v1",
+      "field_name": "field17",
+      "applies_when": null,
+      "value_map": null,
+      "answer_template": null
+    }
+  ]
+}

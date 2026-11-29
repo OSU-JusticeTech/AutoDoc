@@ -3,13 +3,13 @@ from typing import Any
 
 import requests
 from fastapi import HTTPException
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from app.config import DOCASSEMBLE_API_KEY, DOCASSEMBLE_URL
 
 
 class DocassembleSession(BaseModel):
-    session: str
+    session: str = Field(min_length=1)
     secret: str | None = None
 
 
@@ -36,6 +36,7 @@ def start_session(interview: str) -> DocassembleSession:
             headers=DOCASSEMBLE_HEADERS,
             params={"i": interview},
             timeout=30,
+            allow_redirects=False,
         )
     except requests.RequestException as exc:
         raise HTTPException(status_code=502, detail="Could not reach Docassemble") from exc
@@ -44,6 +45,23 @@ def start_session(interview: str) -> DocassembleSession:
         return DocassembleSession.model_validate(try_docassemble_json(response))
     except ValidationError as exc:
         raise HTTPException(status_code=502, detail="Unexpected response from Docassemble") from exc
+
+
+def delete_session(interview: str, session: str) -> None:
+    if not interview or not session:
+        raise HTTPException(status_code=502, detail="Incomplete Docassemble session identity")
+    try:
+        response = requests.delete(
+            f"{DOCASSEMBLE_URL}/api/interviews",
+            headers=DOCASSEMBLE_HEADERS,
+            params={"i": interview, "session": session},
+            timeout=30,
+            allow_redirects=False,
+        )
+    except requests.RequestException as exc:
+        raise HTTPException(status_code=502, detail="Could not delete Docassemble session") from exc
+    if response.status_code != 204:
+        raise HTTPException(status_code=502, detail="Could not delete Docassemble session")
 
 
 def session_params(interview: str, session: str, secret: str | None) -> dict[str, Any]:

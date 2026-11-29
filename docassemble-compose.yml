@@ -1,6 +1,6 @@
 services:
   docassemble:
-    image: jhpyle/docassemble
+    build: ./docassemble-runtime
     container_name: docassemble
     ports:
       - "8080:80"

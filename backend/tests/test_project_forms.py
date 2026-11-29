@@ -8,8 +8,9 @@ import requests
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import sessionmaker
 
+from app import interview_cleanup
 from app.routers import project_forms as routes
-from models import Document, Form, ProjectAssignedForm
+from models import Document, Form, InterviewSession, ProjectAssignedForm
 
 
 @pytest.fixture
@@ -42,7 +43,9 @@ def docassemble_stub(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(routes, "current_question", current)
     monkeypatch.setattr(routes, "current_variables", variables)
     monkeypatch.setattr(routes, "post_session", post)
-    return {"start": start, "question": question, "values": values, "post": post}
+    delete = Mock()
+    monkeypatch.setattr(interview_cleanup, "delete_session", delete)
+    return {"start": start, "question": question, "values": values, "post": post, "delete": delete}
 
 
 def test_form_details_require_assignment_and_project_access(client, interview_setup):
@@ -70,6 +73,8 @@ def test_open_interview_starts_new_session_without_saving_it(client, sessions, i
         doc = db.get(Document, data["document_id"])
         assert doc.project_id == interview_setup["project_id"]
         assert doc.docassemble_session is None
+        tracked = db.query(InterviewSession).filter_by(project_id=doc.project_id, form_id=doc.form_id).one()
+        assert (tracked.interview_path, tracked.session_id) == ("test.yml", "session-1")
 
 
 def test_save_draft_persists_session_and_rejects_stale_token(client, sessions, interview_setup, docassemble_stub):
@@ -129,6 +134,7 @@ def test_reset_interview_invalidates_previous_token(client, interview_setup, doc
     saved = client.put(f"{base}/interview", headers=alice, json={
         "variables": {"org_name": "Draft"}, "interview_token": opened["interview_token"]
     }).json()
+    docassemble_stub["start"].return_value = SimpleNamespace(session="session-2", secret="secret-2")
     reset = client.delete(f"{base}/interview", headers=alice)
     assert reset.status_code == 200, reset.text
     assert reset.json()["saved_session"] is False
@@ -136,6 +142,7 @@ def test_reset_interview_invalidates_previous_token(client, interview_setup, doc
         "variables": {}, "interview_token": saved["interview_token"]
     }).status_code == 409
     assert docassemble_stub["start"].call_count == 2
+    docassemble_stub["delete"].assert_called_once_with("test.yml", "session-1")
 
 
 def test_exported_document_cannot_be_modified(client, sessions, interview_setup, docassemble_stub):

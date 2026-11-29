@@ -6,7 +6,10 @@ function SiteHeader() {
   const { user, isLoading, signOut } = useAuth()
   return (
     <header>
-      <a className="autodoc-skip-link" href="#main-content">Skip to main content</a>
+      <a className="autodoc-skip-link" href="#main-content" onClick={() => {
+        const main = document.getElementById('main-content')
+        if (main) main.tabIndex = -1
+      }}>Skip to main content</a>
       <OhioStateNav />
       <div id="masthead" className="bux-header">
         <div className="bux-container autodoc-masthead">

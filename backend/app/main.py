@@ -1,6 +1,13 @@
+import asyncio
+from contextlib import asynccontextmanager, contextmanager
+import logging
+from threading import Event, Thread
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.db import get_db
+from app.project_cleanup import clean_expired_projects
 from app.routers import (
     admin,
     auth,
@@ -13,7 +20,30 @@ from app.routers import (
     users,
 )
 
-app = FastAPI(title="AutoDoc Backend")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    stop = Event()
+    database = contextmanager(app.dependency_overrides.get(get_db, get_db))
+
+    def sweep():
+        while not stop.is_set():
+            try:
+                with database() as db:
+                    clean_expired_projects(db)
+            except Exception:
+                logging.exception("Project retention sweep failed")
+            stop.wait(60)
+
+    worker = Thread(target=sweep, name="project-retention", daemon=True)
+    worker.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        await asyncio.to_thread(worker.join)
+
+
+app = FastAPI(title="AutoDoc Backend", lifespan=lifespan)
 
 # Vite dev server. Add the deployed frontend URL here when there is one.
 app.add_middleware(

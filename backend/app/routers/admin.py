@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_admin, hash_password, new_temporary_password, new_username
 from app.db import get_db
-from models import Project, User, project_members
+from models import Document, Project, User, project_members
 
 router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(get_admin)])
 
@@ -124,5 +124,9 @@ def set_disabled(
     if user.is_disabled != body.is_disabled:
         user.is_disabled = body.is_disabled
         user.token_version += 1
+        if body.is_disabled:
+            db.query(Document).filter_by(locked_by=user.id).update(
+                {Document.locked_by: None, Document.lock_expires_at: None}
+            )
         db.commit()
     return admin_user_out(user, db)

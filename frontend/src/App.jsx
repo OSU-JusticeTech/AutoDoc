@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import SiteHeader from './components/layout/SiteHeader'
 import ProjectListPage from './pages/ProjectListPage'
@@ -18,7 +18,11 @@ function AccountLoading() {
     const timeout = window.setTimeout(() => setShowMessage(true), 300)
     return () => window.clearTimeout(timeout)
   }, [])
-  return <main id="main-content" className="autodoc-main bux-container" aria-busy="true">{showMessage && <p role="status">Loading your account...</p>}</main>
+  return (
+    <main id="main-content" className="autodoc-main bux-container">
+      {showMessage && <p role="status">Loading your account...</p>}
+    </main>
+  )
 }
 
 function SessionRenewalNotice() {
@@ -75,10 +79,12 @@ function AppContent() {
   if (user?.must_reset_password && location.pathname !== '/change-password') {
     return <Navigate to="/change-password" replace />
   }
-  if (user && !user.must_reset_password && ['/login', '/change-password'].includes(location.pathname)) {
+  const readyForProjects = user && !user.must_reset_password
+  const isAuthPage = location.pathname === '/login' || location.pathname === '/change-password'
+  if (readyForProjects && isAuthPage) {
     return <Navigate to="/" replace />
   }
-  if (user && !user.must_reset_password && acceptedUserId !== user.id) {
+  if (readyForProjects && acceptedUserId !== user.id) {
     return (
       <main id="main-content" className="autodoc-main bux-container">
         <SessionRenewalNotice />
@@ -107,6 +113,20 @@ function AppContent() {
 }
 
 function ApplicationShell() {
+  const { pathname, hash } = useLocation()
+  const previousPath = useRef(pathname)
+
+  useEffect(() => {
+    if (previousPath.current !== pathname && !hash) {
+      const main = document.getElementById('main-content')
+      if (main) {
+        main.tabIndex = -1
+        main.focus()
+      }
+    }
+    previousPath.current = pathname
+  }, [pathname, hash])
+
   return (
     <div className="autodoc-app">
       <SiteHeader />

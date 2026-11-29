@@ -42,7 +42,17 @@ export default function FieldInput({ field, index, value, onChange, showValidati
     : undefined;
 
   if (field.isCheckboxGroup) {
-    return <CheckboxGroupField field={field} value={valueToShow} autofillValue={autofillValue} onChange={onChange} isMissing={isMissing} disabled={disabled} index={index} />;
+    return (
+      <CheckboxGroupField
+        field={field}
+        value={valueToShow}
+        autofillValue={autofillValue}
+        onChange={onChange}
+        isMissing={isMissing}
+        disabled={disabled}
+        index={index}
+      />
+    );
   }
 
   if (field.choices.length > 0) {

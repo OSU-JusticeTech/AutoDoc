@@ -21,6 +21,20 @@ body {
   min-height: 100vh;
 }
 
+#osu-navbar .bux-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.autodoc-osu-search {
+  background: #fff;
+  color: #212325;
+  padding: .5rem;
+  text-decoration: underline;
+}
+
 .autodoc-masthead,
 .autodoc-account,
 .autodoc-auth-actions {

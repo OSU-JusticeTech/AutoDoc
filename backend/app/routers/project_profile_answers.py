@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_project
 from app.db import get_db
+from app.project_activity import touch_project
+from app.routers.project_documents import serialized_document_operation
 from app.routers.profile_answer_helpers import normalize_profile_answer
 from models import ProfileQuestionType, Project, ProjectProfileAnswer, UserProfileQuestion
 
@@ -145,6 +147,13 @@ def save_project_profile_answers(
     """Sparse update of one section: omitted questions stay as they are, and an
     empty value clears the answer. Ids from another section return 404. Nothing
     is saved if any value is invalid."""
+    with serialized_document_operation(db):
+        return save_section(body, section, project, db)
+
+
+def save_section(
+    body: ProjectProfileAnswersUpdate, section: str, project: Project, db: Session
+) -> ProjectProfileAnswersOut:
     rows = selected_question_rows(project, section, db)
     if not rows:
         raise HTTPException(status_code=404, detail="Profile section is not assigned to this project")
@@ -163,7 +172,8 @@ def save_project_profile_answers(
         )
         for question_id, value in body.answers.items()
     }
+    touch_project(db, project.id)
     for question_id, answer in normalized.items():
         assigned_by_question[question_id][0].answer = answer
-    db.commit()
+    db.flush()
     return section_answers(project, section, db)
