@@ -21,14 +21,10 @@ function CreateProjectForm({ onCreated }) {
       const response = await api.post("/api/projects", { name: projectName });
       onCreated(response.data);
     } catch (requestError) {
-      let message = "We could not create this service recipient project. Please try again.";
-      if (requestError && requestError.response && requestError.response.data) {
-        const detail = requestError.response.data.detail;
-        if (typeof detail === "string" && detail.trim() !== "") {
-          message = detail;
-        }
-      }
-
+      const detail = requestError?.response?.data?.detail;
+      const message = typeof detail === "string" && detail.trim() !== ""
+        ? detail
+        : "We could not create this service recipient project. Please try again.";
       setError(message);
       setIsSubmitting(false);
     }

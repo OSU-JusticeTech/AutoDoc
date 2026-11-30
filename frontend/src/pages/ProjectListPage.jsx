@@ -31,14 +31,10 @@ function ProjectListPage() {
           return;
         }
 
-        let message = "We could not load service recipient projects.";
-        if (requestError && requestError.response && requestError.response.data) {
-          const detail = requestError.response.data.detail;
-          if (typeof detail === "string" && detail.trim() !== "") {
-            message = detail;
-          }
-        }
-
+        const detail = requestError?.response?.data?.detail;
+        const message = typeof detail === "string" && detail.trim() !== ""
+          ? detail
+          : "We could not load service recipient projects.";
         setError(message);
       } finally {
         if (isCurrent) {
@@ -57,7 +53,6 @@ function ProjectListPage() {
   function handleCreated(project) {
     navigate(`/projects/${project.id}`);
   }
-
 
   return (
     <main id="main-content" className="autodoc-main bux-container">

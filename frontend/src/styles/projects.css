@@ -125,6 +125,24 @@
   border-top: 1px solid var(--color-gray-20, #dfe3e6);
 }
 
+.autodoc-generation-list h3 {
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.autodoc-generation-list p {
+  margin: 0.25rem 0 0;
+  color: var(--color-gray-70, #53565a);
+  font-size: 0.875rem;
+}
+
+.autodoc-generation-list button {
+  flex-shrink: 0;
+}
+
 .autodoc-review-disclaimer {
   max-width: 45rem;
   color: var(--color-gray-70, #53565a);
@@ -153,24 +171,6 @@
 
 .autodoc-review-disclaimer p {
   margin: 0 0 1rem;
-}
-
-.autodoc-generation-list h3 {
-  color: inherit;
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.5;
-  margin: 0;
-}
-
-.autodoc-generation-list p {
-  margin: 0.25rem 0 0;
-  color: var(--color-gray-70, #53565a);
-  font-size: 0.875rem;
-}
-
-.autodoc-generation-list button {
-  flex-shrink: 0;
 }
 
 .autodoc-form-list {

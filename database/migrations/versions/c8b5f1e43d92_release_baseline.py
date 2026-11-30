@@ -7,7 +7,7 @@ from alembic import op
 import sqlalchemy as sa
 
 
-revision = "b7a4e0d32c81"
+revision = "c8b5f1e43d92"
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -35,12 +35,25 @@ def upgrade() -> None:
         sa.Column("name", sa.String(), nullable=False),
         sa.Column("owner_id", sa.String(), sa.ForeignKey("users.id"), nullable=False),
         sa.Column("created_at", sa.DateTime()),
+        sa.Column("last_activity_at", sa.DateTime(), nullable=False, server_default=sa.func.current_timestamp()),
+        sa.Column("deactivated_at", sa.DateTime()),
+        sa.Column("cleanup_action", sa.String()),
     )
     op.create_table(
         "project_members",
         sa.Column("project_id", sa.String(), sa.ForeignKey("projects.id"), primary_key=True),
         sa.Column("user_id", sa.String(), sa.ForeignKey("users.id"), primary_key=True),
     )
+    op.create_table(
+        "interview_sessions",
+        sa.Column("id", sa.Integer(), primary_key=True),
+        sa.Column("project_id", sa.String(), sa.ForeignKey("projects.id"), nullable=False),
+        sa.Column("form_id", sa.String(), nullable=False),
+        sa.Column("interview_path", sa.String(), nullable=False),
+        sa.Column("session_id", sa.String(), nullable=False),
+        sa.UniqueConstraint("interview_path", "session_id"),
+    )
+    op.create_index("ix_interview_sessions_project_id", "interview_sessions", ["project_id"])
     forms = op.create_table(
         "forms",
         sa.Column("id", sa.String(), primary_key=True),
@@ -133,7 +146,7 @@ def upgrade() -> None:
         sa.Column("updated_at", sa.DateTime()),
     )
 
-    path = Path(__file__).resolve().parents[1] / "b7a4e0d32c81_reference.json"
+    path = Path(__file__).resolve().parents[1] / "release_reference.json"
     with path.open(encoding="utf-8") as source:
         reference = json.load(source)
     for table in (forms, questions, fields):
@@ -148,5 +161,6 @@ def downgrade() -> None:
     op.drop_table("project_assigned_forms")
     op.drop_table("forms")
     op.drop_table("project_members")
+    op.drop_table("interview_sessions")
     op.drop_table("projects")
     op.drop_table("users")

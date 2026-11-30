@@ -8,8 +8,30 @@ function profileAnswersByField(answers) {
   for (const answer of answers) {
     answersByField[answer.field_name] = answer.answer;
   }
-  
+
   return answersByField;
+}
+
+function AssignedForm({ assignment, ...formPageProps }) {
+  if (assignment.document?.status === "exported") {
+    return (
+      <section aria-labelledby="exported-document-heading" className="autodoc-form-panel">
+        <h2 className="bux-h2" id="exported-document-heading">Document exported</h2>
+        <p>This document has already been completed and cannot be edited.</p>
+      </section>
+    );
+  }
+
+  if (!assignment.document && assignment.form.is_available !== true) {
+    return (
+      <section aria-labelledby="form-unavailable-heading" className="autodoc-form-panel">
+        <h2 className="bux-h2" id="form-unavailable-heading">Not added</h2>
+        <p>This form is assigned to the project but is not available to complete yet.</p>
+      </section>
+    );
+  }
+
+  return <FormPage {...formPageProps} />;
 }
 
 function ProjectFormPage() {
@@ -56,14 +78,10 @@ function ProjectFormPage() {
           return;
         }
 
-        let message = "We could not load this assigned form.";
-        if (requestError && requestError.response && requestError.response.data) {
-          const detail = requestError.response.data.detail;
-          if (typeof detail === "string" && detail.trim() !== "") {
-            message = detail;
-          }
-        }
-
+        const detail = requestError?.response?.data?.detail;
+        const message = typeof detail === "string" && detail.trim() !== ""
+          ? detail
+          : "We could not load this assigned form.";
         setError(message);
       } finally {
         if (isCurrent) {
@@ -79,13 +97,8 @@ function ProjectFormPage() {
     };
   }, [projectId, formId]);
 
-  let displayedVersion = "";
-  if (assignment) {
-    displayedVersion = assignment.form.version;
-    if (displayedVersion.startsWith("v")) {
-      displayedVersion = displayedVersion.slice(1);
-    }
-  }
+  const displayedVersion = assignment ? assignment.form.version.replace(/^v/, "") : "";
+  const hasCurrentAssignment = project && assignment && project.id === projectId && assignment.form_id === formId;
 
   async function refreshProfileAnswers() {
     const response = await api.get(`/api/projects/${projectId}/forms/${formId}/profile-answers`);
@@ -93,7 +106,7 @@ function ProjectFormPage() {
     if (isMountedRef.current) {
       setProfileAnswers(answersByField);
     }
-    
+
     return answersByField;
   }
 
@@ -108,7 +121,7 @@ function ProjectFormPage() {
     <main id="main-content" className="autodoc-main bux-container">
       {isLoading && <p aria-live="polite">Loading assigned form...</p>}
       {error && <div className="bux-alert bux-alert--error" role="alert">{error}</div>}
-      {project && assignment && project.id === projectId && assignment.form_id === formId && !error && (
+      {hasCurrentAssignment && !error && (
         <>
           <Link
             className="bux-text-link"
@@ -121,26 +134,15 @@ function ProjectFormPage() {
             <h1 className="bux-h1">{assignment.form.name}</h1>
             <p className="autodoc-version-label">Version {displayedVersion}</p>
           </div>
-          {assignment.document && assignment.document.status === "exported" ? (
-            <section aria-labelledby="exported-document-heading" className="autodoc-form-panel">
-              <h2 className="bux-h2" id="exported-document-heading">Document exported</h2>
-              <p>This document has already been completed and cannot be edited.</p>
-            </section>
-          ) : (assignment.document || assignment.form.is_available === true) ? (
-            <FormPage
-              key={`${projectId}-${formId}`}
-              formId={formId}
-              onUnsavedChanges={setHasUnsavedChanges}
-              profileAnswers={profileAnswers}
-              refreshProfileAnswers={refreshProfileAnswers}
-              projectId={projectId}
-            />
-          ) : (
-            <section aria-labelledby="form-unavailable-heading" className="autodoc-form-panel">
-              <h2 className="bux-h2" id="form-unavailable-heading">Not added</h2>
-              <p>This form is assigned to the project but is not available to complete yet.</p>
-            </section>
-          )}
+          <AssignedForm
+            key={`${projectId}-${formId}`}
+            assignment={assignment}
+            formId={formId}
+            projectId={projectId}
+            onUnsavedChanges={setHasUnsavedChanges}
+            profileAnswers={profileAnswers}
+            refreshProfileAnswers={refreshProfileAnswers}
+          />
         </>
       )}
     </main>

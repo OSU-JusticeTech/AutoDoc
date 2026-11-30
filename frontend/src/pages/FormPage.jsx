@@ -1,10 +1,21 @@
 import { useEffect, useRef } from "react";
-import FieldInput from "../components/forms/FieldInput";
 import FinalQuestion from "../components/forms/FinalQuestion";
-import { RawQuestion, SectionHeading } from "../components/forms/QuestionDisplay";
+import QuestionDisplay from "../components/forms/QuestionDisplay";
+import QuestionnaireSyncDialog from "../components/forms/QuestionnaireSyncDialog";
 import StatusAlert from "../components/forms/StatusAlert";
 import useFormInterview from "../hooks/useFormInterview";
-import QuestionnaireSyncDialog from "../components/forms/QuestionnaireSyncDialog";
+
+function getSaveStateMessage(state, hasUnsavedChanges) {
+  if (state.saving) return "Saving progress...";
+  if (state.resetting) return "Resetting document...";
+  if (!state.savedSession && state.question) return "Progress has not been saved yet.";
+  if (hasUnsavedChanges) {
+    return state.saveMessage
+      ? "Your earlier progress has been saved. You have unsaved changes."
+      : "You have unsaved changes.";
+  }
+  return state.saveMessage;
+}
 
 function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refreshProfileAnswers }) {
   const {
@@ -20,12 +31,16 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refresh
     showValidation,
     retryLock,
   } = useFormInterview(formId, projectId);
-  const fields = state.fields;
+
   const isFinal = Boolean(state.question && state.question.final);
   const isBusy = state.saving || state.submitting || state.resetting || state.syncing;
   const cannotSave = !state.question || !state.lockActive || state.hasUnmappedFields;
+  const canSync = state.question && state.lockActive && !isBusy;
+  const saveStateMessage = getSaveStateMessage(state, hasUnsavedChanges);
+
   const interviewRef = useRef(null);
   const previousQuestion = useRef(null);
+
   useEffect(() => {
     if (previousQuestion.current && state.question && previousQuestion.current !== state.question) {
       const interview = interviewRef.current;
@@ -35,34 +50,10 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refresh
     }
     previousQuestion.current = state.question;
   }, [state.question]);
-  let questionText = "Form question";
-  if (state.question) {
-    questionText =
-      state.question.question ||
-      state.question.title ||
-      state.question.questionText ||
-      state.question.questionName ||
-      questionText;
-  }
-
-  let saveStateMessage = state.saveMessage;
-  if (state.saving) {
-    saveStateMessage = "Saving progress...";
-  } else if (state.resetting) {
-    saveStateMessage = "Resetting document...";
-  } else if (!state.savedSession && state.question) {
-    saveStateMessage = "Progress has not been saved yet.";
-  } else if (hasUnsavedChanges) {
-    saveStateMessage = state.saveMessage
-      ? "Your earlier progress has been saved. You have unsaved changes."
-      : "You have unsaved changes.";
-  }
 
   useEffect(() => {
     onUnsavedChanges(hasUnsavedChanges);
   }, [hasUnsavedChanges, onUnsavedChanges]);
-
-  const canSync = state.question && state.lockActive && !isBusy;
 
   function handleSync() {
     if (canSync) syncFromQuestionnaire(refreshProfileAnswers);
@@ -153,47 +144,14 @@ function FormPage({ formId, projectId, onUnsavedChanges, profileAnswers, refresh
       )}
 
       {!isFinal && state.question && (
-        <section className="autodoc-form-panel autodoc-form-card" aria-labelledby="interview-question">
-          <div className="autodoc-panel-content">
-            <h2 id="interview-question" tabIndex={-1} className="bux-h1">{questionText}</h2>
-
-            {fields.length > 0 ? (
-              <form className="autodoc-form" onSubmit={submitAnswer}>
-                {fields.map((field) => {
-                  if (field.note) {
-                    return <SectionHeading key={"note-" + field.index} title={field.note} />;
-                  }
-
-                  return (
-                    <FieldInput
-                      key={(field.variable || "unmapped") + "-" + field.index}
-                      field={field}
-                      index={field.index}
-                      value={field.variable ? state.values[field.variable] : undefined}
-                      onChange={updateValue}
-                      profileAnswers={profileAnswers}
-                      showValidation={showValidation}
-                      disabled={isBusy || !state.lockActive}
-                    />
-                  );
-                })}
-
-                <div className="autodoc-form-actions">
-                  <button
-                    className="bux-button"
-                    type="submit"
-                    disabled={!state.lockActive}
-                    aria-disabled={isBusy || !state.lockActive}
-                  >
-                    {state.submitting ? "Continuing..." : "Continue"}
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <RawQuestion question={state.question} />
-            )}
-          </div>
-        </section>
+        <QuestionDisplay
+          state={state}
+          isBusy={isBusy}
+          submitAnswer={submitAnswer}
+          updateValue={updateValue}
+          profileAnswers={profileAnswers}
+          showValidation={showValidation}
+        />
       )}
     </div>
   );

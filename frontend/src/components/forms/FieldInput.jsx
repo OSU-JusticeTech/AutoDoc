@@ -1,12 +1,28 @@
+import AutofillButton from "./AutofillButton";
 import CheckboxField from "./CheckboxField";
 import CheckboxGroupField from "./CheckboxGroupField";
 import SelectionField from "./SelectionField";
 import TextAreaField from "./TextAreaField";
 import TextField from "./TextField";
-
 import { getAutofillValue, fieldValuesMatch } from "./formValues";
 
-export default function FieldInput({ field, index, value, onChange, showValidation, profileAnswers = {}, disabled = false }) {
+function isMissingValue(field, value) {
+  if (field.isCheckboxGroup) {
+    return !Object.values(value).some((selected) => selected === true);
+  }
+  if (field.isCheckbox) return typeof value !== "boolean";
+  return value === "";
+}
+
+export default function FieldInput({
+  field,
+  index,
+  value,
+  onChange,
+  showValidation,
+  profileAnswers = {},
+  disabled = false,
+}) {
   if (!field.variable) {
     return (
       <div className="bux-form-element">
@@ -16,106 +32,38 @@ export default function FieldInput({ field, index, value, onChange, showValidati
     );
   }
 
-  let valueToShow = value;
-  if (valueToShow === undefined) {
-    valueToShow = field.initialValue;
-  }
-  if (valueToShow === undefined || valueToShow === null) {
-    valueToShow = "";
-  }
-
-  const isRequired = field.required;
-  let isMissing = false;
-  if (showValidation && isRequired) {
-    if (field.isCheckboxGroup) {
-      isMissing = !Object.values(valueToShow).some((selected) => selected === true);
-    } else if (field.isCheckbox) {
-      isMissing = typeof valueToShow !== "boolean";
-    } else {
-      isMissing = valueToShow === "";
-    }
-  }
-
+  const initialOrEnteredValue = value === undefined ? field.initialValue : value;
+  const displayedValue = initialOrEnteredValue ?? "";
+  const isMissing = Boolean(showValidation && field.required && isMissingValue(field, displayedValue));
   const questionnaireValue = getAutofillValue(field, profileAnswers[field.variable]);
-  const autofillValue = questionnaireValue !== undefined && !fieldValuesMatch(field, valueToShow, questionnaireValue)
-    ? questionnaireValue
-    : undefined;
+  const canAutofill = questionnaireValue !== undefined &&
+    !fieldValuesMatch(field, displayedValue, questionnaireValue);
 
-  if (field.isCheckboxGroup) {
-    return (
-      <CheckboxGroupField
-        field={field}
-        value={valueToShow}
-        autofillValue={autofillValue}
-        onChange={onChange}
-        isMissing={isMissing}
-        disabled={disabled}
-        index={index}
-      />
-    );
+  function changeValue(nextValue) {
+    onChange(field.variable, nextValue);
   }
 
-  if (field.choices.length > 0) {
-    return (
-      <SelectionField
-        variable={field.variable}
-        label={field.label}
-        choices={field.choices}
-        valueToShow={valueToShow}
-        autofillValue={autofillValue}
-        isRequired={isRequired}
-        isMissing={isMissing}
-        onChange={onChange}
-        index={index}
-        disabled={disabled}
-      />
-    );
-  }
-
-  if (field.isCheckbox) {
-    return (
-      <CheckboxField
-        variable={field.variable}
-        label={field.label}
-        valueToShow={valueToShow}
-        autofillValue={autofillValue}
-        isRequired={isRequired}
-        isMissing={isMissing}
-        onChange={onChange}
-        index={index}
-        disabled={disabled}
-      />
-    );
-  }
-
-  if (field.isMultiline) {
-    return (
-      <TextAreaField
-        variable={field.variable}
-        label={field.label}
-        valueToShow={valueToShow}
-        autofillValue={autofillValue}
-        isRequired={isRequired}
-        isMissing={isMissing}
-        onChange={onChange}
-        index={index}
-        disabled={disabled}
-      />
-    );
-  }
-
-  return (
-    <TextField
-      variable={field.variable}
+  const autofillButton = canAutofill && (
+    <AutofillButton
       label={field.label}
-      valueToShow={valueToShow}
-      autofillValue={autofillValue}
-      isRequired={isRequired}
-      isMissing={isMissing}
-      isDate={field.isDate}
-      onChange={onChange}
-      index={index}
       disabled={disabled}
+      onAutofill={() => changeValue(questionnaireValue)}
     />
   );
+
+  const inputProps = {
+    field,
+    index,
+    value: displayedValue,
+    onChange: changeValue,
+    isMissing,
+    disabled,
+    autofillButton,
+  };
+
+  if (field.isCheckboxGroup) return <CheckboxGroupField {...inputProps} />;
+  if (field.choices.length > 0) return <SelectionField {...inputProps} />;
+  if (field.isCheckbox) return <CheckboxField {...inputProps} />;
+  if (field.isMultiline) return <TextAreaField {...inputProps} />;
+  return <TextField {...inputProps} />;
 }

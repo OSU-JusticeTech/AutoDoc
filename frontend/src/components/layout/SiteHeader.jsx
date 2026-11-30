@@ -2,14 +2,19 @@ import { Link } from 'react-router-dom'
 import OhioStateNav from './OhioStateNav'
 import useAuth from '../../hooks/useAuth'
 
+function makeMainFocusable() {
+  const main = document.getElementById('main-content')
+  if (main) main.tabIndex = -1
+}
+
 function SiteHeader() {
   const { user, isLoading, signOut } = useAuth()
+
   return (
     <header>
-      <a className="autodoc-skip-link" href="#main-content" onClick={() => {
-        const main = document.getElementById('main-content')
-        if (main) main.tabIndex = -1
-      }}>Skip to main content</a>
+      <a className="autodoc-skip-link" href="#main-content" onClick={makeMainFocusable}>
+        Skip to main content
+      </a>
       <OhioStateNav />
       <div id="masthead" className="bux-header">
         <div className="bux-container autodoc-masthead">
@@ -23,6 +28,7 @@ function SiteHeader() {
               </div>
             </div>
           </div>
+
           {isLoading && !user && <div className="autodoc-account" aria-hidden="true" />}
           {user && (
             <div className="autodoc-account">
@@ -31,7 +37,9 @@ function SiteHeader() {
                 <strong>{user.name}</strong>
                 {user.username && user.username !== user.name && <span>{user.username}</span>}
               </div>
-              <button className="bux-button bux-button--small" type="button" onClick={() => signOut()}>Sign out</button>
+              <button className="bux-button bux-button--small" type="button" onClick={() => signOut()}>
+                Sign out
+              </button>
             </div>
           )}
         </div>

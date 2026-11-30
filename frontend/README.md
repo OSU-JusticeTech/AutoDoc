@@ -1,16 +1,17 @@
-# React + Vite
+# AutoDoc Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The React app for managing projects, answering the organization questionnaire, and filling out forms.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+From the repository root, using Node.js 22:
 
-## React Compiler
+```bash
+cd frontend
+npm ci
+npm run dev
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Open the URL Vite prints (usually `http://localhost:5173`). Vite forwards `/api` requests to the [backend](../backend/README.md) at `http://127.0.0.1:8000`.
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+Run `npm run lint` to check the code or `npm run build` to build the site into `dist/`. For Docker setup, see the [root README](../README.md#docker).

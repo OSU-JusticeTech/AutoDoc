@@ -35,12 +35,15 @@ export default function AuthProvider({ children }) {
   const [token, setToken] = useState(getAuthToken)
   const [user, setUser] = useState(null)
   const [isLoading, setIsLoading] = useState(() => Boolean(getAuthToken()))
+
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [reload, setReload] = useState(0)
+
   const [expiresSoon, setExpiresSoon] = useState(false)
   const [isRenewing, setIsRenewing] = useState(false)
   const [renewalError, setRenewalError] = useState('')
+
   const tokenRef = useRef(getAuthToken())
   const userRef = useRef(null)
   const refreshRequestRef = useRef(null)
@@ -74,9 +77,11 @@ export default function AuthProvider({ children }) {
     if (failedToken && tokenRef.current !== failedToken) return
     const inactive = lastActivityRef.current === null
       || Date.now() - lastActivityRef.current > ACTIVE_SESSION_MS
-    signOut(message || (inactive
+    const defaultMessage = inactive
       ? 'You were signed out for inactivity. Please sign in again.'
-      : 'Your session has expired. Please sign in again.'))
+      : 'Your session has expired. Please sign in again.'
+
+    signOut(message || defaultMessage)
   }, [signOut])
 
   const acceptToken = useCallback((nextToken) => {
@@ -94,7 +99,7 @@ export default function AuthProvider({ children }) {
     setRenewalError('')
   }, [setCurrentUser, updateToken])
 
-  const renewSession = useCallback(async () => {
+  const requireValidSession = useCallback(() => {
     const currentToken = tokenRef.current
     if (!currentToken) {
       throw sessionRequiredError()
@@ -106,6 +111,11 @@ export default function AuthProvider({ children }) {
       throw sessionRequiredError()
     }
 
+    return { currentToken, expiresAt }
+  }, [endSession])
+
+  const renewSession = useCallback(async () => {
+    const { currentToken } = requireValidSession()
     const existingRequest = refreshRequestRef.current
     if (existingRequest?.token === currentToken) {
       return existingRequest.promise
@@ -145,24 +155,15 @@ export default function AuthProvider({ children }) {
     refreshRequestRef.current = request
     setIsRenewing(true)
     return request.promise
-  }, [endSession, updateToken])
+  }, [endSession, requireValidSession, updateToken])
 
   const ensureSessionForRequest = useCallback(async () => {
-    const currentToken = tokenRef.current
-    if (!currentToken) {
-      throw sessionRequiredError()
-    }
-
-    const expiresAt = readTokenExpiry(currentToken)
-    if (!expiresAt || expiresAt <= Date.now()) {
-      endSession(undefined, currentToken)
-      throw sessionRequiredError()
-    }
+    const { expiresAt } = requireValidSession()
 
     if (expiresAt - Date.now() <= RENEWAL_WINDOW_MS) {
       await renewSession()
     }
-  }, [renewSession, endSession])
+  }, [renewSession, requireValidSession])
 
   useEffect(() => {
     setAuthRequestHandler(ensureSessionForRequest)
@@ -191,32 +192,33 @@ export default function AuthProvider({ children }) {
   useEffect(() => {
     if (!token) return undefined
 
-    const currentToken = token
     const controller = new AbortController()
-    api.get('/api/users/me', { signal: controller.signal, skipAuthRenewal: true })
-      .then((response) => {
-        if (!controller.signal.aborted && tokenRef.current === currentToken) {
-          setCurrentUser(response.data)
+
+    function isCurrentRequest() {
+      return !controller.signal.aborted && tokenRef.current === token
+    }
+
+    async function loadAccount() {
+      try {
+        const response = await api.get('/api/users/me', {
+          signal: controller.signal,
+          skipAuthRenewal: true,
+        })
+        if (isCurrentRequest()) setCurrentUser(response.data)
+      } catch (requestError) {
+        if (!isCurrentRequest() || requestError.response?.status === 401) return
+
+        if (userRef.current) {
+          setRenewalError('We could not confirm your account. Check your connection and try again.')
+        } else {
+          setError('We could not load your account. Please try again.')
         }
-      })
-      .catch((requestError) => {
-        if (
-          !controller.signal.aborted
-          && tokenRef.current === currentToken
-          && requestError.response?.status !== 401
-        ) {
-          if (userRef.current) {
-            setRenewalError('We could not confirm your account. Check your connection and try again.')
-          } else {
-            setError('We could not load your account. Please try again.')
-          }
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted && tokenRef.current === currentToken) {
-          setIsLoading(false)
-        }
-      })
+      } finally {
+        if (isCurrentRequest()) setIsLoading(false)
+      }
+    }
+
+    loadAccount()
     return () => controller.abort()
   }, [token, reload, setCurrentUser])
 
@@ -250,12 +252,6 @@ export default function AuthProvider({ children }) {
       lastActivityRef.current = Date.now()
     }
 
-    function checkOnFocusReturn() {
-      if (document.visibilityState !== 'visible' || !document.hasFocus()) return
-      checkSessionExpiry(true)
-      lastActivityRef.current = Date.now()
-    }
-
     function checkOnInterval() {
       const wasRecentlyActive = lastActivityRef.current !== null
         && Date.now() - lastActivityRef.current <= ACTIVE_SESSION_MS
@@ -267,8 +263,8 @@ export default function AuthProvider({ children }) {
     document.addEventListener('pointerdown', recordActivity)
     document.addEventListener('keydown', recordActivity)
     window.addEventListener('scroll', recordActivity, { passive: true })
-    window.addEventListener('focus', checkOnFocusReturn)
-    document.addEventListener('visibilitychange', checkOnFocusReturn)
+    window.addEventListener('focus', recordActivity)
+    document.addEventListener('visibilitychange', recordActivity)
     const interval = window.setInterval(checkOnInterval, 30 * 1000)
     checkSessionExpiry()
 
@@ -276,8 +272,8 @@ export default function AuthProvider({ children }) {
       document.removeEventListener('pointerdown', recordActivity)
       document.removeEventListener('keydown', recordActivity)
       window.removeEventListener('scroll', recordActivity)
-      window.removeEventListener('focus', checkOnFocusReturn)
-      document.removeEventListener('visibilitychange', checkOnFocusReturn)
+      window.removeEventListener('focus', recordActivity)
+      document.removeEventListener('visibilitychange', recordActivity)
       window.clearInterval(interval)
     }
   }, [token, renewSession, endSession])
@@ -298,22 +294,20 @@ export default function AuthProvider({ children }) {
     setReload((current) => current + 1)
   }
 
-  return (
-    <AuthContext.Provider value={{
-      user,
-      isLoading,
-      error,
-      notice,
-      expiresSoon,
-      isRenewing,
-      renewalError,
-      signIn,
-      signOut,
-      changePassword,
-      renewSession,
-      retry,
-    }}>
-      {children}
-    </AuthContext.Provider>
-  )
+  const auth = {
+    user,
+    isLoading,
+    error,
+    notice,
+    expiresSoon,
+    isRenewing,
+    renewalError,
+    signIn,
+    signOut,
+    changePassword,
+    renewSession,
+    retry,
+  }
+
+  return <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>
 }

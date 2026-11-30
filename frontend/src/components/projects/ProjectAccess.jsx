@@ -3,6 +3,27 @@ import { useNavigate } from 'react-router-dom'
 import useAuth from '../../hooks/useAuth'
 import api from '../../api'
 
+function ProjectMember({ member, canRemove, pending, onRemove }) {
+  const name = member.username || member.name
+
+  return (
+    <li>
+      <span>{name}</span>
+      {canRemove && (
+        <button
+          type="button"
+          className="bux-button bux-button--small"
+          disabled={Boolean(pending)}
+          aria-label={`Remove ${name} from project membership`}
+          onClick={() => onRemove(member)}
+        >
+          {pending === member.id ? 'Removing...' : 'Remove'}
+        </button>
+      )}
+    </li>
+  )
+}
+
 export default function ProjectAccess({ project, onUpdated, onUnavailable }) {
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -123,29 +144,15 @@ export default function ProjectAccess({ project, onUpdated, onUnavailable }) {
         <div className="autodoc-project-members">
           <h3 className="bux-h3">Members</h3>
           <ul>
-            {project.members.map((member) => {
-              const name = member.username || member.name
-              const isOwner = member.id === project.owner_id
-              const canRemove = canManage && !isOwner && !member.is_admin
-              return (
-                <li key={member.id}>
-                  <span>
-                    {name}
-                  </span>
-                  {canRemove && (
-                    <button
-                      type="button"
-                      className="bux-button bux-button--small"
-                      disabled={isPending}
-                      aria-label={`Remove ${name} from project membership`}
-                      onClick={() => remove(member)}
-                    >
-                      {pending === member.id ? 'Removing...' : 'Remove'}
-                    </button>
-                  )}
-                </li>
-              )
-            })}
+            {project.members.map((member) => (
+              <ProjectMember
+                key={member.id}
+                member={member}
+                canRemove={canManage && member.id !== project.owner_id && !member.is_admin}
+                pending={pending}
+                onRemove={remove}
+              />
+            ))}
           </ul>
         </div>
       </div>

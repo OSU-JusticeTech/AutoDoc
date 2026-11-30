@@ -1,7 +1,7 @@
-import AutofillButton from "./AutofillButton";
 import { FieldError, RequiredMarker } from "./FieldMessages";
 
-export default function TextAreaField({ variable, label, valueToShow, autofillValue, isRequired, isMissing, onChange, index, disabled }) {
+export default function TextAreaField({ field, value, autofillButton, isMissing, onChange, index, disabled }) {
+  const { variable, label, required } = field;
   const safeVariable = String(variable).replace(/[^a-zA-Z0-9_-]/g, "-");
   const id = "autodoc-textarea-" + safeVariable + "-" + index;
   const errorId = id + "-error";
@@ -14,18 +14,18 @@ export default function TextAreaField({ variable, label, valueToShow, autofillVa
       <div className="autodoc-field-label">
         <label className="bux-descriptor bux-text-area__label" htmlFor={id}>
           {label}
-          {isRequired && <RequiredMarker className="bux-required bux-text-area__required" />}
+          {required && <RequiredMarker className="bux-required bux-text-area__required" />}
         </label>
-        {autofillValue !== undefined && <AutofillButton disabled={disabled} label={label} onAutofill={() => onChange(variable, autofillValue)} />}
+        {autofillButton}
       </div>
       {isMissing && <FieldError className="bux-error bux-text-area__error-message" id={errorId} />}
       <textarea
         id={id}
         className={inputClass}
         name={variable}
-        value={valueToShow}
-        onChange={(event) => onChange(variable, event.target.value)}
-        required={isRequired}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        required={required}
         aria-describedby={isMissing ? errorId : undefined}
         aria-invalid={isMissing}
         disabled={disabled}

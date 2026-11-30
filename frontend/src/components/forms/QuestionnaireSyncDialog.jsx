@@ -1,6 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { displayFieldValue } from "./formValues";
 
+function SyncAnswerOption({ name, label, value, checked, onSelect }) {
+  return (
+    <label>
+      <input type="radio" name={name} checked={checked} onChange={onSelect} />
+      <span>
+        <strong>{label}</strong>
+        <span className="autodoc-sync-answer">{value}</span>
+      </span>
+    </label>
+  );
+}
+
 export default function QuestionnaireSyncDialog({ review, onCancel, onConfirm, disabled }) {
   const dialogRef = useRef(null);
   const headingRef = useRef(null);
@@ -48,30 +60,20 @@ export default function QuestionnaireSyncDialog({ review, onCancel, onConfirm, d
         {review.changes.map(({ field, section, formValue, profileValue }, index) => (
           <fieldset className="autodoc-sync-choice" key={field.variable} disabled={disabled}>
             <legend>{section ? `${section} - ${field.label}` : field.label}</legend>
-            <label>
-              <input
-                type="radio"
-                name={`sync-choice-${index}`}
-                checked={selections[field.variable]}
-                onChange={() => selectAnswer(field.variable, true)}
-              />
-              <span>
-                <strong>Use questionnaire answer</strong>
-                <span className="autodoc-sync-answer">{displayFieldValue(field, profileValue)}</span>
-              </span>
-            </label>
-            <label>
-              <input
-                type="radio"
-                name={`sync-choice-${index}`}
-                checked={!selections[field.variable]}
-                onChange={() => selectAnswer(field.variable, false)}
-              />
-              <span>
-                <strong>Keep form answer</strong>
-                <span className="autodoc-sync-answer">{displayFieldValue(field, formValue)}</span>
-              </span>
-            </label>
+            <SyncAnswerOption
+              name={`sync-choice-${index}`}
+              label="Use questionnaire answer"
+              value={displayFieldValue(field, profileValue)}
+              checked={selections[field.variable]}
+              onSelect={() => selectAnswer(field.variable, true)}
+            />
+            <SyncAnswerOption
+              name={`sync-choice-${index}`}
+              label="Keep form answer"
+              value={displayFieldValue(field, formValue)}
+              checked={!selections[field.variable]}
+              onSelect={() => selectAnswer(field.variable, false)}
+            />
           </fieldset>
         ))}
         <div className="autodoc-sync-actions">

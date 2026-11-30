@@ -19,11 +19,11 @@ def migrate(path: Path, revision: str) -> None:
     assert result.returncode == 0, result.stderr
 
 
-def test_retention_upgrade_preserves_project_and_answers(tmp_path: Path) -> None:
+def test_release_startup_preserves_project_and_answers(tmp_path: Path) -> None:
     path = tmp_path / "existing.db"
     user_id = "5a59a56f-17fd-48cc-9477-923add72207e"
     project_id = "2600b863-15a5-4273-bd4d-20482fe1f50c"
-    migrate(path, "b7a4e0d32c81")
+    migrate(path, "head")
     with sqlite3.connect(path) as db:
         db.execute("PRAGMA foreign_keys=ON")
         db.execute(
@@ -50,10 +50,9 @@ def test_retention_upgrade_preserves_project_and_answers(tmp_path: Path) -> None
             "INSERT INTO project_profile_answers(project_id,question_id,answer) VALUES(?,?,?)",
             [
                 (project_id, "date_legally_formed", "2025-05-01"),
-                (project_id, "entity_type", "Chuch or church-controlled organization"),
+                (project_id, "entity_type", "Church or church-controlled organization"),
             ],
         )
-    migrate(path, "head")
     migrate(path, "head")
     with sqlite3.connect(path) as db:
         assert db.execute("SELECT version_num FROM alembic_version").fetchall() == [("c8b5f1e43d92",)]
@@ -83,12 +82,12 @@ def test_retention_upgrade_preserves_project_and_answers(tmp_path: Path) -> None
 
 def test_fresh_baseline_contains_questionnaire_without_demo_projects(tmp_path: Path) -> None:
     path = tmp_path / "fresh.db"
-    migrate(path, "b7a4e0d32c81")
+    migrate(path, "head")
     with sqlite3.connect(path) as db:
-        assert db.execute("SELECT version_num FROM alembic_version").fetchall() == [("b7a4e0d32c81",)]
+        assert db.execute("SELECT version_num FROM alembic_version").fetchall() == [("c8b5f1e43d92",)]
         assert db.execute("SELECT count(*) FROM projects").fetchone() == (0,)
         assert db.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('needed_documents','interview_sessions')"
+            "SELECT name FROM sqlite_master WHERE type='table' AND name = 'needed_documents'"
         ).fetchall() == []
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
         assert db.execute(

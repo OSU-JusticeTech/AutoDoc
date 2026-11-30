@@ -15,8 +15,10 @@ export default function LoginPage() {
   async function handleSubmit(event) {
     event.preventDefault()
     if (isSubmitting) return
+
     setIsSubmitting(true)
     setError('')
+
     try {
       await signIn(username.trim(), password)
     } catch (requestError) {
@@ -32,6 +34,7 @@ export default function LoginPage() {
         <h1 className="bux-h1" id="login-heading">Sign in</h1>
         <p>Sign in to manage your projects and incorporation forms.</p>
         {notice && <div className="bux-alert bux-alert--warning" role="alert">{notice}</div>}
+
         <form className="bux-form" onSubmit={handleSubmit}>
           <div className="bux-form-element">
             <label className="bux-form-element__label" htmlFor="username">Username</label>
@@ -46,6 +49,7 @@ export default function LoginPage() {
               required
             />
           </div>
+
           <div className="bux-form-element">
             <label className="bux-form-element__label" htmlFor="password">Password</label>
             <input
@@ -60,8 +64,11 @@ export default function LoginPage() {
               required
             />
           </div>
+
           {error && <div className="bux-alert bux-alert--error" role="alert">{error}</div>}
-          <button className="bux-button bux-button--primary" type="submit" aria-disabled={isSubmitting}>{isSubmitting ? 'Signing in...' : 'Sign in'}</button>
+          <button className="bux-button bux-button--primary" type="submit" aria-disabled={isSubmitting}>
+            {isSubmitting ? 'Signing in...' : 'Sign in'}
+          </button>
           <span role="status" className="visually-hidden">{isSubmitting ? 'Signing in...' : ''}</span>
         </form>
       </section>

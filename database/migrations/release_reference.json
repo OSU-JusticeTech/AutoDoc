@@ -152,7 +152,7 @@
       "question": "What type of entity is the organization?",
       "question_type": "select",
       "choices": [
-        "Chuch or church-controlled organization",
+        "Church or church-controlled organization",
         "Other nonprofit organization (specify)"
       ],
       "is_enabled": true,
@@ -1270,7 +1270,7 @@
       "is_enabled": true,
       "section": "User Profile",
       "sort_order": 84,
-      "help_text": "Form SS-4 allows an organization to designate a third party to receive the EIN and answer any questions from the IRS regarding the complation of Form SS-4.",
+      "help_text": "Form SS-4 allows an organization to designate a third party to receive the EIN and answer any questions from the IRS regarding the completion of Form SS-4.",
       "show_when": null,
       "subsection": "Contact Information / Form SS-4 Contact Information"
     },
@@ -1282,7 +1282,7 @@
       "is_enabled": true,
       "section": "User Profile",
       "sort_order": 85,
-      "help_text": "Will the organization use a third-party designee?\n\nForm SS-4 allows an organization to designate a third party to receive the EIN and answer any questions from the IRS regarding the complation of Form SS-4.",
+      "help_text": "Will the organization use a third-party designee?\n\nForm SS-4 allows an organization to designate a third party to receive the EIN and answer any questions from the IRS regarding the completion of Form SS-4.",
       "show_when": {
         "uses_third_party_designee": "Yes"
       },
@@ -1296,7 +1296,7 @@
       "is_enabled": true,
       "section": "User Profile",
       "sort_order": 86,
-      "help_text": "Will the organization use a third-party designee?\n\nForm SS-4 allows an organization to designate a third party to receive the EIN and answer any questions from the IRS regarding the complation of Form SS-4.",
+      "help_text": "Will the organization use a third-party designee?\n\nForm SS-4 allows an organization to designate a third party to receive the EIN and answer any questions from the IRS regarding the completion of Form SS-4.",
       "show_when": {
         "uses_third_party_designee": "Yes"
       },
@@ -1310,7 +1310,7 @@
       "is_enabled": true,
       "section": "User Profile",
       "sort_order": 87,
-      "help_text": "Will the organization use a third-party designee?\n\nForm SS-4 allows an organization to designate a third party to receive the EIN and answer any questions from the IRS regarding the complation of Form SS-4.",
+      "help_text": "Will the organization use a third-party designee?\n\nForm SS-4 allows an organization to designate a third party to receive the EIN and answer any questions from the IRS regarding the completion of Form SS-4.",
       "show_when": {
         "uses_third_party_designee": "Yes"
       },
@@ -1324,7 +1324,7 @@
       "is_enabled": true,
       "section": "User Profile",
       "sort_order": 88,
-      "help_text": "Will the organization use a third-party designee?\n\nForm SS-4 allows an organization to designate a third party to receive the EIN and answer any questions from the IRS regarding the complation of Form SS-4.",
+      "help_text": "Will the organization use a third-party designee?\n\nForm SS-4 allows an organization to designate a third party to receive the EIN and answer any questions from the IRS regarding the completion of Form SS-4.",
       "show_when": {
         "uses_third_party_designee": "Yes"
       },
@@ -1338,7 +1338,7 @@
       "is_enabled": true,
       "section": "User Profile",
       "sort_order": 89,
-      "help_text": "Will the organization use a third-party designee?\n\nForm SS-4 allows an organization to designate a third party to receive the EIN and answer any questions from the IRS regarding the complation of Form SS-4.",
+      "help_text": "Will the organization use a third-party designee?\n\nForm SS-4 allows an organization to designate a third party to receive the EIN and answer any questions from the IRS regarding the completion of Form SS-4.",
       "show_when": {
         "uses_third_party_designee": "Yes"
       },
@@ -2997,7 +2997,7 @@
       "field_name": "field12",
       "applies_when": null,
       "value_map": {
-        "Chuch or church-controlled organization": "church",
+        "Church or church-controlled organization": "church",
         "Other nonprofit organization (specify)": "other_nonprofit"
       },
       "answer_template": null

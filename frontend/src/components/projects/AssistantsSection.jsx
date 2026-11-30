@@ -8,6 +8,41 @@ function accountStatus(account) {
   return 'Active'
 }
 
+function AssistantRow({ account, busy, onToggleDisabled, onResetPassword }) {
+  const action = account.is_disabled ? 'Enable' : 'Disable'
+
+  return (
+    <tr>
+      <th scope="row">{account.username || 'No username'}</th>
+      <td>{accountStatus(account)}</td>
+      <td>
+        <div className="autodoc-assistant-actions">
+          <button
+            className="bux-button bux-button--small"
+            type="button"
+            disabled={Boolean(busy)}
+            onClick={() => onToggleDisabled(account)}
+            aria-label={`${action} ${account.username || 'account'}`}
+          >
+            {busy === account.id ? 'Saving...' : action}
+          </button>
+          {account.username && (
+            <button
+              className="bux-button bux-button--small"
+              type="button"
+              disabled={Boolean(busy)}
+              onClick={() => onResetPassword(account)}
+              aria-label={`Reset password for ${account.username}`}
+            >
+              Reset password
+            </button>
+          )}
+        </div>
+      </td>
+    </tr>
+  )
+}
+
 export default function AssistantsSection() {
   const { user } = useAuth()
   const [busy, setBusy] = useState('')
@@ -138,39 +173,15 @@ export default function AssistantsSection() {
               </tr>
             </thead>
             <tbody>
-              {otherAccounts.map((account) => {
-                const action = account.is_disabled ? 'Enable' : 'Disable'
-                return (
-                  <tr key={account.id}>
-                    <th scope="row">{account.username || 'No username'}</th>
-                    <td>{accountStatus(account)}</td>
-                    <td>
-                      <div className="autodoc-assistant-actions">
-                        <button
-                          className="bux-button bux-button--small"
-                          type="button"
-                          disabled={Boolean(busy)}
-                          onClick={() => setDisabled(account)}
-                          aria-label={`${action} ${account.username || 'account'}`}
-                        >
-                          {busy === account.id ? 'Saving...' : action}
-                        </button>
-                        {account.username && (
-                          <button
-                            className="bux-button bux-button--small"
-                            type="button"
-                            disabled={Boolean(busy)}
-                            onClick={() => resetPassword(account)}
-                            aria-label={`Reset password for ${account.username}`}
-                          >
-                            Reset password
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                )
-              })}
+              {otherAccounts.map((account) => (
+                <AssistantRow
+                  key={account.id}
+                  account={account}
+                  busy={busy}
+                  onToggleDisabled={setDisabled}
+                  onResetPassword={resetPassword}
+                />
+              ))}
             </tbody>
           </table>
         </div>

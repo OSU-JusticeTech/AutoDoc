@@ -1,7 +1,7 @@
-import AutofillButton from "./AutofillButton";
 import { FieldError, RequiredMarker } from "./FieldMessages";
 
-export default function CheckboxField({ variable, label, valueToShow, autofillValue, isRequired, isMissing, onChange, index, disabled }) {
+export default function CheckboxField({ field, value, autofillButton, isMissing, onChange, index, disabled }) {
+  const { variable, label, required } = field;
   const safeVariable = String(variable).replace(/[^a-zA-Z0-9_-]/g, "-");
   const id = "autodoc-checkbox-" + safeVariable + "-" + index;
   const errorId = id + "-error";
@@ -20,9 +20,9 @@ export default function CheckboxField({ variable, label, valueToShow, autofillVa
       >
         <legend className="bux-legend bux-checkbox__legend autodoc-field-label">
           <span>{label}</span>
-          {isRequired && <RequiredMarker className="bux-required bux-checkbox__required" />}
+          {required && <RequiredMarker className="bux-required bux-checkbox__required" />}
         </legend>
-        {autofillValue !== undefined && <AutofillButton disabled={disabled} label={label} onAutofill={() => onChange(variable, autofillValue)} />}
+        {autofillButton}
         {isMissing && <FieldError className="bux-error bux-checkbox__error-message" id={errorId} />}
         <div className="autodoc-yes-no-options">
           {[true, false].map((answer) => (
@@ -30,9 +30,9 @@ export default function CheckboxField({ variable, label, valueToShow, autofillVa
               <input
                 type="radio"
                 name={variable}
-                checked={Boolean(valueToShow) === answer}
-                required={isRequired}
-                onChange={() => onChange(variable, answer)}
+                checked={Boolean(value) === answer}
+                required={required}
+                onChange={() => onChange(answer)}
                 disabled={disabled}
               />
               {answer ? "Yes" : "No"}

@@ -16,20 +16,24 @@ export default function ChangePasswordPage() {
   async function handleSubmit(event) {
     event.preventDefault()
     if (isSubmitting) return
+
     setInvalidField('')
     setError('')
+
     if (password !== confirmation) {
       setError('The passwords do not match.')
       setInvalidField('confirm-password')
       event.currentTarget.elements.namedItem('confirm-password').focus()
       return
     }
+
     if (new TextEncoder().encode(password).length > 72) {
       setError('The password is too long. Use fewer characters.')
       setInvalidField('new-password')
       event.currentTarget.elements.namedItem('new-password').focus()
       return
     }
+
     setIsSubmitting(true)
     try {
       await changePassword(password)
@@ -54,6 +58,7 @@ export default function ChangePasswordPage() {
       <section className="autodoc-auth-card" aria-labelledby="password-heading">
         <h1 className="bux-h1" id="password-heading">Change your password</h1>
         <p>Choose a new password before continuing to your projects.</p>
+
         <form className="bux-form" onSubmit={handleSubmit}>
           <div className="bux-form-element">
             <label className="bux-form-element__label" htmlFor="new-password">New password</label>
@@ -72,8 +77,11 @@ export default function ChangePasswordPage() {
               readOnly={isSubmitting}
               required
             />
-            <p className="autodoc-auth-help" id="password-help">Use at least 12 characters and no more than 72 bytes. Some characters use more than one byte.</p>
+            <p className="autodoc-auth-help" id="password-help">
+              Use at least 12 characters and no more than 72 bytes. Some characters use more than one byte.
+            </p>
           </div>
+
           <div className="bux-form-element">
             <label className="bux-form-element__label" htmlFor="confirm-password">Confirm password</label>
             <input
@@ -92,8 +100,11 @@ export default function ChangePasswordPage() {
               required
             />
           </div>
+
           {error && <div className="bux-alert bux-alert--error" id="password-error" role="alert">{error}</div>}
-          <button className="bux-button bux-button--primary" type="submit" aria-disabled={isSubmitting}>{isSubmitting ? 'Saving password...' : 'Save password'}</button>
+          <button className="bux-button bux-button--primary" type="submit" aria-disabled={isSubmitting}>
+            {isSubmitting ? 'Saving password...' : 'Save password'}
+          </button>
           <span role="status" className="visually-hidden">{isSubmitting ? 'Saving password...' : ''}</span>
         </form>
       </section>
