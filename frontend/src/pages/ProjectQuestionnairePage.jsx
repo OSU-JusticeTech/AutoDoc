@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import api from "../api";
 import QuestionnaireForm from "../components/projects/QuestionnaireForm";
+import BackLink from "../components/layout/BackLink";
 import QuestionnaireTabs from "../components/projects/QuestionnaireTabs";
 import {
   addMissingAnswers,
@@ -218,9 +219,9 @@ function ProjectQuestionnaire({ projectId }) {
   return (
     <main id="main-content" tabIndex={-1} className="autodoc-main bux-container">
       {project && (
-        <Link className="bux-text-link" onClick={handleBackNavigation} to={`/projects/${projectId}`}>
-          <span className="bux-text-link__text">Back to {project.name}</span>
-        </Link>
+        <BackLink onClick={handleBackNavigation} to={`/projects/${projectId}`}>
+          Back to {project.name}
+        </BackLink>
       )}
       {isLoading && <p aria-live="polite">Loading organization questionnaire...</p>}
       {error && <div className="bux-alert bux-alert--error" role="alert">{error}</div>}

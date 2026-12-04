@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import api from "../api";
 import ProjectWorkflow from "../components/projects/ProjectWorkflow";
+import BackLink from "../components/layout/BackLink";
 import ProjectAccess from "../components/projects/ProjectAccess";
 import ProjectDeactivation from "../components/projects/ProjectDeactivation";
 
@@ -129,9 +130,7 @@ function ProjectPage() {
 
   return (
     <main id="main-content" className="autodoc-main bux-container autodoc-project-page">
-      <Link className="bux-text-link" to="/">
-        <span className="bux-text-link__text">Back to Service Recipient projects</span>
-      </Link>
+      <BackLink to="/">Back to Service Recipient projects</BackLink>
       {isLoading && <p aria-live="polite">Loading Service Recipient project...</p>}
       {notice?.projectId === projectId && <p role="alert">{notice.message}</p>}
       {error && (

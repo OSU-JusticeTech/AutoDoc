@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import api from "../api";
 import FormPage from "./FormPage";
+import BackLink from "../components/layout/BackLink";
 
 function profileAnswersByField(answers) {
   const answersByField = {};
@@ -123,13 +124,9 @@ function ProjectFormPage() {
       {error && <div className="bux-alert bux-alert--error" role="alert">{error}</div>}
       {hasCurrentAssignment && !error && (
         <>
-          <Link
-            className="bux-text-link"
-            onClick={handleBackNavigation}
-            to={`/projects/${projectId}`}
-          >
-            <span className="bux-text-link__text">Back to {project.name}</span>
-          </Link>
+          <BackLink onClick={handleBackNavigation} to={`/projects/${projectId}`}>
+            Back to {project.name}
+          </BackLink>
           <div className="autodoc-page-heading">
             <h1 className="bux-h1">{assignment.form.name}</h1>
             <p className="autodoc-version-label">Version {displayedVersion}</p>

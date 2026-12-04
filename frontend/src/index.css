@@ -96,8 +96,26 @@ body {
 }
 
 .autodoc-main .bux-text-link::after,
-.autodoc-main .bux-text-link:hover {
+.autodoc-main .bux-text-link:hover,
+.autodoc-main .autodoc-back-link::before {
   color: var(--color-scarlet-60, #ba0c2f);
+}
+
+.autodoc-main .autodoc-back-link::after {
+  content: none;
+}
+
+.autodoc-main .autodoc-back-link::before {
+  padding-right: var(--spacing-8, 0.5rem);
+  font-family: var(--typography-font-family-icon);
+  font-size: inherit;
+  vertical-align: -0.15em;
+  content: var(--icon-chevron-left);
+  transition-duration: 50ms;
+}
+
+.autodoc-main .autodoc-back-link:hover::before {
+  padding-right: var(--spacing-16, 1rem);
 }
 
 .autodoc-main > .bux-h1 {
